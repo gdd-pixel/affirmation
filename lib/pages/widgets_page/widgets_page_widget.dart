@@ -5,6 +5,7 @@ import '/custom_code/widget_status.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/pages/widget_tutorial/widget_tutorial_widget.dart';
+import '/components/affirmation_source.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -23,36 +24,6 @@ class WidgetsPageWidget extends StatefulWidget {
   State<WidgetsPageWidget> createState() => _WidgetsPageWidgetState();
 }
 
-class _WidgetSource {
-  const _WidgetSource(this.mode, this.title, this.subtitle, this.image);
-
-  final String mode;
-  final String title;
-  final String subtitle;
-  final String image;
-}
-
-const _sources = [
-  _WidgetSource(
-    'general',
-    'Affirmations générales',
-    'Une sélection positive choisie automatiquement',
-    'assets/images/Untitled_design_(58).png',
-  ),
-  _WidgetSource(
-    'favorites',
-    'Mes favoris',
-    'Affiche les affirmations que tu as aimées',
-    'assets/images/Untitled_design_(73).png',
-  ),
-  _WidgetSource(
-    'myAffirmations',
-    'Mes manifestations',
-    'Affiche les affirmations que tu souhaites manifester',
-    'assets/images/Untitled_design_-_2026-05-19T152640.565.png',
-  ),
-];
-
 class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
     with WidgetsBindingObserver {
   String? _preview;
@@ -60,13 +31,18 @@ class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
   String _mode = 'general';
   bool _changing = false;
 
+  /// Source « Mes manifestations » choisie mais aucune manifestation écrite :
+  /// le widget affiche alors des affirmations générales, et l'aperçu invite à
+  /// en écrire une.
+  bool _noManifestation = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     logFirebaseEvent('screen_view', parameters: {'screen_name': 'widgets'});
     final storedMode = valueOrDefault(currentUserDocument?.widgetMode, '');
-    if (_sources.any((s) => s.mode == storedMode)) {
+    if (kAffirmationSources.any((s) => s.mode == storedMode)) {
       _mode = storedMode;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
@@ -88,18 +64,14 @@ class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
   }
 
   Future<void> _load() async {
-    await actions.syncWidgetContent();
-    final preview = await currentWidgetAffirmation();
+    await _syncPreview();
     final installed = await isAffirmationWidgetInstalled();
     if (!mounted) {
       return;
     }
-    setState(() {
-      _preview = preview;
-      _installed = installed;
-    });
+    setState(() => _installed = installed);
     if (installed == false) {
-      await _showInstallPopup();
+      await _openTutorial();
     }
   }
 
@@ -111,7 +83,7 @@ class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
   }
 
   Future<void> _changeAffirmation() async {
-    if (_changing) {
+    if (_changing || _noManifestation) {
       return;
     }
     setState(() => _changing = true);
@@ -134,26 +106,29 @@ class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
     HapticFeedback.selectionClick();
     setState(() => _mode = mode);
     await currentUserReference!.update(createUsersRecordData(widgetMode: mode));
-    await actions.syncWidgetContent();
+    await _syncPreview();
+  }
+
+  /// Met à jour le contenu du widget, puis son aperçu.
+  Future<void> _syncPreview() async {
+    // Renvoie « mode effectif:nombre:index » ; sans manifestation, le mode
+    // effectif retombe sur « general ».
+    final result = await actions.syncWidgetContent();
     final preview = await currentWidgetAffirmation();
     if (mounted) {
-      setState(() => _preview = preview);
+      setState(() {
+        _noManifestation =
+            _mode == 'myAffirmations' && !result.startsWith('myAffirmations:');
+        _preview = preview;
+      });
     }
   }
 
-  void _openTutorial() {
-    context.pushNamed(WidgetTutorialWidget.routeName);
-  }
-
-  Future<void> _showInstallPopup() async {
-    final install = await showDialog<bool>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.35),
-      builder: (context) => const _InstallWidgetDialog(),
-    );
-    if (install == true && mounted) {
-      _openTutorial();
-    }
+  /// Écran d'installation animé ; il se ferme tout seul une fois le widget
+  /// installé.
+  Future<void> _openTutorial() async {
+    await context.pushNamed(WidgetTutorialWidget.routeName);
+    await _refreshInstalled();
   }
 
   @override
@@ -185,7 +160,10 @@ class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  _preview ?? '…',
+                  _noManifestation
+                      ? 'Écris ta première affirmation pour la voir '
+                          'apparaître ici'
+                      : _preview ?? '…',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     color: Colors.white,
@@ -196,36 +174,37 @@ class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
               ),
             ),
             const SizedBox(height: 12.0),
-            Center(
-              child: GestureDetector(
-                onTap: _changeAffirmation,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14.0, vertical: 7.0),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(100.0),
-                    border: Border.all(color: const Color(0xFFE3D6D2)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.sync_rounded,
-                          size: 15.0, color: theme.secondary),
-                      const SizedBox(width: 6.0),
-                      Text(
-                        'Changer d\'affirmation',
-                        style: GoogleFonts.poppins(
-                          color: theme.secondary,
-                          fontSize: 11.0,
-                          fontWeight: FontWeight.w500,
+            if (!_noManifestation)
+              Center(
+                child: GestureDetector(
+                  onTap: _changeAffirmation,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14.0, vertical: 7.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(100.0),
+                      border: Border.all(color: const Color(0xFFE3D6D2)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.sync_rounded,
+                            size: 15.0, color: theme.secondary),
+                        const SizedBox(width: 6.0),
+                        Text(
+                          'Changer d\'affirmation',
+                          style: GoogleFonts.poppins(
+                            color: theme.secondary,
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
             if (_installed != null) ...[
               const SizedBox(height: 28.0),
               _InstallStatusCard(
@@ -239,10 +218,10 @@ class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
               subtitle: 'Sélectionne la source des affirmations à afficher',
             ),
             const SizedBox(height: 14.0),
-            for (final source in _sources)
+            for (final source in kAffirmationSources)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12.0),
-                child: _SourceCard(
+                child: AffirmationSourceCard(
                   source: source,
                   selected: source.mode == _mode,
                   onTap: () => _selectSource(source.mode),
@@ -388,7 +367,7 @@ class _InstallStatusCard extends StatelessWidget {
                           'Voir comment l\'installer',
                           style: GoogleFonts.poppins(
                             color: theme.tertiary,
-                            fontSize: 11.0,
+                            fontSize: 13.0,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -398,162 +377,6 @@ class _InstallStatusCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SourceCard extends StatelessWidget {
-  const _SourceCard({
-    required this.source,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final _WidgetSource source;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = FlutterFlowTheme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.0),
-          border: Border.all(
-            color: selected ? theme.secondary : const Color(0xFFE3D6D2),
-            width: selected ? 1.5 : 1.0,
-          ),
-        ),
-        child: Row(
-          children: [
-            Image.asset(source.image, width: 46.0, height: 46.0),
-            const SizedBox(width: 12.0),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    source.title,
-                    style: GoogleFonts.poppins(
-                      color: theme.secondary,
-                      fontSize: 13.0,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    source.subtitle,
-                    style: GoogleFonts.poppins(
-                      color: theme.secondaryText,
-                      fontSize: 10.0,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              selected
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              color: theme.secondary,
-              size: 22.0,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Pop-up qui invite à installer le widget. Renvoie `true` si l'utilisateur
-/// choisit « Installer le widget ».
-class _InstallWidgetDialog extends StatelessWidget {
-  const _InstallWidgetDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = FlutterFlowTheme.of(context);
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 22.0),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(26.0, 22.0, 26.0, 18.0),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(26.0),
-          boxShadow: const [
-            BoxShadow(color: Color(0x33473026), offset: Offset(6.0, 6.0)),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/images/Untitled_design_(58).png',
-              width: 46.0,
-              height: 46.0,
-            ),
-            const LockScreenIllustration(width: 150.0, cropped: true),
-            const SizedBox(height: 18.0),
-            Text(
-              'Installe ton widget sur ton écran de verrouillage',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                color: theme.secondary,
-                fontSize: 17.0,
-                fontWeight: FontWeight.w800,
-                height: 1.25,
-              ),
-            ),
-            const SizedBox(height: 10.0),
-            Text(
-              'Suis les étapes pour installer le widget et recevoir des '
-              'affirmations et tes manifestations personnalisées',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                color: theme.secondaryText,
-                fontSize: 11.0,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 18.0),
-            SizedBox(
-              width: double.infinity,
-              height: 46.0,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context, true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.secondary,
-                  elevation: 0,
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  'Installer le widget',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 14.0,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(
-                'plus tard',
-                style: GoogleFonts.poppins(
-                  color: theme.secondaryText,
-                  fontSize: 12.0,
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );

@@ -137,7 +137,7 @@ class _ThemepopWidgetState extends State<ThemepopWidget> {
                     style: TextStyle(
                       fontFamily: 'Motter Corpus',
                       color: app.secondary,
-                      fontSize: 22.0,
+                      fontSize: 18.0,
                     ),
                   ),
                 ),

@@ -1,3 +1,4 @@
+import '/backend/grammatical_gender.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -130,8 +131,8 @@ class _PaywallWidgetState extends State<PaywallWidget> {
                                                 context: context,
                                                 builder: (alertDialogContext) {
                                                   return AlertDialog(
-                                                    title:
-                                                        Text('Es tu sûr(e) ?'),
+                                                    title: Text(accord(
+                                                        'Es-tu sûr·e ?')),
                                                     content: Text(
                                                         'Tes préférences seront ignorées si tu continues en accès limité gratuit.'),
                                                     actions: [

@@ -1,3 +1,4 @@
+import '/backend/grammatical_gender.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/components/paywall2_widget.dart';
@@ -53,7 +54,7 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
       );
       _model.updateAffirlistAtIndex(
         0,
-        (_) => valueOrDefault<String>(
+        (_) => accord(valueOrDefault<String>(
           _model.affi
               ?.elementAtOrNull(valueOrDefault<int>(
                 random_data.randomInteger(0, 50),
@@ -61,12 +62,12 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
               ))
               ?.text,
           'text',
-        ),
+        )),
       );
       safeSetState(() {});
       _model.updateAffirlistAtIndex(
         1,
-        (_) => valueOrDefault<String>(
+        (_) => accord(valueOrDefault<String>(
           _model.affi
               ?.elementAtOrNull(valueOrDefault<int>(
                 random_data.randomInteger(0, 50),
@@ -74,12 +75,12 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
               ))
               ?.text,
           'text',
-        ),
+        )),
       );
       safeSetState(() {});
       _model.updateAffirlistAtIndex(
         2,
-        (_) => valueOrDefault<String>(
+        (_) => accord(valueOrDefault<String>(
           _model.affi
               ?.elementAtOrNull(valueOrDefault<int>(
                 random_data.randomInteger(0, 50),
@@ -87,12 +88,12 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
               ))
               ?.text,
           'text',
-        ),
+        )),
       );
       safeSetState(() {});
       _model.updateAffirlistAtIndex(
         3,
-        (_) => valueOrDefault<String>(
+        (_) => accord(valueOrDefault<String>(
           _model.affi
               ?.elementAtOrNull(valueOrDefault<int>(
                 random_data.randomInteger(0, 50),
@@ -100,12 +101,12 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
               ))
               ?.text,
           'text',
-        ),
+        )),
       );
       safeSetState(() {});
       _model.updateAffirlistAtIndex(
         4,
-        (_) => valueOrDefault<String>(
+        (_) => accord(valueOrDefault<String>(
           _model.affi
               ?.elementAtOrNull(valueOrDefault<int>(
                 random_data.randomInteger(0, 50),
@@ -113,7 +114,7 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
               ))
               ?.text,
           'text',
-        ),
+        )),
       );
       safeSetState(() {});
       _model.dato = await queryCheckinsRecordOnce(
@@ -1718,11 +1719,12 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                         AlignmentDirectional(
                                                             0.0, 0.0),
                                                     child: Text(
-                                                      valueOrDefault<String>(
+                                                      accord(valueOrDefault<
+                                                          String>(
                                                         _model.affirlist
                                                             .firstOrNull,
-                                                        'Je mérite d’être aimé.',
-                                                      ),
+                                                        'Je mérite d’être aimé·e.',
+                                                      )),
                                                       textAlign:
                                                           TextAlign.center,
                                                       style: FlutterFlowTheme
@@ -1763,11 +1765,12 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                           0.8,
                                                   decoration: BoxDecoration(),
                                                   child: Text(
-                                                    valueOrDefault<String>(
+                                                    accord(
+                                                        valueOrDefault<String>(
                                                       _model.affirlist
                                                           .elementAtOrNull(1),
-                                                      'Je suis plus fort que mes peurs.',
-                                                    ),
+                                                      'Je suis plus fort·e que mes peurs.',
+                                                    )),
                                                     textAlign: TextAlign.center,
                                                     style: FlutterFlowTheme.of(
                                                             context)
@@ -1809,11 +1812,12 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                         AlignmentDirectional(
                                                             0.0, 0.0),
                                                     child: Text(
-                                                      valueOrDefault<String>(
+                                                      accord(valueOrDefault<
+                                                          String>(
                                                         _model.affirlist
                                                             .elementAtOrNull(2),
                                                         'L’amour de soi est le plus beau type d’amour.',
-                                                      ),
+                                                      )),
                                                       textAlign:
                                                           TextAlign.center,
                                                       style: FlutterFlowTheme
@@ -1858,11 +1862,12 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                         AlignmentDirectional(
                                                             0.0, 0.0),
                                                     child: Text(
-                                                      valueOrDefault<String>(
+                                                      accord(valueOrDefault<
+                                                          String>(
                                                         _model.affirlist
                                                             .elementAtOrNull(3),
                                                         'Je mérite le meilleur.',
-                                                      ),
+                                                      )),
                                                       textAlign:
                                                           TextAlign.center,
                                                       style: FlutterFlowTheme
@@ -1907,11 +1912,12 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                         AlignmentDirectional(
                                                             0.0, 0.0),
                                                     child: Text(
-                                                      valueOrDefault<String>(
+                                                      accord(valueOrDefault<
+                                                          String>(
                                                         _model.affirlist
                                                             .elementAtOrNull(4),
                                                         'Je crois en ma capacité à réussir.',
-                                                      ),
+                                                      )),
                                                       textAlign:
                                                           TextAlign.center,
                                                       style: FlutterFlowTheme

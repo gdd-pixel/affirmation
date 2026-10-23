@@ -32,6 +32,7 @@ class InscriptionModel extends FlutterFlowModel<InscriptionWidget> {
 
   int? q15 = 0;
 
+  // Méthodes déjà essayées (multisélection) : bit n-1 = réponse n.
   int? q16 = 0;
 
   int? q17 = 0;

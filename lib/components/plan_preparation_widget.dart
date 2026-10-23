@@ -1,3 +1,4 @@
+import '/backend/grammatical_gender.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -251,16 +252,16 @@ class _ReadyCard extends StatelessWidget {
           const SizedBox(height: 22.0),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              _Benefit(
+            children: [
+              const _Benefit(
                 icon: Icons.check_circle_outline_rounded,
                 label: 'Avancer avec plus de clarté',
               ),
               _Benefit(
                 icon: Icons.favorite_rounded,
-                label: 'Te sentir plus aligné(e) au quotidien',
+                label: accord('Te sentir plus aligné·e au quotidien'),
               ),
-              _Benefit(
+              const _Benefit(
                 icon: Icons.auto_awesome_rounded,
                 label: 'Passer à l\'action',
               ),

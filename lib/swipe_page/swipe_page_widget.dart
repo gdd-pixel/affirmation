@@ -1,5 +1,7 @@
+import '/backend/grammatical_gender.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
+import '/backend/notification_settings.dart';
 import '/backend/schema/enums/enums.dart';
 import '/components/app_themes.dart';
 import '/components/avantsettings_widget.dart';
@@ -155,6 +157,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     SchedulerBinding.instance.addPostFrameCallback((_) async {
       if (await _hasFinishedOnboarding()) {
         safeSetState(() => _accessChecked = true);
+        unawaited(repairNotificationSettingsIfNeeded());
         HapticFeedback.vibrate();
         await actions.handlePushNavigation(
           context,
@@ -542,10 +545,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
 
   Future<void> _openCategories() async {
     HapticFeedback.heavyImpact();
-    final result = await _openSheet(const CategoryWidget());
-    if (result == kOpenFavoritesResult) {
-      _showFeed(_Feed.favorites);
-    }
+    await _openSheet(const CategoryWidget());
     safeSetState(() {});
   }
 
@@ -879,8 +879,8 @@ class _AffirmationCard extends StatelessWidget {
     return icon
         .animate(onPlay: (controller) => controller.repeat(reverse: true))
         .moveY(
-          begin: -3.0,
-          end: 5.0,
+          begin: 3.0,
+          end: -5.0,
           duration: 750.ms,
           curve: Curves.easeInOut,
         );
@@ -983,7 +983,7 @@ class _AffirmationCard extends StatelessWidget {
                             ),
                 ),
                 Text(
-                  text,
+                  accord(text),
                   textAlign: TextAlign.center,
                   style: look.affirmationStyle.copyWith(
                     fontSize:
@@ -1049,12 +1049,13 @@ class _ThinChevronsPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final w = size.width;
     final h = size.height;
+    // Deux chevrons pointés vers le haut : on fait défiler vers le haut.
     for (final top in [h * 0.08, h * 0.45]) {
       canvas.drawPath(
         Path()
-          ..moveTo(w * 0.04, top)
-          ..lineTo(w * 0.5, top + h * 0.42)
-          ..lineTo(w * 0.96, top),
+          ..moveTo(w * 0.04, top + h * 0.42)
+          ..lineTo(w * 0.5, top)
+          ..lineTo(w * 0.96, top + h * 0.42),
         paint,
       );
     }

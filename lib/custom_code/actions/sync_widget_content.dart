@@ -15,6 +15,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:home_widget/home_widget.dart';
 
 import '/auth/firebase_auth/auth_util.dart';
+import '/backend/grammatical_gender.dart';
 
 Future<String> syncWidgetContent() async {
   // IMPORTANT :
@@ -29,40 +30,40 @@ Future<String> syncWidgetContent() async {
     'Je suis capable d’avancer à mon rythme.',
     'Je fais confiance à mon chemin.',
     'Je choisis de voir le positif aujourd’hui.',
-    'Je suis plus fort que mes doutes.',
+    'Je suis plus fort·e que mes doutes.',
     'Chaque petit pas compte.',
     'Je mérite le calme et la sérénité.',
-    'Je suis fier de la personne que je deviens.',
+    'Je suis fier·e de la personne que je deviens.',
     'J’accueille cette journée avec confiance.',
     'Je peux créer une vie qui me ressemble.',
     'Je suis digne d’amour et de respect.',
-    'Je me donne le droit d’être heureux.',
+    'Je me donne le droit d’être heureux·se.',
     'Je progresse chaque jour.',
     'Je mérite de prendre soin de moi.',
     'Je choisis la paix intérieure.',
     'Je peux dépasser les difficultés.',
     'Je crois en mes capacités.',
     'Je m’autorise à ralentir.',
-    'Je suis suffisant tel que je suis.',
+    'Je suis suffisant·e tel·le que je suis.',
     'Je transforme mes pensées avec douceur.',
     'Je mérite une vie épanouissante.',
     'Je fais de mon mieux et cela suffit.',
     'Je peux recommencer à tout moment.',
-    'Je suis ouvert aux belles opportunités.',
+    'Je suis ouvert·e aux belles opportunités.',
     'Je choisis de me parler avec bienveillance.',
     'Je mérite de me sentir en sécurité.',
-    'Je suis en train de devenir plus confiant.',
+    'Je suis en train de devenir plus confiant·e.',
     'Je peux apprendre de chaque expérience.',
     'Je suis capable de créer du changement.',
     'Aujourd’hui, je choisis de croire en moi.',
     'Je choisis de me concentrer sur le positif.',
     'Je laisse aller ce qui ne me sert plus.',
-    'Je suis reconnaissant pour tout ce que j’ai.',
+    'Je suis reconnaissant·e pour tout ce que j’ai.',
     'Je m’entoure de personnes positives.',
     'Je mérite de recevoir le meilleur.',
     'Je choisis d’être ma priorité.',
     'J’avance avec confiance et détermination.',
-    'Je suis l’auteur de ma propre histoire.',
+    'Je suis l’auteur·rice de ma propre histoire.',
     'Je choisis l’amour, la joie et la paix.',
     'Je fais de chaque jour une belle aventure.',
   ];
@@ -178,9 +179,13 @@ Future<String> syncWidgetContent() async {
 
     final List<String> cleanedTexts = _cleanTexts(texts);
 
-    final List<String> finalTexts = cleanedTexts.isNotEmpty
-        ? cleanedTexts
-        : List<String>.from(generalAffirmations);
+    // Accordées selon le genre de l'utilisateur : le widget affiche le
+    // texte tel quel.
+    final List<String> finalTexts = (cleanedTexts.isNotEmpty
+            ? cleanedTexts
+            : List<String>.from(generalAffirmations))
+        .map(accord)
+        .toList();
 
     // ------------------------------------------------------------
     // 3. Lecture de l'ancien JSON

@@ -1,14 +1,15 @@
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
+import '/components/hold_to_trigger.dart';
 import '/components/paywall_widget.dart';
 import '/components/themepop_widget.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
+import '/flutter_flow/tester_mode.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/custom_functions.dart' as functions;
 import '/index.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -126,6 +127,44 @@ class _AvantsettingsWidgetState extends State<AvantsettingsWidget> {
     router.prepareAuthEvent();
     await authManager.signOut();
     router.goNamed(InscriptionWidget.routeName);
+  }
+
+  /// Geste secret (appui de 3 s sur « Votre série ») : rejoue l'onboarding
+  /// depuis le début, avec le même compte.
+  Future<void> _replayOnboarding() async {
+    HapticFeedback.heavyImpact();
+    final router = GoRouter.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Revoir l\'introduction ?'),
+        content: const Text(
+          'Tu vas reparcourir les écrans de bienvenue de Phil\'O depuis le '
+          'début. Tes favoris, ta série et ton abonnement sont conservés.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Recommencer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    Navigator.pop(context);
+    InscriptionWidget.replayRequested = true;
+    router.goNamed(InscriptionWidget.routeName);
+  }
+
+  void _openNotifications() {
+    Navigator.pop(context);
+    context.pushNamed(NotifpageWidget.routeName);
   }
 
   void _openPractice() {
@@ -427,40 +466,48 @@ class _AvantsettingsWidgetState extends State<AvantsettingsWidget> {
                                               context.pushNamed(
                                                   NotifpageWidget.routeName);
                                             },
-                                            child: Text(
-                                              'Votre série ',
-                                              style: FlutterFlowTheme.of(
-                                                      context)
-                                                  .titleMedium
-                                                  .override(
-                                                    font:
-                                                        GoogleFonts.interTight(
-                                                      fontWeight:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .titleMedium
-                                                              .fontWeight,
-                                                      fontStyle:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .titleMedium
-                                                              .fontStyle,
-                                                    ),
-                                                    color: FlutterFlowTheme.of(
-                                                            context)
-                                                        .secondary,
-                                                    letterSpacing: 0.0,
-                                                    fontWeight:
-                                                        FlutterFlowTheme.of(
-                                                                context)
-                                                            .titleMedium
-                                                            .fontWeight,
-                                                    fontStyle:
-                                                        FlutterFlowTheme.of(
-                                                                context)
-                                                            .titleMedium
-                                                            .fontStyle,
-                                                  ),
+                                            // Un appui long n'ouvre pas la
+                                            // page (voir le geste ci-dessous).
+                                            onLongPress: () {},
+                                            // Geste secret : 3 s pour revoir
+                                            // l'onboarding.
+                                            child: HoldToTrigger(
+                                              onTrigger: _replayOnboarding,
+                                              child: Text(
+                                                'Votre série ',
+                                                style:
+                                                    FlutterFlowTheme.of(context)
+                                                        .titleMedium
+                                                        .override(
+                                                          font: GoogleFonts
+                                                              .interTight(
+                                                            fontWeight:
+                                                                FlutterFlowTheme.of(
+                                                                        context)
+                                                                    .titleMedium
+                                                                    .fontWeight,
+                                                            fontStyle:
+                                                                FlutterFlowTheme.of(
+                                                                        context)
+                                                                    .titleMedium
+                                                                    .fontStyle,
+                                                          ),
+                                                          color: FlutterFlowTheme
+                                                                  .of(context)
+                                                              .secondary,
+                                                          letterSpacing: 0.0,
+                                                          fontWeight:
+                                                              FlutterFlowTheme.of(
+                                                                      context)
+                                                                  .titleMedium
+                                                                  .fontWeight,
+                                                          fontStyle:
+                                                              FlutterFlowTheme.of(
+                                                                      context)
+                                                                  .titleMedium
+                                                                  .fontStyle,
+                                                        ),
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -990,6 +1037,11 @@ class _AvantsettingsWidgetState extends State<AvantsettingsWidget> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       _settingsRow(
+                                        icon: Icons.notifications_rounded,
+                                        label: 'Notifications',
+                                        onTap: _openNotifications,
+                                      ),
+                                      _settingsRow(
                                         icon: Icons.format_paint_rounded,
                                         label: 'Thèmes',
                                         onTap: _openThemes,
@@ -999,19 +1051,19 @@ class _AvantsettingsWidgetState extends State<AvantsettingsWidget> {
                                         label: 'Pratique du jour',
                                         onTap: _openPractice,
                                       ),
-                                      if (kDebugMode)
+                                      if (kTesterTools)
                                         _settingsRow(
                                           icon: Icons.replay_rounded,
                                           label:
-                                              'Rejouer l\'introduction (debug)',
+                                              'Rejouer l\'introduction (test)',
                                           onTap: () => Navigator.pop(
                                               context, kReplayIntroResult),
                                         ),
-                                      if (kDebugMode)
+                                      if (kTesterTools)
                                         _settingsRow(
                                           icon: Icons.restart_alt_rounded,
                                           label:
-                                              'Recommencer l\'onboarding (debug)',
+                                              'Recommencer l\'onboarding (test)',
                                           onTap: _restartOnboarding,
                                         ),
                                       InkWell(

@@ -172,10 +172,11 @@ class _CategoryWidgetState extends State<CategoryWidget> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8.0),
                 child: Text(
-                  'Coche les catégories de ton fil « Pour toi »',
+                  'Coche les catégories que tu souhaites voir dans ton fil '
+                  '« Pour toi »',
                   style: GoogleFonts.poppins(
                     color: theme.secondaryText,
-                    fontSize: 12.0,
+                    fontSize: 13.5,
                   ),
                 ),
               ),
@@ -196,7 +197,8 @@ class _CategoryWidgetState extends State<CategoryWidget> {
                   _CategoryCard(
                     label: kFavoritesLabel,
                     image: kFavoritesImage,
-                    onTap: () => Navigator.pop(context, kOpenFavoritesResult),
+                    onTap: () =>
+                        context.pushNamed(SwipePageFavWidget.routeName),
                   ),
                   for (final meta in kCategories.skip(1))
                     _CategoryCard(

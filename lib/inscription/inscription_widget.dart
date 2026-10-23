@@ -1,5 +1,13 @@
+import '/backend/grammatical_gender.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
+import '/backend/notification_settings.dart';
+import '/components/hold_to_trigger.dart';
+import '/components/ios_time_picker.dart';
+import '/components/onboarding_comparison.dart';
+import '/components/onboarding_progress_chart.dart';
+import '/components/onboarding_welcome.dart';
+import '/flutter_flow/tester_mode.dart';
 import '/backend/schema/enums/enums.dart';
 import '/components/app_themes.dart';
 import '/components/breathing_celebration_widget.dart';
@@ -29,33 +37,39 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:signature/signature.dart';
 import 'inscription_model.dart';
+import 'onboarding_steps.dart';
 export 'inscription_model.dart';
 
 /// Index de la page du paywall (« Comment fonctionne l'essai gratuit ? »).
-/// Chaque étape correspond à une page du PageView.
-const int kPaywallStep = 38;
+/// Chaque étape correspond à une page du PageView (voir [OnboardingStep]).
+final int kPaywallStep = OnboardingStep.paywall.index;
 
 const String kPremiumEntitlement = 'accespremium';
 
 /// Debug uniquement : ouvre l'onboarding directement sur une étape, pour
 /// tester un écran sans refaire tout le parcours.
-/// Ex. : flutter run --dart-define=ONBOARDING_STEP=17
+/// Ex. : flutter run --dart-define=ONBOARDING_STEP=18 (numéro = index dans
+/// [OnboardingStep], ici la respiration)
 const int kDebugOnboardingStep = int.fromEnvironment('ONBOARDING_STEP');
 
 /// Index de la page de l'exercice de respiration.
-const int kBreathingStep = 17;
+final int kBreathingStep = OnboardingStep.breathing.index;
 
 /// Index de la page « On prépare ton plan ».
-const int kPlanStep = 31;
+final int kPlanStep = OnboardingStep.plan.index;
 
 /// Index de la dernière page du PageView de l'onboarding.
-const int kLastOnboardingStep = 40;
+final int kLastOnboardingStep = OnboardingStep.values.length - 1;
 
 class InscriptionWidget extends StatefulWidget {
   const InscriptionWidget({super.key});
 
   static String routeName = 'inscription';
   static String routePath = '/inscription';
+
+  /// Rejouer l'onboarding depuis le début avec le compte actuel (geste
+  /// secret du Profil). Lu et remis à `false` à l'ouverture de l'écran.
+  static bool replayRequested = false;
 
   @override
   State<InscriptionWidget> createState() => _InscriptionWidgetState();
@@ -73,17 +87,29 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
 
   final animationsMap = <String, AnimationInfo>{};
 
+  /// Onboarding rejoué par un utilisateur qui l'a déjà terminé : même
+  /// compte, rien n'est enregistré comme progression (en fermant l'app, il
+  /// retrouve l'app), et un abonné ne repaie pas au paywall.
+  bool _replaying = false;
+
   @override
   void initState() {
     super.initState();
+    // Lu avant d'être remis à zéro.
+    _replaying = InscriptionWidget.replayRequested;
+    InscriptionWidget.replayRequested = false;
     _model = createModel(context, () => InscriptionModel());
     WidgetsBinding.instance.addObserver(this);
 
     logFirebaseEvent('screen_view', parameters: {'screen_name': 'inscription'});
     // On page load action.
     SchedulerBinding.instance.addPostFrameCallback((_) async {
-      if (kDebugMode && kDebugOnboardingStep > 0) {
-        // Lancement direct sur l'étape 17 : on montre la fin de l'exercice.
+      if (_replaying) {
+        // Depuis le premier écran, sans reprise.
+        await _clearProgress();
+      } else if (kDebugMode && kDebugOnboardingStep > 0) {
+        // Lancement direct sur une étape (sur la respiration, on montre la
+        // fin de l'exercice).
         unawaited(_debugJumpToStep(kDebugOnboardingStep, skipBreathing: true));
       } else if (!await _restoreProgress()) {
         await _resumeAtPaywallIfNeeded();
@@ -103,135 +129,6 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
     _model.switchValue1 = false;
     _model.switchValue2 = false;
     animationsMap.addAll({
-      'containerOnPageLoadAnimation1': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 1.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 0.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation2': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 1200.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 1200.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation3': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 1200.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation4': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 1800.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 1800.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-        ],
-      ),
-      'textOnPageLoadAnimation1': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 3200.0.ms,
-            duration: 600.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'textOnPageLoadAnimation2': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 3800.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 3800.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 5400.0.ms,
-            duration: 600.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'textOnPageLoadAnimation3': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 6000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 6000.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 7600.0.ms,
-            duration: 600.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'textOnPageLoadAnimation4': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 8200.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 8200.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-        ],
-      ),
-      'textOnPageLoadAnimation5': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 2400.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 2400.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-        ],
-      ),
       'textOnPageLoadAnimation6': AnimationInfo(
         trigger: AnimationTrigger.onPageLoad,
         effectsBuilder: () => [
@@ -672,10 +569,16 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
   static const _progressKey = 'onboarding_progress_v1';
 
   /// Écrans dont le bouton « Continuer » s'active après un délai.
-  static const _timedSteps = {9, 12, 15, 16};
+  static final _timedSteps = {
+    OnboardingStep.greeting.index,
+    OnboardingStep.idealVision.index,
+    OnboardingStep.understood.index,
+    OnboardingStep.howToUse.index,
+  };
 
   Map<String, dynamic> _progressSnapshot() => {
         'uid': currentUserUid,
+        'version': kOnboardingStepsVersion,
         'etape': _model.etape,
         'isclick': _model.isclick,
         'etapereach': _model.etapereach,
@@ -714,7 +617,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
 
   Future<void> _saveProgress() async {
     // Rien à reprendre avant la création du compte (écran 0).
-    if (!loggedIn || (_model.etape ?? 0) == 0) {
+    if (_replaying || !loggedIn || (_model.etape ?? 0) == 0) {
       return;
     }
     try {
@@ -747,7 +650,18 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
     } catch (e) {
       return false;
     }
-    final step = (data['etape'] as num?)?.toInt() ?? 0;
+    var step = (data['etape'] as num?)?.toInt() ?? 0;
+    // Progression enregistrée avec une ancienne numérotation : les étapes
+    // situées après une page ajoutée ont avancé d'un cran.
+    // Version 1 : avant l'ajout de la page « Avec ou sans Phil'O ».
+    final version = (data['version'] as num?)?.toInt() ?? 1;
+    if (version < 2 && step >= OnboardingStep.comparison.index) {
+      step += 1;
+    }
+    // Version 2 : avant l'ajout du graphique de progression.
+    if (version < 3 && step >= OnboardingStep.progressChart.index) {
+      step += 1;
+    }
     if (data['uid'] != currentUserUid || step <= 0 || !mounted) {
       return false;
     }
@@ -767,6 +681,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
     _model.respifini = data['respifini'] as bool? ?? false;
     _model.q2 = asInt('q2') ?? 0;
     _model.q3 = asInt('q3') ?? 0;
+    setOnboardingGender(_genderFromAnswer(_model.q3));
     _model.q4 = asInt('q4') ?? 0;
     _model.q6 = asInt('q6') ?? 0;
     _model.q7 = asInt('q7') ?? 0;
@@ -843,6 +758,24 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
     );
   }
 
+  /// Versions de test : maintenir le cadenas du paywall 3 s passe le
+  /// paywall et active le premium sur ce téléphone (voir `_TesterUnlock`).
+  Future<void> _unlockAsTester() async {
+    if (_model.etape != kPaywallStep) {
+      return;
+    }
+    HapticFeedback.heavyImpact();
+    await revenue_cat.enableTesterPremium();
+    _model.dadpurchase = true;
+    _model.etape = kPaywallStep + 1;
+    _model.isclick = true;
+    safeSetState(() {});
+    await _model.paywallyController?.nextPage(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.ease,
+    );
+  }
+
   /// Affiche l'écran [step]. Avant le premier affichage du PageView, on crée
   /// directement le contrôleur sur cette page.
   void _goToStep(int step) {
@@ -877,7 +810,11 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
       }
       return;
     }
-    if (userDoc.onboardstep < kPaywallStep - 1) {
+    // Près de la fin (dès les avis des utilisateurs), on reprend directement
+    // sur le paywall. Le seuil est assez bas pour couvrir les comptes
+    // enregistrés avec les numérotations précédentes, où l'écran juste avant
+    // le paywall portait un numéro plus petit (37 puis 38).
+    if (userDoc.onboardstep < OnboardingStep.socialProof.index) {
       return;
     }
     if (userDoc.displayName.isNotEmpty) {
@@ -1070,6 +1007,18 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
     );
   }
 
+  /// [time] ramenée au jour de [day] (les roues comparent date et heure).
+  static DateTime _sameDay(DateTime day, DateTime time) =>
+      DateTime(day.year, day.month, day.day, time.hour, time.minute);
+
+  /// Valeur de `users.genre` pour la réponse « Quel est ton genre ? ».
+  static String? _genderFromAnswer(int? answer) => switch (answer) {
+        1 => kGenderFemale,
+        2 => kGenderMale,
+        3 => kGenderOther,
+        _ => null,
+      };
+
   bool _hasPremiumAccess() =>
       _model.dadpurchase == true ||
       valueOrDefault<bool>(currentUserDocument?.hasPurchased, false) ||
@@ -1128,107 +1077,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                         child: Row(
                           mainAxisSize: MainAxisSize.max,
                           mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            if (_model.etape == 70)
-                              InkWell(
-                                splashColor: Colors.transparent,
-                                focusColor: Colors.transparent,
-                                hoverColor: Colors.transparent,
-                                highlightColor: Colors.transparent,
-                                onTap: () async {
-                                  _model.etape = _model.etape! + 1;
-                                  _model.isclick = false;
-                                  safeSetState(() {});
-                                  await _model.paywallyController?.nextPage(
-                                    duration: Duration(milliseconds: 300),
-                                    curve: Curves.ease,
-                                  );
-                                },
-                                child: Container(
-                                  decoration: BoxDecoration(),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.max,
-                                    children: [
-                                      Text(
-                                        'Continuer',
-                                        style: FlutterFlowTheme.of(context)
-                                            .bodyMedium
-                                            .override(
-                                              font: GoogleFonts.raleway(
-                                                fontWeight: FontWeight.w600,
-                                                fontStyle:
-                                                    FlutterFlowTheme.of(context)
-                                                        .bodyMedium
-                                                        .fontStyle,
-                                              ),
-                                              color:
-                                                  FlutterFlowTheme.of(context)
-                                                      .secondary,
-                                              fontSize: 18.0,
-                                              letterSpacing: 0.0,
-                                              fontWeight: FontWeight.w600,
-                                              fontStyle:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .fontStyle,
-                                            ),
-                                      ),
-                                      InkWell(
-                                        splashColor: Colors.transparent,
-                                        focusColor: Colors.transparent,
-                                        hoverColor: Colors.transparent,
-                                        highlightColor: Colors.transparent,
-                                        onTap: () async {
-                                          _model.etape = _model.etape! + -1;
-                                          safeSetState(() {});
-                                          await _model.paywallyController
-                                              ?.previousPage(
-                                            duration:
-                                                Duration(milliseconds: 300),
-                                            curve: Curves.ease,
-                                          );
-                                        },
-                                        child: Icon(
-                                          Icons.arrow_back,
-                                          color: FlutterFlowTheme.of(context)
-                                              .primaryText,
-                                          size: 24.0,
-                                        ),
-                                      ),
-                                      Text(
-                                        valueOrDefault<String>(
-                                          _model.etape?.toString(),
-                                          '0',
-                                        ),
-                                        style: FlutterFlowTheme.of(context)
-                                            .bodyMedium
-                                            .override(
-                                              font: GoogleFonts.poppins(
-                                                fontWeight:
-                                                    FlutterFlowTheme.of(context)
-                                                        .bodyMedium
-                                                        .fontWeight,
-                                                fontStyle:
-                                                    FlutterFlowTheme.of(context)
-                                                        .bodyMedium
-                                                        .fontStyle,
-                                              ),
-                                              letterSpacing: 0.0,
-                                              fontWeight:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .fontWeight,
-                                              fontStyle:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .fontStyle,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                          ],
+                          children: [],
                         ),
                       ),
                       Expanded(
@@ -1244,359 +1093,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                             onPageChanged: (_) => _saveProgress(),
                             scrollDirection: Axis.horizontal,
                             children: [
-                              Container(
-                                decoration: BoxDecoration(),
-                                child: Padding(
-                                  padding: EdgeInsetsDirectional.fromSTEB(
-                                      30.0, 0.0, 30.0, 0.0),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.max,
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Container(
-                                          decoration: BoxDecoration(),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.max,
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.start,
-                                            children: [
-                                              Expanded(
-                                                child: Container(
-                                                  decoration: BoxDecoration(),
-                                                  child: Padding(
-                                                    padding:
-                                                        EdgeInsetsDirectional
-                                                            .fromSTEB(0.0, 32.0,
-                                                                0.0, 32.0),
-                                                    child: Column(
-                                                      mainAxisSize:
-                                                          MainAxisSize.max,
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .spaceBetween,
-                                                      children: [
-                                                        InkWell(
-                                                          splashColor: Colors
-                                                              .transparent,
-                                                          focusColor: Colors
-                                                              .transparent,
-                                                          hoverColor: Colors
-                                                              .transparent,
-                                                          highlightColor: Colors
-                                                              .transparent,
-                                                          onTap: () async {
-                                                            context.pushNamed(
-                                                                SwipePageWidget
-                                                                    .routeName);
-                                                          },
-                                                          child: Container(
-                                                            width: 150.0,
-                                                            height: 150.0,
-                                                            decoration:
-                                                                BoxDecoration(
-                                                              image:
-                                                                  DecorationImage(
-                                                                fit: BoxFit
-                                                                    .cover,
-                                                                image:
-                                                                    Image.asset(
-                                                                  'assets/images/Untitled_design_(58).png',
-                                                                ).image,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ).animateOnPageLoad(
-                                                            animationsMap[
-                                                                'containerOnPageLoadAnimation1']!),
-                                                        Container(
-                                                          decoration:
-                                                              BoxDecoration(),
-                                                          child: Column(
-                                                            mainAxisSize:
-                                                                MainAxisSize
-                                                                    .max,
-                                                            children: [
-                                                              Container(
-                                                                width: double
-                                                                    .infinity,
-                                                                height: 100.0,
-                                                                constraints:
-                                                                    BoxConstraints(
-                                                                  maxWidth:
-                                                                      500.0,
-                                                                ),
-                                                                decoration:
-                                                                    BoxDecoration(
-                                                                  image:
-                                                                      DecorationImage(
-                                                                    fit: BoxFit
-                                                                        .cover,
-                                                                    image: Image
-                                                                        .asset(
-                                                                      'assets/images/+_100_000_(1).png',
-                                                                    ).image,
-                                                                  ),
-                                                                ),
-                                                              ).animateOnPageLoad(
-                                                                  animationsMap[
-                                                                      'containerOnPageLoadAnimation2']!),
-                                                              Container(
-                                                                decoration:
-                                                                    BoxDecoration(),
-                                                                child: Text(
-                                                                  'Transforme ton état d\'esprit grâce à des affirmations puissantes',
-                                                                  textAlign:
-                                                                      TextAlign
-                                                                          .center,
-                                                                  style: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .override(
-                                                                        font: GoogleFonts
-                                                                            .raleway(
-                                                                          fontWeight:
-                                                                              FontWeight.w600,
-                                                                          fontStyle: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontStyle,
-                                                                        ),
-                                                                        color: FlutterFlowTheme.of(context)
-                                                                            .secondary,
-                                                                        fontSize:
-                                                                            16.0,
-                                                                        letterSpacing:
-                                                                            0.0,
-                                                                        fontWeight:
-                                                                            FontWeight.w600,
-                                                                        fontStyle: FlutterFlowTheme.of(context)
-                                                                            .bodyMedium
-                                                                            .fontStyle,
-                                                                      ),
-                                                                ),
-                                                              ).animateOnPageLoad(
-                                                                  animationsMap[
-                                                                      'containerOnPageLoadAnimation3']!),
-                                                            ].divide(SizedBox(
-                                                                height: 24.0)),
-                                                          ),
-                                                        ),
-                                                        Container(
-                                                          width:
-                                                              double.infinity,
-                                                          decoration:
-                                                              BoxDecoration(),
-                                                          child: Column(
-                                                            mainAxisSize:
-                                                                MainAxisSize
-                                                                    .max,
-                                                            children: [
-                                                              RatingBarIndicator(
-                                                                itemBuilder:
-                                                                    (context,
-                                                                            index) =>
-                                                                        Icon(
-                                                                  Icons
-                                                                      .star_rounded,
-                                                                  color: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .secondary,
-                                                                ),
-                                                                direction: Axis
-                                                                    .horizontal,
-                                                                rating: 5.0,
-                                                                unratedColor: Color(
-                                                                    0x4C9C9BA2),
-                                                                itemCount: 5,
-                                                                itemSize: 16.0,
-                                                              ),
-                                                              Stack(
-                                                                alignment:
-                                                                    AlignmentDirectional(
-                                                                        0.0,
-                                                                        0.0),
-                                                                children: [
-                                                                  Text(
-                                                                    '\"Cette app a changé mon quotidien !\"',
-                                                                    textAlign:
-                                                                        TextAlign
-                                                                            .center,
-                                                                    style: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .bodyMedium
-                                                                        .override(
-                                                                          font:
-                                                                              GoogleFonts.poppins(
-                                                                            fontWeight:
-                                                                                FlutterFlowTheme.of(context).bodyMedium.fontWeight,
-                                                                            fontStyle:
-                                                                                FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                                                                          ),
-                                                                          letterSpacing:
-                                                                              0.0,
-                                                                          fontWeight: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontWeight,
-                                                                          fontStyle: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontStyle,
-                                                                        ),
-                                                                  ).animateOnPageLoad(
-                                                                      animationsMap[
-                                                                          'textOnPageLoadAnimation1']!),
-                                                                  Text(
-                                                                    '\"Les affirmations que je reçois m\'aide à surmonter les journées difficiles\"',
-                                                                    textAlign:
-                                                                        TextAlign
-                                                                            .center,
-                                                                    style: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .bodyMedium
-                                                                        .override(
-                                                                          font:
-                                                                              GoogleFonts.poppins(
-                                                                            fontWeight:
-                                                                                FlutterFlowTheme.of(context).bodyMedium.fontWeight,
-                                                                            fontStyle:
-                                                                                FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                                                                          ),
-                                                                          letterSpacing:
-                                                                              0.0,
-                                                                          fontWeight: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontWeight,
-                                                                          fontStyle: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontStyle,
-                                                                        ),
-                                                                  ).animateOnPageLoad(
-                                                                      animationsMap[
-                                                                          'textOnPageLoadAnimation2']!),
-                                                                  Text(
-                                                                    '\"J\'ai gagné en sérennité  !\"',
-                                                                    textAlign:
-                                                                        TextAlign
-                                                                            .center,
-                                                                    style: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .bodyMedium
-                                                                        .override(
-                                                                          font:
-                                                                              GoogleFonts.poppins(
-                                                                            fontWeight:
-                                                                                FlutterFlowTheme.of(context).bodyMedium.fontWeight,
-                                                                            fontStyle:
-                                                                                FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                                                                          ),
-                                                                          letterSpacing:
-                                                                              0.0,
-                                                                          fontWeight: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontWeight,
-                                                                          fontStyle: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontStyle,
-                                                                        ),
-                                                                  ).animateOnPageLoad(
-                                                                      animationsMap[
-                                                                          'textOnPageLoadAnimation3']!),
-                                                                  Text(
-                                                                    '\"Un changement durable de ma pensée\"',
-                                                                    textAlign:
-                                                                        TextAlign
-                                                                            .center,
-                                                                    style: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .bodyMedium
-                                                                        .override(
-                                                                          font:
-                                                                              GoogleFonts.poppins(
-                                                                            fontWeight:
-                                                                                FlutterFlowTheme.of(context).bodyMedium.fontWeight,
-                                                                            fontStyle:
-                                                                                FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                                                                          ),
-                                                                          letterSpacing:
-                                                                              0.0,
-                                                                          fontWeight: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontWeight,
-                                                                          fontStyle: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontStyle,
-                                                                        ),
-                                                                  ).animateOnPageLoad(
-                                                                      animationsMap[
-                                                                          'textOnPageLoadAnimation4']!),
-                                                                ],
-                                                              ),
-                                                            ].divide(SizedBox(
-                                                                height: 12.0)),
-                                                          ),
-                                                        ).animateOnPageLoad(
-                                                            animationsMap[
-                                                                'containerOnPageLoadAnimation4']!),
-                                                      ].divide(SizedBox(
-                                                          height: 12.0)),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ].divide(SizedBox(height: 15.0)),
-                                          ),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: EdgeInsetsDirectional.fromSTEB(
-                                            0.0, 0.0, 0.0, 16.0),
-                                        child: Container(
-                                          decoration: BoxDecoration(),
-                                          child: Align(
-                                            alignment:
-                                                AlignmentDirectional(0.0, 0.0),
-                                            child: Text(
-                                              'En continuant, tu acceptes nos conditions d\'utilisation et de confidentialité',
-                                              textAlign: TextAlign.center,
-                                              style: FlutterFlowTheme.of(
-                                                      context)
-                                                  .bodyMedium
-                                                  .override(
-                                                    font: GoogleFonts.raleway(
-                                                      fontWeight:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .bodyMedium
-                                                              .fontWeight,
-                                                      fontStyle:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .bodyMedium
-                                                              .fontStyle,
-                                                    ),
-                                                    color: Color(0xFFAFADAD),
-                                                    fontSize: 11.0,
-                                                    letterSpacing: 0.0,
-                                                    fontWeight:
-                                                        FlutterFlowTheme.of(
-                                                                context)
-                                                            .bodyMedium
-                                                            .fontWeight,
-                                                    fontStyle:
-                                                        FlutterFlowTheme.of(
-                                                                context)
-                                                            .bodyMedium
-                                                            .fontStyle,
-                                                  ),
-                                            ).animateOnPageLoad(animationsMap[
-                                                'textOnPageLoadAnimation5']!),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                              // Écran 0 : carrousel de présentation de l'app.
+                              const OnboardingWelcome(),
                               Column(
                                 mainAxisSize: MainAxisSize.max,
                                 children: [
@@ -2300,6 +1798,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               onTap: () async {
                                                 HapticFeedback.mediumImpact();
                                                 _model.q3 = 1;
+                                                setOnboardingGender(
+                                                    _genderFromAnswer(1));
                                                 safeSetState(() {});
                                                 _model.isclick = true;
                                                 safeSetState(() {});
@@ -2390,6 +1890,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               onTap: () async {
                                                 HapticFeedback.mediumImpact();
                                                 _model.q3 = 2;
+                                                setOnboardingGender(
+                                                    _genderFromAnswer(2));
                                                 safeSetState(() {});
                                                 _model.isclick = true;
                                                 safeSetState(() {});
@@ -2480,6 +1982,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               onTap: () async {
                                                 HapticFeedback.mediumImpact();
                                                 _model.q3 = 3;
+                                                setOnboardingGender(
+                                                    _genderFromAnswer(3));
                                                 safeSetState(() {});
                                                 _model.isclick = true;
                                                 safeSetState(() {});
@@ -3051,7 +2555,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               ),
                                             ),
                                             Text(
-                                              'Comment veux-tu être appelé?',
+                                              accord(
+                                                  'Comment veux-tu être appelé·e ?'),
                                               textAlign: TextAlign.center,
                                               style: FlutterFlowTheme.of(
                                                       context)
@@ -3806,7 +3311,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                             AlignmentDirectional(
                                                                 0.0, 0.0),
                                                         child: Text(
-                                                          'Ouvert.e aux rencontres',
+                                                          accord(
+                                                              'Ouvert·e aux rencontres'),
                                                           style: FlutterFlowTheme
                                                                   .of(context)
                                                               .bodyMedium
@@ -6275,6 +5781,100 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                     ),
                                                   ),
                                                 ),
+                                                InkWell(
+                                                  splashColor:
+                                                      Colors.transparent,
+                                                  focusColor:
+                                                      Colors.transparent,
+                                                  hoverColor:
+                                                      Colors.transparent,
+                                                  highlightColor:
+                                                      Colors.transparent,
+                                                  onTap: () async {
+                                                    HapticFeedback
+                                                        .mediumImpact();
+                                                    _model.q43 = 13;
+                                                    safeSetState(() {});
+                                                    _model.isclick = true;
+                                                    safeSetState(() {});
+                                                  },
+                                                  child: Container(
+                                                    width: MediaQuery.sizeOf(
+                                                                context)
+                                                            .width *
+                                                        0.7,
+                                                    height: 45.0,
+                                                    decoration: BoxDecoration(
+                                                      color:
+                                                          valueOrDefault<Color>(
+                                                        _model.q43 == 13
+                                                            ? FlutterFlowTheme
+                                                                    .of(context)
+                                                                .secondary
+                                                            : FlutterFlowTheme
+                                                                    .of(context)
+                                                                .primary,
+                                                        FlutterFlowTheme.of(
+                                                                context)
+                                                            .primary,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              24.0),
+                                                      border: Border.all(
+                                                        width: 1.0,
+                                                      ),
+                                                    ),
+                                                    child: Align(
+                                                      alignment:
+                                                          AlignmentDirectional(
+                                                              0.0, 0.0),
+                                                      child: Text(
+                                                        'Je ne crois pas en l\'astrologie',
+                                                        style:
+                                                            FlutterFlowTheme.of(
+                                                                    context)
+                                                                .bodyMedium
+                                                                .override(
+                                                                  font: GoogleFonts
+                                                                      .raleway(
+                                                                    fontWeight: FlutterFlowTheme.of(
+                                                                            context)
+                                                                        .bodyMedium
+                                                                        .fontWeight,
+                                                                    fontStyle: FlutterFlowTheme.of(
+                                                                            context)
+                                                                        .bodyMedium
+                                                                        .fontStyle,
+                                                                  ),
+                                                                  color:
+                                                                      valueOrDefault<
+                                                                          Color>(
+                                                                    _model.q43 ==
+                                                                            13
+                                                                        ? FlutterFlowTheme.of(context)
+                                                                            .primary
+                                                                        : FlutterFlowTheme.of(context)
+                                                                            .secondary,
+                                                                    FlutterFlowTheme.of(
+                                                                            context)
+                                                                        .primary,
+                                                                  ),
+                                                                  letterSpacing:
+                                                                      0.0,
+                                                                  fontWeight: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .bodyMedium
+                                                                      .fontWeight,
+                                                                  fontStyle: FlutterFlowTheme.of(
+                                                                          context)
+                                                                      .bodyMedium
+                                                                      .fontStyle,
+                                                                ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
                                               ].divide(SizedBox(height: 16.0)),
                                             ),
                                           ),
@@ -7546,6 +7146,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                   ),
                                 ),
                               ),
+                              // OnboardingStep.comparison
+                              const OnboardingComparison(),
                               Container(
                                 decoration: BoxDecoration(),
                                 child: Padding(
@@ -9292,6 +8894,21 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                             .fontStyle,
                                                   ),
                                             ),
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                  top: 6.0),
+                                              child: Text(
+                                                'Plusieurs réponses possibles',
+                                                textAlign: TextAlign.center,
+                                                style: GoogleFonts.raleway(
+                                                  color: FlutterFlowTheme.of(
+                                                          context)
+                                                      .secondaryText,
+                                                  fontSize: 13.0,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -9299,13 +8916,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                     Expanded(
                                       child: Padding(
                                         padding: EdgeInsetsDirectional.fromSTEB(
-                                            0.0, 32.0, 0.0, 0.0),
+                                            0.0, 20.0, 0.0, 0.0),
                                         child: Container(
                                           decoration: BoxDecoration(),
                                           child: Column(
                                             mainAxisSize: MainAxisSize.max,
                                             mainAxisAlignment:
-                                                MainAxisAlignment.center,
+                                                MainAxisAlignment.start,
                                             children: [
                                               InkWell(
                                                 splashColor: Colors.transparent,
@@ -9315,8 +8932,11 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                     Colors.transparent,
                                                 onTap: () async {
                                                   HapticFeedback.mediumImpact();
-                                                  _model.q16 = 1;
-                                                  _model.isclick = true;
+                                                  _model.q16 =
+                                                      (_model.q16 ?? 0) ^
+                                                          (1 << 0);
+                                                  _model.isclick =
+                                                      _model.q16 != 0;
                                                   safeSetState(() {});
                                                 },
                                                 child: Container(
@@ -9328,7 +8948,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                   decoration: BoxDecoration(
                                                     color:
                                                         valueOrDefault<Color>(
-                                                      _model.q16 == 1
+                                                      ((_model.q16 ?? 0) &
+                                                                  (1 << 0)) !=
+                                                              0
                                                           ? FlutterFlowTheme.of(
                                                                   context)
                                                               .secondary
@@ -9374,8 +8996,10 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                 color:
                                                                     valueOrDefault<
                                                                         Color>(
-                                                                  _model.q16 ==
-                                                                          1
+                                                                  ((_model.q16 ?? 0) &
+                                                                              (1 <<
+                                                                                  0)) !=
+                                                                          0
                                                                       ? FlutterFlowTheme.of(
                                                                               context)
                                                                           .primary
@@ -9409,8 +9033,11 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                     Colors.transparent,
                                                 onTap: () async {
                                                   HapticFeedback.mediumImpact();
-                                                  _model.q16 = 2;
-                                                  _model.isclick = true;
+                                                  _model.q16 =
+                                                      (_model.q16 ?? 0) ^
+                                                          (1 << 1);
+                                                  _model.isclick =
+                                                      _model.q16 != 0;
                                                   safeSetState(() {});
                                                 },
                                                 child: Container(
@@ -9422,7 +9049,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                   decoration: BoxDecoration(
                                                     color:
                                                         valueOrDefault<Color>(
-                                                      _model.q16 == 2
+                                                      ((_model.q16 ?? 0) &
+                                                                  (1 << 1)) !=
+                                                              0
                                                           ? FlutterFlowTheme.of(
                                                                   context)
                                                               .secondary
@@ -9468,8 +9097,10 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                 color:
                                                                     valueOrDefault<
                                                                         Color>(
-                                                                  _model.q16 ==
-                                                                          2
+                                                                  ((_model.q16 ?? 0) &
+                                                                              (1 <<
+                                                                                  1)) !=
+                                                                          0
                                                                       ? FlutterFlowTheme.of(
                                                                               context)
                                                                           .primary
@@ -9503,8 +9134,11 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                     Colors.transparent,
                                                 onTap: () async {
                                                   HapticFeedback.mediumImpact();
-                                                  _model.q16 = 3;
-                                                  _model.isclick = true;
+                                                  _model.q16 =
+                                                      (_model.q16 ?? 0) ^
+                                                          (1 << 2);
+                                                  _model.isclick =
+                                                      _model.q16 != 0;
                                                   safeSetState(() {});
                                                 },
                                                 child: Container(
@@ -9516,7 +9150,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                   decoration: BoxDecoration(
                                                     color:
                                                         valueOrDefault<Color>(
-                                                      _model.q16 == 3
+                                                      ((_model.q16 ?? 0) &
+                                                                  (1 << 2)) !=
+                                                              0
                                                           ? FlutterFlowTheme.of(
                                                                   context)
                                                               .secondary
@@ -9562,8 +9198,10 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                 color:
                                                                     valueOrDefault<
                                                                         Color>(
-                                                                  _model.q16 ==
-                                                                          3
+                                                                  ((_model.q16 ?? 0) &
+                                                                              (1 <<
+                                                                                  2)) !=
+                                                                          0
                                                                       ? FlutterFlowTheme.of(
                                                                               context)
                                                                           .primary
@@ -9597,8 +9235,11 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                     Colors.transparent,
                                                 onTap: () async {
                                                   HapticFeedback.mediumImpact();
-                                                  _model.q16 = 4;
-                                                  _model.isclick = true;
+                                                  _model.q16 =
+                                                      (_model.q16 ?? 0) ^
+                                                          (1 << 3);
+                                                  _model.isclick =
+                                                      _model.q16 != 0;
                                                   safeSetState(() {});
                                                 },
                                                 child: Container(
@@ -9610,7 +9251,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                   decoration: BoxDecoration(
                                                     color:
                                                         valueOrDefault<Color>(
-                                                      _model.q16 == 4
+                                                      ((_model.q16 ?? 0) &
+                                                                  (1 << 3)) !=
+                                                              0
                                                           ? FlutterFlowTheme.of(
                                                                   context)
                                                               .secondary
@@ -9636,7 +9279,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                         AlignmentDirectional(
                                                             0.0, 0.0),
                                                     child: Text(
-                                                      'Sport/alimentation',
+                                                      'Sport / alimentation',
                                                       style:
                                                           FlutterFlowTheme.of(
                                                                   context)
@@ -9656,8 +9299,10 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                 color:
                                                                     valueOrDefault<
                                                                         Color>(
-                                                                  _model.q16 ==
-                                                                          4
+                                                                  ((_model.q16 ?? 0) &
+                                                                              (1 <<
+                                                                                  3)) !=
+                                                                          0
                                                                       ? FlutterFlowTheme.of(
                                                                               context)
                                                                           .primary
@@ -9691,8 +9336,11 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                     Colors.transparent,
                                                 onTap: () async {
                                                   HapticFeedback.mediumImpact();
-                                                  _model.q16 = 5;
-                                                  _model.isclick = true;
+                                                  _model.q16 =
+                                                      (_model.q16 ?? 0) ^
+                                                          (1 << 4);
+                                                  _model.isclick =
+                                                      _model.q16 != 0;
                                                   safeSetState(() {});
                                                 },
                                                 child: Container(
@@ -9704,7 +9352,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                   decoration: BoxDecoration(
                                                     color:
                                                         valueOrDefault<Color>(
-                                                      _model.q16 == 5
+                                                      ((_model.q16 ?? 0) &
+                                                                  (1 << 4)) !=
+                                                              0
                                                           ? FlutterFlowTheme.of(
                                                                   context)
                                                               .secondary
@@ -9750,8 +9400,10 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                 color:
                                                                     valueOrDefault<
                                                                         Color>(
-                                                                  _model.q16 ==
-                                                                          5
+                                                                  ((_model.q16 ?? 0) &
+                                                                              (1 <<
+                                                                                  4)) !=
+                                                                          0
                                                                       ? FlutterFlowTheme.of(
                                                                               context)
                                                                           .primary
@@ -10241,6 +9893,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                   ],
                                 ),
                               ),
+                              // OnboardingStep.progressChart
+                              const OnboardingProgressChart(),
                               Padding(
                                 padding: EdgeInsetsDirectional.fromSTEB(
                                     30.0, 0.0, 30.0, 0.0),
@@ -11867,77 +11521,33 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                           .transparent,
                                                                   onTap:
                                                                       () async {
-                                                                    final _datePicked1Time =
-                                                                        await showTimePicker(
-                                                                      context:
-                                                                          context,
-                                                                      initialTime: TimeOfDay.fromDateTime((functions
-                                                                              .currentat8AM() ??
-                                                                          DateTime
-                                                                              .now())),
-                                                                      builder:
-                                                                          (context,
-                                                                              child) {
-                                                                        return wrapInMaterialTimePickerTheme(
-                                                                          context,
-                                                                          child!,
-                                                                          headerBackgroundColor:
-                                                                              FlutterFlowTheme.of(context).primary,
-                                                                          headerForegroundColor:
-                                                                              FlutterFlowTheme.of(context).info,
-                                                                          headerTextStyle: FlutterFlowTheme.of(context)
-                                                                              .headlineLarge
-                                                                              .override(
-                                                                                font: GoogleFonts.interTight(
-                                                                                  fontWeight: FontWeight.w600,
-                                                                                  fontStyle: FlutterFlowTheme.of(context).headlineLarge.fontStyle,
-                                                                                ),
-                                                                                fontSize: 32.0,
-                                                                                letterSpacing: 0.0,
-                                                                                fontWeight: FontWeight.w600,
-                                                                                fontStyle: FlutterFlowTheme.of(context).headlineLarge.fontStyle,
-                                                                              ),
-                                                                          pickerBackgroundColor:
-                                                                              FlutterFlowTheme.of(context).secondaryBackground,
-                                                                          pickerForegroundColor:
-                                                                              FlutterFlowTheme.of(context).primaryText,
-                                                                          selectedDateTimeBackgroundColor:
-                                                                              FlutterFlowTheme.of(context).primary,
-                                                                          selectedDateTimeForegroundColor:
-                                                                              FlutterFlowTheme.of(context).info,
-                                                                          actionButtonForegroundColor:
-                                                                              FlutterFlowTheme.of(context).primaryText,
-                                                                          iconSize:
-                                                                              24.0,
-                                                                        );
-                                                                      },
+                                                                    // Roue d'iOS ; l'heure de début reste avant l'heure de fin.
+                                                                    final start = _model
+                                                                            .datePicked1 ??
+                                                                        functions
+                                                                            .currentat8AM()!;
+                                                                    final end = _model
+                                                                            .datePicked2 ??
+                                                                        functions
+                                                                            .currentat9PM()!;
+                                                                    final picked =
+                                                                        await showIosTimePicker(
+                                                                      context,
+                                                                      title:
+                                                                          'Commence à',
+                                                                      initial:
+                                                                          start,
+                                                                      maximum: _sameDay(
+                                                                              start,
+                                                                              end)
+                                                                          .subtract(
+                                                                              const Duration(minutes: 1)),
                                                                     );
-                                                                    if (_datePicked1Time !=
+                                                                    if (picked !=
                                                                         null) {
-                                                                      safeSetState(
-                                                                          () {
-                                                                        _model.datePicked1 =
-                                                                            DateTime(
-                                                                          (functions.currentat8AM() ?? DateTime.now())
-                                                                              .year,
-                                                                          (functions.currentat8AM() ?? DateTime.now())
-                                                                              .month,
-                                                                          (functions.currentat8AM() ?? DateTime.now())
-                                                                              .day,
-                                                                          _datePicked1Time
-                                                                              .hour,
-                                                                          _datePicked1Time
-                                                                              .minute,
-                                                                        );
-                                                                      });
-                                                                    } else if (_model
-                                                                            .datePicked1 !=
-                                                                        null) {
-                                                                      safeSetState(
-                                                                          () {
-                                                                        _model.datePicked1 =
-                                                                            functions.currentat8AM();
-                                                                      });
+                                                                      safeSetState(() =>
+                                                                          _model.datePicked1 =
+                                                                              picked);
                                                                     }
                                                                   },
                                                                   child:
@@ -12046,77 +11656,32 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                           .transparent,
                                                                   onTap:
                                                                       () async {
-                                                                    final _datePicked2Time =
-                                                                        await showTimePicker(
-                                                                      context:
-                                                                          context,
-                                                                      initialTime: TimeOfDay.fromDateTime((functions
-                                                                              .currentat9PM() ??
-                                                                          DateTime
-                                                                              .now())),
-                                                                      builder:
-                                                                          (context,
-                                                                              child) {
-                                                                        return wrapInMaterialTimePickerTheme(
-                                                                          context,
-                                                                          child!,
-                                                                          headerBackgroundColor:
-                                                                              FlutterFlowTheme.of(context).primary,
-                                                                          headerForegroundColor:
-                                                                              FlutterFlowTheme.of(context).info,
-                                                                          headerTextStyle: FlutterFlowTheme.of(context)
-                                                                              .headlineLarge
-                                                                              .override(
-                                                                                font: GoogleFonts.interTight(
-                                                                                  fontWeight: FontWeight.w600,
-                                                                                  fontStyle: FlutterFlowTheme.of(context).headlineLarge.fontStyle,
-                                                                                ),
-                                                                                fontSize: 32.0,
-                                                                                letterSpacing: 0.0,
-                                                                                fontWeight: FontWeight.w600,
-                                                                                fontStyle: FlutterFlowTheme.of(context).headlineLarge.fontStyle,
-                                                                              ),
-                                                                          pickerBackgroundColor:
-                                                                              FlutterFlowTheme.of(context).secondaryBackground,
-                                                                          pickerForegroundColor:
-                                                                              FlutterFlowTheme.of(context).primaryText,
-                                                                          selectedDateTimeBackgroundColor:
-                                                                              FlutterFlowTheme.of(context).primary,
-                                                                          selectedDateTimeForegroundColor:
-                                                                              FlutterFlowTheme.of(context).info,
-                                                                          actionButtonForegroundColor:
-                                                                              FlutterFlowTheme.of(context).primaryText,
-                                                                          iconSize:
-                                                                              24.0,
-                                                                        );
-                                                                      },
+                                                                    final start = _model
+                                                                            .datePicked1 ??
+                                                                        functions
+                                                                            .currentat8AM()!;
+                                                                    final end = _model
+                                                                            .datePicked2 ??
+                                                                        functions
+                                                                            .currentat9PM()!;
+                                                                    final picked =
+                                                                        await showIosTimePicker(
+                                                                      context,
+                                                                      title:
+                                                                          'Se termine à',
+                                                                      initial:
+                                                                          end,
+                                                                      minimum: _sameDay(
+                                                                              end,
+                                                                              start)
+                                                                          .add(const Duration(
+                                                                              minutes: 1)),
                                                                     );
-                                                                    if (_datePicked2Time !=
+                                                                    if (picked !=
                                                                         null) {
-                                                                      safeSetState(
-                                                                          () {
-                                                                        _model.datePicked2 =
-                                                                            DateTime(
-                                                                          (functions.currentat9PM() ?? DateTime.now())
-                                                                              .year,
-                                                                          (functions.currentat9PM() ?? DateTime.now())
-                                                                              .month,
-                                                                          (functions.currentat9PM() ?? DateTime.now())
-                                                                              .day,
-                                                                          _datePicked2Time
-                                                                              .hour,
-                                                                          _datePicked2Time
-                                                                              .minute,
-                                                                        );
-                                                                      });
-                                                                    } else if (_model
-                                                                            .datePicked2 !=
-                                                                        null) {
-                                                                      safeSetState(
-                                                                          () {
-                                                                        _model.datePicked2 =
-                                                                            functions.currentat9PM();
-                                                                      });
+                                                                      safeSetState(() =>
+                                                                          _model.datePicked2 =
+                                                                              picked);
                                                                     }
                                                                   },
                                                                   child:
@@ -12533,7 +12098,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                               decoration:
                                                                   BoxDecoration(),
                                                               child: Text(
-                                                                'Je mérite d\'être heureux.',
+                                                                accord(
+                                                                    'Je mérite d\'être heureux·se.'),
                                                                 style: FlutterFlowTheme.of(
                                                                         context)
                                                                     .bodyMedium
@@ -14550,7 +14116,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                         size: 20.0,
                                                       ),
                                                       Text(
-                                                        'Me sentir moins inquiet(e)',
+                                                        accord(
+                                                            'Me sentir moins inquiet·e'),
                                                         style:
                                                             FlutterFlowTheme.of(
                                                                     context)
@@ -15449,7 +15016,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                             (alertDialogContext) {
                                                                           return AlertDialog(
                                                                             title:
-                                                                                Text('Es tu sûr(e) ?'),
+                                                                                Text(accord('Es-tu sûr·e ?')),
                                                                             content:
                                                                                 Text('Tes préférences seront ignorées si tu continues en accès limité gratuit.'),
                                                                             actions: [
@@ -15488,8 +15055,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                     await currentUserReference!
                                                                         .update(
                                                                             createUsersRecordData(
-                                                                      onboardstep:
-                                                                          33,
+                                                                      onboardstep: OnboardingStep
+                                                                          .dailyAffirmations
+                                                                          .index,
                                                                     ));
                                                                   }(),
                                                                 );
@@ -15720,15 +15288,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                               .max,
                                                                       children:
                                                                           [
-                                                                        InkWell(
-                                                                          splashColor:
-                                                                              Colors.transparent,
-                                                                          focusColor:
-                                                                              Colors.transparent,
-                                                                          hoverColor:
-                                                                              Colors.transparent,
-                                                                          highlightColor:
-                                                                              Colors.transparent,
+                                                                        _TesterUnlock(
+                                                                          onUnlock:
+                                                                              _unlockAsTester,
                                                                           child:
                                                                               Container(
                                                                             width:
@@ -15856,7 +15418,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                               ),
                                                                               decoration: BoxDecoration(),
                                                                               child: Text(
-                                                                                'Tu seras prévenu 48h avant la fin de ton essai',
+                                                                                accord('Tu seras prévenu·e 48h avant la fin de ton essai'),
                                                                                 style: FlutterFlowTheme.of(context).bodyMedium.override(
                                                                                       font: GoogleFonts.raleway(
                                                                                         fontWeight: FlutterFlowTheme.of(context).bodyMedium.fontWeight,
@@ -16350,7 +15912,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                                   (alertDialogContext) {
                                                                 return AlertDialog(
                                                                   title: Text(
-                                                                      'Es tu sûr(e) ?'),
+                                                                      accord(
+                                                                          'Es-tu sûr·e ?')),
                                                                   content: Text(
                                                                       'Tes préférences seront ignorées si tu continues en accès limité gratuit.'),
                                                                   actions: [
@@ -16390,7 +15953,10 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                           await currentUserReference!
                                                               .update(
                                                                   createUsersRecordData(
-                                                            onboardstep: 33,
+                                                            onboardstep:
+                                                                OnboardingStep
+                                                                    .dailyAffirmations
+                                                                    .index,
                                                           ));
                                                         }(),
                                                       );
@@ -17039,14 +16605,14 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                       Container(
                         width: double.infinity,
                         decoration: BoxDecoration(
-                          color: _model.etape == 17
+                          color: _model.etape == OnboardingStep.breathing.index
                               ? Color(0xFFFFD2B9)
                               : FlutterFlowTheme.of(context).primary,
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.max,
                           children: [
-                            if (_model.etape != 17)
+                            if (_model.etape != OnboardingStep.breathing.index)
                               Padding(
                                 padding: EdgeInsetsDirectional.fromSTEB(
                                     0.0, 24.0, 0.0, 50.0),
@@ -17063,7 +16629,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                     try {
                                       if (_model.isclick!) {
                                         HapticFeedback.heavyImpact();
-                                        if (_model.etape == 0) {
+                                        if (_model.etape ==
+                                            OnboardingStep.welcome.index) {
                                           // On réutilise le compte existant si
                                           // l'utilisateur revient dans
                                           // l'onboarding, au lieu d'en créer un
@@ -17092,7 +16659,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 0,
+                                                onboardstep: OnboardingStep
+                                                    .welcome.index,
                                               ));
                                             }(),
                                           );
@@ -17104,7 +16672,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             },
                                           );
                                           logFirebaseEvent('firstep');
-                                        } else if (_model.etape == 1) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .discoverySource.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           _model.isclick = false;
@@ -17120,7 +16690,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 1,
+                                                onboardstep: OnboardingStep
+                                                    .discoverySource.index,
                                                 widgetMode: 'general',
                                               ));
                                             }(),
@@ -17132,7 +16703,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'media',
                                             },
                                           );
-                                        } else if (_model.etape == 2) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.gender.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           _model.isclick = false;
@@ -17146,10 +16718,18 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                           );
                                           unawaited(
                                             () async {
+                                              final genre =
+                                                  _genderFromAnswer(_model.q3);
                                               await currentUserReference!
-                                                  .update(createUsersRecordData(
-                                                onboardstep: 2,
-                                              ));
+                                                  .update({
+                                                ...createUsersRecordData(
+                                                  onboardstep: OnboardingStep
+                                                      .gender.index,
+                                                ),
+                                                // Accords des textes de l'app.
+                                                if (genre != null)
+                                                  'genre': genre,
+                                              });
                                             }(),
                                           );
                                           logFirebaseEvent(
@@ -17159,7 +16739,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'genre',
                                             },
                                           );
-                                        } else if (_model.etape == 3) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.age.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           _model.isclick = false;
@@ -17175,11 +16756,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 3,
+                                                onboardstep:
+                                                    OnboardingStep.age.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 4) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.firstName.index) {
                                           await actions.hideKeyboard();
                                           _model.etape = _model.etape! + 1;
                                           _model.prenom = _capitalizeFirstName(
@@ -17204,7 +16787,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               // paywall plus tard.
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 4,
+                                                onboardstep: OnboardingStep
+                                                    .firstName.index,
                                                 displayName: _model.prenom,
                                               ));
                                             }(),
@@ -17216,7 +16800,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'prenom',
                                             },
                                           );
-                                        } else if (_model.etape == 5) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.relationship.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           _model.isclick = false;
@@ -17232,11 +16817,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 5,
+                                                onboardstep: OnboardingStep
+                                                    .relationship.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 6) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.job.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           _model.isclick = false;
@@ -17252,11 +16839,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 6,
+                                                onboardstep:
+                                                    OnboardingStep.job.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 7) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.religion.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           _model.isclick = false;
@@ -17272,11 +16861,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 7,
+                                                onboardstep: OnboardingStep
+                                                    .religion.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 8) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.zodiac.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           _model.isclick = false;
@@ -17292,7 +16883,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 8,
+                                                onboardstep:
+                                                    OnboardingStep.zodiac.index,
                                               ));
                                             }(),
                                           );
@@ -17303,7 +16895,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                           );
                                           _model.isclick = true;
                                           safeSetState(() {});
-                                        } else if (_model.etape == 9) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.greeting.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17317,7 +16910,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 9,
+                                                onboardstep: OnboardingStep
+                                                    .greeting.index,
                                               ));
                                             }(),
                                           );
@@ -17328,7 +16922,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'bienvenu',
                                             },
                                           );
-                                        } else if (_model.etape == 10) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.stuck.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17342,7 +16937,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 10,
+                                                onboardstep:
+                                                    OnboardingStep.stuck.index,
                                               ));
                                             }(),
                                           );
@@ -17353,7 +16949,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'avancer',
                                             },
                                           );
-                                        } else if (_model.etape == 11) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.stuckFeeling.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17374,11 +16971,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 11,
+                                                onboardstep: OnboardingStep
+                                                    .stuckFeeling.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 12) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.idealVision.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17392,7 +16991,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 12,
+                                                onboardstep: OnboardingStep
+                                                    .idealVision.index,
                                               ));
                                             }(),
                                           );
@@ -17403,7 +17003,36 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'vision',
                                             },
                                           );
-                                        } else if (_model.etape == 13) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.dailyFeeling.index) {
+                                          _model.etape = _model.etape! + 1;
+                                          // Page suivante sans question.
+                                          _model.isclick = true;
+                                          safeSetState(() {});
+                                          await _model.paywallyController
+                                              ?.nextPage(
+                                            duration:
+                                                Duration(milliseconds: 300),
+                                            curve: Curves.ease,
+                                          );
+                                          unawaited(
+                                            () async {
+                                              await currentUserReference!
+                                                  .update(createUsersRecordData(
+                                                onboardstep: OnboardingStep
+                                                    .dailyFeeling.index,
+                                              ));
+                                            }(),
+                                          );
+                                          logFirebaseEvent(
+                                            'onboarding_step',
+                                            parameters: {
+                                              'step': '9',
+                                              'step_name': 'sentir',
+                                            },
+                                          );
+                                        } else if (_model.etape ==
+                                            OnboardingStep.comparison.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17417,18 +17046,20 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 13,
+                                                onboardstep: OnboardingStep
+                                                    .comparison.index,
                                               ));
                                             }(),
                                           );
                                           logFirebaseEvent(
                                             'onboarding_step',
                                             parameters: {
-                                              'step': '9',
-                                              'step_name': 'sentir',
+                                              'step': '9b',
+                                              'step_name': 'avec_sans',
                                             },
                                           );
-                                        } else if (_model.etape == 14) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.priority.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17449,11 +17080,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 14,
+                                                onboardstep: OnboardingStep
+                                                    .priority.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 15) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.understood.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17474,11 +17107,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 15,
+                                                onboardstep: OnboardingStep
+                                                    .understood.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 16) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.howToUse.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17493,7 +17128,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 16,
+                                                onboardstep: OnboardingStep
+                                                    .howToUse.index,
                                               ));
                                             }(),
                                           );
@@ -17504,7 +17140,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'consigne',
                                             },
                                           );
-                                        } else if (_model.etape == 17) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.breathing.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17518,11 +17155,14 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 17,
+                                                onboardstep: OnboardingStep
+                                                    .breathing.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 18) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .afterBreathing.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17536,7 +17176,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 18,
+                                                onboardstep: OnboardingStep
+                                                    .afterBreathing.index,
                                               ));
                                             }(),
                                           );
@@ -17547,7 +17188,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'senstu',
                                             },
                                           );
-                                        } else if (_model.etape == 19) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .triedToChange.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17561,11 +17204,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 19,
+                                                onboardstep: OnboardingStep
+                                                    .triedToChange.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 20) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.methods.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17579,11 +17224,36 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 20,
+                                                onboardstep: OnboardingStep
+                                                    .methods.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 21) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .methodsOutcome.index) {
+                                          _model.etape = _model.etape! + 1;
+                                          // Page suivante sans question.
+                                          _model.isclick = true;
+                                          safeSetState(() {});
+                                          await _model.paywallyController
+                                              ?.nextPage(
+                                            duration:
+                                                Duration(milliseconds: 300),
+                                            curve: Curves.ease,
+                                          );
+                                          unawaited(
+                                            () async {
+                                              await currentUserReference!
+                                                  .update(createUsersRecordData(
+                                                onboardstep: OnboardingStep
+                                                    .methodsOutcome.index,
+                                              ));
+                                            }(),
+                                          );
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .progressChart.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17597,11 +17267,20 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 21,
+                                                onboardstep: OnboardingStep
+                                                    .progressChart.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 22) {
+                                          logFirebaseEvent(
+                                            'onboarding_step',
+                                            parameters: {
+                                              'step': '13b',
+                                              'step_name': 'graphique',
+                                            },
+                                          );
+                                        } else if (_model.etape ==
+                                            OnboardingStep.topics.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           await _model.paywallyController
@@ -17614,11 +17293,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 22,
+                                                onboardstep:
+                                                    OnboardingStep.topics.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 23) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.theme.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           await _model.paywallyController
@@ -17639,7 +17320,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 23,
+                                                onboardstep:
+                                                    OnboardingStep.theme.index,
                                               ));
                                             }(),
                                           );
@@ -17650,18 +17332,24 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'theme',
                                             },
                                           );
-                                        } else if (_model.etape == 24) {
-                                          await NotifpreferenceRecord.createDoc(
-                                                  currentUserReference!)
-                                              .set(
-                                                  createNotifpreferenceRecordData(
-                                            dailycount:
-                                                _model.countControllerValue,
-                                            startHour: _model.datePicked1,
-                                            endHour: _model.datePicked2,
-                                            timezone: 'Europe/Paris',
-                                            notifenable: true,
-                                          ));
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .notificationSettings.index) {
+                                          // Les heures affichées par défaut
+                                          // (8:00 et 21:00) doivent aussi être
+                                          // enregistrées : sans elles, aucune
+                                          // notification n'est programmée.
+                                          await saveNotificationSettings(
+                                            NotificationSettings.defaults
+                                                .copyWith(
+                                              dailyCount:
+                                                  _model.countControllerValue,
+                                              start: minutesOfDay(
+                                                  _model.datePicked1),
+                                              end: minutesOfDay(
+                                                  _model.datePicked2),
+                                            ),
+                                          );
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           await _model.paywallyController
@@ -17674,7 +17362,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 24,
+                                                onboardstep: OnboardingStep
+                                                    .notificationSettings.index,
                                               ));
                                             }(),
                                           );
@@ -17685,7 +17374,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'notifs',
                                             },
                                           );
-                                        } else if (_model.etape == 25) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .notificationPermission.index) {
                                           await requestPermission(
                                               notificationsPermission);
                                           if (await getPermissionStatus(
@@ -17713,7 +17404,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 25,
+                                                onboardstep: OnboardingStep
+                                                    .notificationPermission
+                                                    .index,
                                               ));
                                             }(),
                                           );
@@ -17724,7 +17417,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'autorise',
                                             },
                                           );
-                                        } else if (_model.etape == 26) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.streakDay1.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = true;
                                           safeSetState(() {});
@@ -17743,7 +17437,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 26,
+                                                onboardstep: OnboardingStep
+                                                    .streakDay1.index,
                                               ));
                                             }(),
                                           );
@@ -17754,7 +17449,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                               'step_name': 'streaky',
                                             },
                                           );
-                                        } else if (_model.etape == 27) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.goals.index) {
                                           if (_model.textController2.text !=
                                               'Je souhaite ') {
                                             await actions.hideKeyboard();
@@ -17772,14 +17468,16 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                 await currentUserReference!
                                                     .update(
                                                         createUsersRecordData(
-                                                  onboardstep: 27,
+                                                  onboardstep: OnboardingStep
+                                                      .goals.index,
                                                   objectifss: _model
                                                       .textController2.text,
                                                 ));
                                               }(),
                                             );
                                           }
-                                        } else if (_model.etape == 28) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.changeWish.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = true;
                                           safeSetState(() {});
@@ -17793,11 +17491,14 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 28,
+                                                onboardstep: OnboardingStep
+                                                    .changeWish.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 29) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .determination.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           await _model.paywallyController
@@ -17810,12 +17511,14 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 29,
+                                                onboardstep: OnboardingStep
+                                                    .determination.index,
                                                 determin: _model.sliderValue,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 30) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.study.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = false;
                                           safeSetState(() {});
@@ -17829,12 +17532,14 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 30,
+                                                onboardstep:
+                                                    OnboardingStep.study.index,
                                               ));
                                             }(),
                                           );
                                           await _runPlanPreparation();
-                                        } else if (_model.etape == 31) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.plan.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           await _model.paywallyController
@@ -17847,11 +17552,14 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 32,
+                                                onboardstep: OnboardingStep
+                                                    .encouragement.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 32) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .encouragement.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           await _model.paywallyController
@@ -17864,11 +17572,14 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 32,
+                                                onboardstep: OnboardingStep
+                                                    .encouragement.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 33) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .dailyAffirmations.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           await _model.paywallyController
@@ -17881,11 +17592,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 33,
+                                                onboardstep: OnboardingStep
+                                                    .dailyAffirmations.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 34) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.commitment.index) {
                                           _model.etape = _model.etape! + 1;
                                           safeSetState(() {});
                                           await _model.paywallyController
@@ -17898,11 +17611,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 34,
+                                                onboardstep: OnboardingStep
+                                                    .commitment.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 35) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.socialProof.index) {
                                           // Bouton grisé pendant l'attente de la
                                           // demande d'avis, pour que
                                           // l'utilisateur voie qu'il faut
@@ -17928,11 +17643,13 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 35,
+                                                onboardstep: OnboardingStep
+                                                    .socialProof.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 36) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep.offer.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = true;
                                           safeSetState(() {});
@@ -17946,11 +17663,14 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 36,
+                                                onboardstep:
+                                                    OnboardingStep.offer.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 37) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .trialReminder.index) {
                                           _model.etape = _model.etape! + 1;
                                           _model.isclick = true;
                                           safeSetState(() {});
@@ -17964,13 +17684,20 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             () async {
                                               await currentUserReference!
                                                   .update(createUsersRecordData(
-                                                onboardstep: 37,
+                                                onboardstep: OnboardingStep
+                                                    .trialReminder.index,
                                               ));
                                             }(),
                                           );
-                                        } else if (_model.etape == 38) {
-                                          _model.dadpurchase = await revenue_cat
-                                              .purchasePackage('\$rc_annual');
+                                        } else if (_model.etape ==
+                                            OnboardingStep.paywall.index) {
+                                          // Déjà abonné (onboarding rejoué) :
+                                          // pas de nouvel achat.
+                                          _model.dadpurchase =
+                                              _hasPremiumAccess() ||
+                                                  await revenue_cat
+                                                      .purchasePackage(
+                                                          '\$rc_annual');
                                           if (_model.dadpurchase!) {
                                             await currentUserReference!
                                                 .update(createUsersRecordData(
@@ -17993,7 +17720,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                             _model.isclick = true;
                                             safeSetState(() {});
                                           }
-                                        } else if (_model.etape == 39) {
+                                        } else if (_model.etape ==
+                                            OnboardingStep
+                                                .afterPurchase.index) {
                                           // Hard paywall : on n'entre dans
                                           // l'app qu'après avoir démarré l'essai
                                           // ou acheté l'abonnement.
@@ -18005,12 +17734,16 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                 ?.jumpToPage(kPaywallStep);
                                             return;
                                           }
-                                          unawaited(
-                                            () async {
-                                              await actions
-                                                  .trackOnboardingCompleted();
-                                            }(),
-                                          );
+                                          // Une seule fois par compte (pas
+                                          // quand l'onboarding est rejoué).
+                                          if (!_replaying) {
+                                            unawaited(
+                                              () async {
+                                                await actions
+                                                    .trackOnboardingCompleted();
+                                              }(),
+                                            );
+                                          }
                                           logFirebaseEvent(
                                             'onboarding_step',
                                             parameters: {
@@ -18022,7 +17755,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                           await currentUserReference!
                                               .update(createUsersRecordData(
                                             comptefini: true,
-                                            onboardstep: 39,
+                                            onboardstep: OnboardingStep
+                                                .afterPurchase.index,
                                           ));
                                           await _clearProgress();
 
@@ -18054,15 +17788,18 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                     height: 50.0,
                                     decoration: BoxDecoration(
                                       color: () {
-                                        if ((_model.etape == 27) &&
+                                        if ((_model.etape ==
+                                                OnboardingStep.goals.index) &&
                                             (_model.textController2.text ==
                                                 'Je souhaite ')) {
                                           return Color(0xFFD5C9C9);
-                                        } else if ((_model.etape != 38) &&
+                                        } else if ((_model.etape !=
+                                                OnboardingStep.paywall.index) &&
                                             _model.isclick!) {
                                           return FlutterFlowTheme.of(context)
                                               .secondary;
-                                        } else if ((_model.etape == 38) &&
+                                        } else if ((_model.etape ==
+                                                OnboardingStep.paywall.index) &&
                                             _model.isclick!) {
                                           return FlutterFlowTheme.of(context)
                                               .success;
@@ -18077,23 +17814,37 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                       alignment: AlignmentDirectional(0.0, 0.0),
                                       child: Text(
                                         () {
-                                          if (_model.etape == 38) {
+                                          if (_model.etape ==
+                                              OnboardingStep.paywall.index) {
                                             return 'Démarrer l\'essai gratuit';
-                                          } else if (_model.etape == 25) {
+                                          } else if (_model.etape ==
+                                              OnboardingStep
+                                                  .notificationPermission
+                                                  .index) {
                                             return 'Autoriser les notifications';
-                                          } else if (_model.etape == 26) {
+                                          } else if (_model.etape ==
+                                              OnboardingStep.streakDay1.index) {
                                             return 'Continuer à être génial';
-                                          } else if (_model.etape == 0) {
+                                          } else if (_model.etape ==
+                                              OnboardingStep.welcome.index) {
                                             return 'Démarrer l\'évolution';
-                                          } else if (_model.etape == 27) {
+                                          } else if (_model.etape ==
+                                              OnboardingStep.goals.index) {
                                             return 'Enregistrer mes objectifs';
-                                          } else if (_model.etape == 32) {
+                                          } else if (_model.etape ==
+                                              OnboardingStep
+                                                  .encouragement.index) {
                                             return 'Je passe à l\'action';
-                                          } else if (_model.etape == 33) {
+                                          } else if (_model.etape ==
+                                              OnboardingStep
+                                                  .dailyAffirmations.index) {
                                             return 'Compris !';
-                                          } else if (_model.etape == 34) {
+                                          } else if (_model.etape ==
+                                              OnboardingStep.commitment.index) {
                                             return 'Je m\'engage';
-                                          } else if (_model.etape == 35) {
+                                          } else if (_model.etape ==
+                                              OnboardingStep
+                                                  .socialProof.index) {
                                             return 'Moi aussi, je le veux ! ';
                                           } else {
                                             return 'Continuer';
@@ -18132,7 +17883,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                     ],
                   ),
                 ),
-                if (kDebugMode)
+                if (kTesterTools)
                   Positioned(
                     top: MediaQuery.paddingOf(context).top + 4.0,
                     left: 0.0,
@@ -18141,7 +17892,8 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                   ),
                 // Hors du PageView pour que les feux d'artifice puissent
                 // dépasser au-dessus de la carte sans être coupés.
-                if (_model.etape == 17 && _model.showBreathingCelebration)
+                if (_model.etape == OnboardingStep.breathing.index &&
+                    _model.showBreathingCelebration)
                   Positioned(
                     top: MediaQuery.paddingOf(context).top + 63.0,
                     left: 0.0,
@@ -18186,17 +17938,24 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                             alignment: AlignmentDirectional(0.0, 0.0),
                             child: Text(
                               () {
-                                if (_model.etape == 39) {
+                                if (_model.etape ==
+                                    OnboardingStep.afterPurchase.index) {
                                   return 'Démarrer l\'essai gratuit';
-                                } else if (_model.etape == 25) {
+                                } else if (_model.etape ==
+                                    OnboardingStep
+                                        .notificationPermission.index) {
                                   return 'Autoriser les notifications';
-                                } else if (_model.etape == 26) {
+                                } else if (_model.etape ==
+                                    OnboardingStep.streakDay1.index) {
                                   return 'Continuer à être génial';
-                                } else if (_model.etape == 0) {
+                                } else if (_model.etape ==
+                                    OnboardingStep.welcome.index) {
                                   return 'Démarrer l\'évolution';
-                                } else if (_model.etape == 27) {
+                                } else if (_model.etape ==
+                                    OnboardingStep.goals.index) {
                                   return 'Enregistrer mes objectifs';
-                                } else if (_model.etape == 34) {
+                                } else if (_model.etape ==
+                                    OnboardingStep.commitment.index) {
                                   return 'Je m\'engage';
                                 } else {
                                   return 'Continuer';
@@ -18239,4 +17998,18 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
       ),
     );
   }
+}
+
+/// Geste secret des versions de test (`kTesterTools`) : un appui maintenu
+/// 3 secondes déclenche [onUnlock]. Absent de la version publiée
+/// (App Store, TestFlight), où l'enfant est affiché tel quel.
+class _TesterUnlock extends StatelessWidget {
+  const _TesterUnlock({required this.onUnlock, required this.child});
+
+  final VoidCallback onUnlock;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      kTesterTools ? HoldToTrigger(onTrigger: onUnlock, child: child) : child;
 }

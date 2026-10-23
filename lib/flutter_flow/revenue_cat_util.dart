@@ -1,6 +1,8 @@
 import 'dart:io' show Platform;
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'tester_mode.dart';
 import 'package:flutter/services.dart';
 
 export 'package:purchases_flutter/purchases_flutter.dart'
@@ -24,6 +26,8 @@ Future initialize(
   bool debugLogEnabled = false,
   bool loadDataAfterLaunch = false,
 }) async {
+  // Avant RevenueCat : actif même si sa configuration échoue.
+  await _loadTesterPremium();
   try {
     // Set log level before configuration
     await Purchases.setLogLevel(
@@ -97,13 +101,44 @@ const bool kDebugForcePremium =
 
 const _debugPremiumEntitlement = 'accespremium';
 
+/// Versions de test uniquement (voir `kTesterTools`, jamais l'App Store ni
+/// TestFlight) : premium débloqué par le geste secret du paywall.
+const _testerPremiumKey = 'tester_premium';
+bool _testerPremium = false;
+
+bool get _hasTesterPremium => kTesterTools && _testerPremium;
+
+/// Active le premium « testeur » sur ce téléphone (versions de test
+/// uniquement ; sans effet dans la version publiée).
+Future<void> enableTesterPremium() async {
+  if (!kTesterTools) {
+    return;
+  }
+  _testerPremium = true;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_testerPremiumKey, true);
+  } catch (_) {}
+}
+
+Future<void> _loadTesterPremium() async {
+  if (!kTesterTools) {
+    return;
+  }
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    _testerPremium = prefs.getBool(_testerPremiumKey) ?? false;
+  } catch (_) {}
+}
+
 List<String> get activeEntitlementIds {
   final ids = _customerInfo != null
       ? _customerInfo!.entitlements.active.values
           .map((e) => e.identifier)
           .toList()
       : <String>[];
-  if (kDebugForcePremium && !ids.contains(_debugPremiumEntitlement)) {
+  if ((kDebugForcePremium || _hasTesterPremium) &&
+      !ids.contains(_debugPremiumEntitlement)) {
     ids.add(_debugPremiumEntitlement);
   }
   return ids;
@@ -135,7 +170,8 @@ Future loadCustomerInfo() async {
 // Return null on errors.
 // Returns false if RevenueCat is not configured (e.g., no web billing key in Test Mode).
 Future<bool?> isEntitled(String entitlementId) async {
-  if (kDebugForcePremium && entitlementId == _debugPremiumEntitlement) {
+  if ((kDebugForcePremium || _hasTesterPremium) &&
+      entitlementId == _debugPremiumEntitlement) {
     return true;
   }
   if (!_isConfigured) {
