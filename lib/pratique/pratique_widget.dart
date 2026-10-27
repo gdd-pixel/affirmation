@@ -1,3 +1,6 @@
+import '/components/breathing_colors.dart';
+import 'dart:async';
+import '/custom_code/breath_haptics.dart';
 import '/backend/grammatical_gender.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
@@ -117,63 +120,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
         )),
       );
       safeSetState(() {});
-      _model.dato = await queryCheckinsRecordOnce(
-        parent: currentUserReference,
-        queryBuilder: (checkinsRecord) => checkinsRecord.where(
-          'idstring',
-          isEqualTo: valueOrDefault<String>(
-            dateTimeFormat(
-              "d/M/y",
-              getCurrentTimestamp,
-              locale: FFLocalizations.of(context).languageCode,
-            ),
-            '2/3/2026',
-          ),
-        ),
-        singleRecord: true,
-      ).then((s) => s.firstOrNull);
-      if (!(_model.dato?.reference.id != null &&
-          _model.dato?.reference.id != '')) {
-        await CheckinsRecord.createDoc(currentUserReference!)
-            .set(createCheckinsRecordData(
-          completed: false,
-          idstring: valueOrDefault<String>(
-            dateTimeFormat(
-              "d/M/y",
-              getCurrentTimestamp,
-              locale: FFLocalizations.of(context).languageCode,
-            ),
-            '2/3/2026',
-          ),
-          date: getCurrentTimestamp,
-        ));
-        if (dateTimeFormat(
-              "d/M/y",
-              functions.currentdatelessone(),
-              locale: FFLocalizations.of(context).languageCode,
-            ) ==
-            dateTimeFormat(
-              "d/M/y",
-              currentUserDocument?.lastCheckinDate,
-              locale: FFLocalizations.of(context).languageCode,
-            )) {
-          await currentUserReference!.update({
-            ...createUsersRecordData(
-              lastCheckinDate: getCurrentTimestamp,
-            ),
-            ...mapToFirestore(
-              {
-                'currentstreak': FieldValue.increment(1),
-              },
-            ),
-          });
-        } else {
-          await currentUserReference!.update(createUsersRecordData(
-            currentstreak: 1,
-            lastCheckinDate: getCurrentTimestamp,
-          ));
-        }
-      }
+      // La série est comptée à l'ouverture de l'app (backend/streak.dart),
+      // pas au début d'une séance.
     });
 
     animationsMap.addAll({
@@ -628,8 +576,32 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
     );
   }
 
+  /// Page de la séance (respiration) affichée.
+  bool _inSession = false;
+
+  // Incrémenté à chaque séance : un ancien minuteur ne vibre plus.
+  int _breathingRun = 0;
+
+  /// Le cercle de respiration de la séance
+  /// (`containerOnPageLoadAnimation16`) commence 21 s après son ouverture,
+  /// pour 6 cycles de 10 s : les vibrations le suivent.
+  Future<void> _startBreathingHaptics() async {
+    final run = ++_breathingRun;
+    final stopwatch = Stopwatch()..start();
+    bool active() =>
+        mounted &&
+        run == _breathingRun &&
+        stopwatch.elapsed < const Duration(seconds: 81);
+    await Future.delayed(const Duration(seconds: 21));
+    if (active()) {
+      await playBreathingHaptics(active: active);
+    }
+  }
+
   @override
   void dispose() {
+    _breathingRun++;
+    unawaited(stopBreathingHaptics());
     _model.dispose();
 
     super.dispose();
@@ -647,9 +619,13 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
         backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
         body: Stack(
           children: [
-            Container(
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 400),
               decoration: BoxDecoration(
-                color: FlutterFlowTheme.of(context).primary,
+                // Séance de respiration : fond gris foncé, cercle et textes clairs (breathing_colors.dart).
+                color: _inSession
+                    ? kBreathingBackground
+                    : FlutterFlowTheme.of(context).primary,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.max,
@@ -682,7 +658,9 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                           },
                           child: Icon(
                             Icons.arrow_back,
-                            color: Color(0xFF88949D),
+                            color: _inSession
+                                ? kBreathingInk.withValues(alpha: 0.7)
+                                : Color(0xFF88949D),
                             size: 30.0,
                           ),
                         ),
@@ -701,6 +679,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                               physics: const NeverScrollableScrollPhysics(),
                               controller: _model.pageViewController ??=
                                   PageController(initialPage: 0),
+                              onPageChanged: (page) =>
+                                  safeSetState(() => _inSession = page == 1),
                               scrollDirection: Axis.horizontal,
                               children: [
                                 Padding(
@@ -1266,6 +1246,7 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                         highlightColor: Colors.transparent,
                                         onTap: () async {
                                           HapticFeedback.heavyImpact();
+                                          unawaited(_startBreathingHaptics());
                                           await _model.pageViewController
                                               ?.nextPage(
                                             duration:
@@ -1377,8 +1358,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1422,8 +1403,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1467,8 +1448,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1512,8 +1493,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1557,8 +1538,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1602,8 +1583,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1647,8 +1628,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1692,8 +1673,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1742,8 +1723,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1786,8 +1767,7 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                     .bodyMedium
                                                                     .fontStyle,
                                                           ),
-                                                          color:
-                                                              Color(0xFFF89A65),
+                                                          color: kBreathingInk,
                                                           fontSize: 20.0,
                                                           letterSpacing: 0.0,
                                                           fontWeight:
@@ -1835,8 +1815,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1885,8 +1865,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1935,8 +1915,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                                                       .bodyMedium
                                                                       .fontStyle,
                                                             ),
-                                                            color: Color(
-                                                                0xFFF89A65),
+                                                            color:
+                                                                kBreathingInk,
                                                             fontSize: 20.0,
                                                             letterSpacing: 0.0,
                                                             fontWeight:
@@ -1958,7 +1938,7 @@ class _PratiqueWidgetState extends State<PratiqueWidget>
                                             width: 120.0,
                                             height: 120.0,
                                             decoration: BoxDecoration(
-                                              color: Color(0xFFFCC4B0),
+                                              color: kBreathingInk,
                                               shape: BoxShape.circle,
                                             ),
                                           ).animateOnPageLoad(animationsMap[

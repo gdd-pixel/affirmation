@@ -54,7 +54,7 @@ cd firebase/functions && npm run serve   # émulateur de fonctions
 
 ### Onboarding
 
-`lib/inscription/` : un PageView d'une page par étape. L'ordre et les numéros des étapes sont définis par l'enum `OnboardingStep` (`lib/inscription/onboarding_steps.dart`) : le code compare `_model.etape` à `OnboardingStep.x.index`, jamais à un numéro en dur. Pour ajouter un écran, insérer sa valeur dans l'enum et sa page au même rang dans le PageView, puis augmenter `kOnboardingStepsVersion` et décaler les anciens numéros dans `_restoreProgress`.
+`lib/inscription/` : un PageView d'une page par étape. L'ordre et les numéros des étapes sont définis par l'enum `OnboardingStep` (`lib/inscription/onboarding_steps.dart`) : le code compare `_model.etape` à `OnboardingStep.x.index`, jamais à un numéro en dur. Pour ajouter un écran, insérer sa valeur dans l'enum et sa page au même rang dans le PageView, puis augmenter `kOnboardingStepsVersion` et garder l'ancien ordre pour retrouver les étapes par leur nom (`onboardingStepFromV3`, `_restoreProgress`). L'état du bouton « Continuer » à l'arrivée sur une étape (question, écran à lire, délai) est défini par étape dans `_onArrive`, jamais par l'écran précédent.
 
 ### Page principale
 

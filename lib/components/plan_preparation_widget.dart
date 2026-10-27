@@ -29,7 +29,7 @@ class PlanPreparationWidget extends StatelessWidget {
   final int endHour;
 
   /// Avancement à partir duquel chaque étape de la liste est cochée.
-  static const _stepThresholds = [0.2, 0.4, 0.6, 0.8, 0.95];
+  static const stepThresholds = [0.2, 0.4, 0.6, 0.8, 0.95];
 
   static const _green = Color(0xFF67B547);
   static const _track = Color(0xFFEBDAD3);
@@ -71,9 +71,8 @@ class PlanPreparationWidget extends StatelessWidget {
             percent: progress.clamp(0.0, 1.0),
             radius: radius,
             lineWidth: 12.0,
-            animation: true,
-            animationDuration: 1200,
-            animateFromLastPercent: true,
+            // La progression est mise à jour en continu par l'onboarding.
+            animation: false,
             progressColor: _isReady ? _green : theme.tertiary,
             backgroundColor: _track,
             center: AnimatedSwitcher(
@@ -112,7 +111,7 @@ class PlanPreparationWidget extends StatelessWidget {
                         for (var i = 0; i < steps.length; i++)
                           _StepRow(
                             label: steps[i],
-                            done: progress >= _stepThresholds[i],
+                            done: progress >= stepThresholds[i],
                           ),
                       ],
                     ),

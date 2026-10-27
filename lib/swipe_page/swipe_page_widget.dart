@@ -2,6 +2,7 @@ import '/backend/grammatical_gender.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/backend/notification_settings.dart';
+import '/backend/streak.dart';
 import '/backend/schema/enums/enums.dart';
 import '/components/app_themes.dart';
 import '/components/avantsettings_widget.dart';
@@ -142,10 +143,21 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   bool _introScrollLocked = false;
   bool _introAdvancing = false;
 
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     _model = createModel(context, () => SwipePageModel());
+    // App laissée en arrière-plan puis rouverte (le lendemain par exemple) :
+    // la visite du jour compte aussi pour la série.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_accessChecked) {
+          unawaited(recordDailyVisit());
+        }
+      },
+    );
     _favoritesStream = queryFavoritesRecord(
       parent: currentUserReference,
       queryBuilder: (favorites) =>
@@ -158,6 +170,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       if (await _hasFinishedOnboarding()) {
         safeSetState(() => _accessChecked = true);
         unawaited(repairNotificationSettingsIfNeeded());
+        unawaited(recordDailyVisit());
         HapticFeedback.vibrate();
         await actions.handlePushNavigation(
           context,
@@ -245,6 +258,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _model.dispose();
     _forYouController.dispose();
     _favoritesController.dispose();
@@ -906,7 +920,7 @@ class _AffirmationCard extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset(image!, width: 56.0, height: 56.0),
+            _AnimatedMascot(image: image!),
             const SizedBox(height: 4.0),
             Text(
               label ?? '',
@@ -1196,5 +1210,42 @@ class _ThemeLook {
       text: theme.textColor,
       affirmationStyle: theme.textStyle(affirmationSize),
     );
+  }
+}
+
+/// Mascotte d'une carte du fil : elle apparaît avec un petit rebond, puis
+/// flotte et se balance doucement tant que la carte est affichée.
+class _AnimatedMascot extends StatelessWidget {
+  const _AnimatedMascot({required this.image});
+
+  final String image;
+
+  static const _size = 56.0;
+  static const _idle = Duration(milliseconds: 1600);
+
+  @override
+  Widget build(BuildContext context) {
+    final mascot = Image.asset(image, width: _size, height: _size);
+    // Réglage « Réduire les animations » d'iOS : mascotte fixe.
+    if (MediaQuery.of(context).disableAnimations) {
+      return mascot;
+    }
+    return mascot
+        .animate(onPlay: (controller) => controller.repeat(reverse: true))
+        .moveY(begin: -2.5, end: 2.5, duration: _idle, curve: Curves.easeInOut)
+        .rotate(
+          begin: -0.012,
+          end: 0.012,
+          duration: _idle * 1.3,
+          curve: Curves.easeInOut,
+        )
+        .animate()
+        .fadeIn(duration: 250.ms)
+        .scaleXY(
+          begin: 0.6,
+          end: 1.0,
+          duration: 500.ms,
+          curve: Curves.easeOutBack,
+        );
   }
 }
