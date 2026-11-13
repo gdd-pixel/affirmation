@@ -1,3 +1,4 @@
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -41,63 +42,72 @@ class AffirmationSourceCard extends StatelessWidget {
     required this.source,
     required this.selected,
     required this.onTap,
+    this.compact = false,
   });
 
   final AffirmationSource source;
   final bool selected;
   final VoidCallback onTap;
 
+  /// Version plus resserrée (page Widgets).
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
-    return GestureDetector(
+    return PhilCard(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.0),
-          border: Border.all(
-            color: selected ? theme.secondary : const Color(0xFFE3D6D2),
-            width: selected ? 1.5 : 1.0,
+      selected: selected,
+      radius: 20.0,
+      shadowOffset: 5.0,
+      padding: EdgeInsets.symmetric(
+          horizontal: 14.0, vertical: compact ? 13.0 : 12.0),
+      child: Row(
+        children: [
+          Image.asset(source.image,
+              width: compact ? 44.0 : 46.0, height: compact ? 44.0 : 46.0),
+          const SizedBox(width: 12.0),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  source.title.toUpperCase(),
+                  style: philCardLabelStyle(context, fontSize: 13.0),
+                ),
+                const SizedBox(height: 2.0),
+                Text(
+                  source.subtitle,
+                  style: GoogleFonts.poppins(
+                    color: kPhilSubtitle,
+                    fontSize: 11.0,
+                    fontWeight: FontWeight.w500,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            Image.asset(source.image, width: 46.0, height: 46.0),
-            const SizedBox(width: 12.0),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    source.title,
-                    style: GoogleFonts.poppins(
-                      color: theme.secondary,
-                      fontSize: 13.0,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    source.subtitle,
-                    style: GoogleFonts.poppins(
-                      color: theme.secondaryText,
-                      fontSize: 10.0,
-                    ),
-                  ),
-                ],
+          const SizedBox(width: 8.0),
+          // Pastille cochée, comme les cartes des catégories.
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 22.0,
+            height: 22.0,
+            decoration: BoxDecoration(
+              color: selected ? theme.action : Colors.transparent,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? theme.action : kPhilCardShadow,
+                width: 1.5,
               ),
             ),
-            Icon(
-              selected
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              color: theme.secondary,
-              size: 22.0,
-            ),
-          ],
-        ),
+            child: selected
+                ? const Icon(Icons.check_rounded,
+                    color: Colors.white, size: 15.0)
+                : null,
+          ),
+        ],
       ),
     );
   }

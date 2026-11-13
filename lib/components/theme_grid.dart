@@ -1,4 +1,5 @@
 import '/components/app_themes.dart';
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -88,7 +89,7 @@ class ThemeCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               color: app.secondary,
               fontSize: 10.0,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
         );
@@ -97,14 +98,17 @@ class ThemeCard extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.all(selected ? 2.5 : 1.0),
-        decoration: BoxDecoration(
-          color: selected ? app.secondary : const Color(0xFFE3D6D2),
-          borderRadius: BorderRadius.circular(_radius),
+        padding: EdgeInsets.all(selected ? 2.5 : 0.0),
+        // Contour rose quand le thème est choisi, ombre rose pleine.
+        decoration: philCardDecoration(
+          color: selected ? app.action : Colors.white,
+          radius: _radius,
+          shadowOffset: 4.0,
         ),
         child: Container(
           decoration: theme.decoration(
-            borderRadius: BorderRadius.circular(_radius - 1.0),
+            borderRadius:
+                BorderRadius.circular(selected ? _radius - 2.5 : _radius),
           ),
           child: Stack(
             children: [
@@ -134,7 +138,7 @@ class ThemeCard extends StatelessWidget {
                     width: 22.0,
                     height: 22.0,
                     decoration: BoxDecoration(
-                      color: app.secondary,
+                      color: app.action,
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 1.5),
                     ),
@@ -156,8 +160,8 @@ class ThemeCard extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: const FaIcon(FontAwesomeIcons.crown,
-                        color: Color(0xFFE2AB85), size: 11.0),
+                    child: FaIcon(FontAwesomeIcons.crown,
+                        color: app.action, size: 11.0),
                   ),
                 )
               else if (showFreeBadge)

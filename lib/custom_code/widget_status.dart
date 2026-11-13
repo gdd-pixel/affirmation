@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
+import '/backend/user_stats.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:home_widget/home_widget.dart';
 
@@ -11,20 +13,71 @@ const kAffirmationWidgetKind = 'AffirmationWidget';
 const _appGroupId = 'group.com.mycompany.affirmation';
 const _storageKey = 'widget_content_json';
 
+/// Nom de la classe du widget Android (android/.../AffirmationWidgetProvider.kt).
+const kAffirmationWidgetAndroidName = 'AffirmationWidgetProvider';
+
+/// Le widget existe sur iPhone (extension WidgetKit, écran verrouillé ou
+/// d'accueil) et sur Android (écran d'accueil seulement : Android n'accepte
+/// pas les widgets d'autres apps sur l'écran verrouillé).
+bool get hasHomeWidget => !kIsWeb && (Platform.isIOS || Platform.isAndroid);
+
+/// Où se trouve le widget : « écran verrouillé » sur iPhone, « écran
+/// d'accueil » sur Android.
+String get widgetScreenName =>
+    Platform.isAndroid ? 'écran d\'accueil' : 'écran verrouillé';
+
+/// Demande à Android d'ajouter le widget sur l'écran d'accueil (fenêtre du
+/// système). `false` si le lanceur ne le permet pas : il faut alors
+/// l'ajouter à la main.
+Future<bool> requestAndroidWidgetPin() async {
+  if (kIsWeb || !Platform.isAndroid) {
+    return false;
+  }
+  try {
+    if (await HomeWidget.isRequestPinWidgetSupported() != true) {
+      return false;
+    }
+    await HomeWidget.requestPinWidget(
+        androidName: kAffirmationWidgetAndroidName);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Indique si le widget Phil'O est installé (écran d'accueil ou écran
 /// verrouillé).
 ///
-/// Retourne `null` quand on ne peut pas le savoir : hors iOS (le tutoriel et
-/// le widget ne concernent que l'iPhone) ou si iOS ne répond pas.
+/// Retourne `null` quand on ne peut pas le savoir : sans widget sur ce
+/// téléphone ([hasHomeWidget]) ou si le système ne répond pas.
 Future<bool?> isAffirmationWidgetInstalled() async {
-  if (kIsWeb || !Platform.isIOS) {
+  if (!hasHomeWidget) {
     return null;
   }
   try {
     final widgets = await HomeWidget.getInstalledWidgets();
-    return widgets.any((w) => w.iOSKind == kAffirmationWidgetKind);
+    final installed = widgets.any((w) =>
+        w.iOSKind == kAffirmationWidgetKind ||
+        (w.androidClassName?.endsWith(kAffirmationWidgetAndroidName) ?? false));
+    _trackInstalled(installed);
+    return installed;
   } catch (_) {
     return null;
+  }
+}
+
+bool? _lastInstalled;
+
+/// Suivi dans Firestore (`stats.widget`) : installé ou non, et date de la
+/// première installation. Écrit seulement quand l'état change.
+void _trackInstalled(bool installed) {
+  if (installed == _lastInstalled) {
+    return;
+  }
+  _lastInstalled = installed;
+  unawaited(UserStats.set({'widget.installed': installed}));
+  if (installed) {
+    unawaited(UserStats.once('widget.installedAt'));
   }
 }
 

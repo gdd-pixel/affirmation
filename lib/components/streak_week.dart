@@ -1,4 +1,5 @@
 import '/backend/streak.dart';
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,8 +15,6 @@ class StreakWeek extends StatefulWidget {
 
 class _StreakWeekState extends State<StreakWeek> {
   static const _letters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-  static const _visited = Color(0xFFDFAF9F);
-
   Set<String> _days = {};
 
   @override
@@ -56,7 +55,7 @@ class _StreakWeekState extends State<StreakWeek> {
                   Text(
                     _letters[i],
                     style: GoogleFonts.poppins(
-                      color: isToday ? theme.secondary : theme.secondaryText,
+                      color: isToday ? theme.secondary : kPhilSubtitle,
                       fontSize: 11.0,
                       fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
                     ),
@@ -68,15 +67,15 @@ class _StreakWeekState extends State<StreakWeek> {
                     height: size,
                     decoration: BoxDecoration(
                       color: visited
-                          ? _visited
+                          ? theme.action
                           : future
                               ? Colors.transparent
-                              : const Color(0xFFF1E6E3),
+                              : kPhilSoftPink.withValues(alpha: 0.55),
                       shape: BoxShape.circle,
                       border: isToday
-                          ? Border.all(color: theme.secondary, width: 2.0)
+                          ? Border.all(color: theme.action, width: 2.0)
                           : future
-                              ? Border.all(color: const Color(0xFFE6D6D2))
+                              ? Border.all(color: kPhilSoftPink, width: 1.5)
                               : null,
                     ),
                     child: visited

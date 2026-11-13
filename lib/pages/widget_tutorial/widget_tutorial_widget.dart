@@ -1,16 +1,21 @@
 import 'dart:math' as math;
 
+import '/backend/user_stats.dart';
+import '/components/phil_style.dart';
+import '/custom_code/phil_haptics.dart';
 import '/custom_code/widget_status.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Écran « Installe le widget » : un iPhone animé montre en boucle les
-/// 4 étapes d'installation du widget sur l'écran verrouillé. Affiché par la
-/// page Widgets tant que le widget n'est pas installé ; il se ferme tout seul
-/// dès que le widget est détecté.
+/// Écran « Installe le widget » : un téléphone animé montre en boucle les
+/// 4 étapes d'installation du widget, sur l'écran verrouillé de l'iPhone ou
+/// sur l'écran d'accueil d'Android ([_AndroidTutorialPhone]), où un bouton
+/// peut aussi l'ajouter directement. Affiché par la page Widgets tant que le
+/// widget n'est pas installé ; il se ferme tout seul dès que le widget est
+/// détecté.
 class WidgetTutorialWidget extends StatefulWidget {
   const WidgetTutorialWidget({super.key});
 
@@ -21,12 +26,21 @@ class WidgetTutorialWidget extends StatefulWidget {
   State<WidgetTutorialWidget> createState() => _WidgetTutorialWidgetState();
 }
 
-const _captions = [
+const _iosCaptions = [
   'Allume l\'écran sans le déverrouiller',
   'Appuie longuement sur l\'écran',
   'Touche « Personnaliser » puis la zone sous l\'heure',
   'Ajoute Phil\'O et valide',
 ];
+
+const _androidCaptions = [
+  'Appuie longuement sur l\'icône Phil\'O',
+  'Touche « Widgets »',
+  'Choisis où afficher le widget',
+];
+
+/// Étapes du téléphone.
+List<String> get _captions => isAndroid ? _androidCaptions : _iosCaptions;
 
 /// Durée de chaque étape de l'animation.
 const _stepSeconds = 4.0;
@@ -39,12 +53,34 @@ class _WidgetTutorialWidgetState extends State<WidgetTutorialWidget>
         milliseconds: (_stepSeconds * _captions.length * 1000).round()),
   )..repeat();
 
+  /// Android : le lanceur sait ajouter le widget lui-même.
+  bool _canPin = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     logFirebaseEvent('screen_view',
         parameters: {'screen_name': 'widget_tutorial'});
+    UserStats.increment('widget.tutorialViews');
+    if (isAndroid) {
+      HomeWidget.isRequestPinWidgetSupported().then((supported) {
+        if (mounted && supported == true) {
+          setState(() => _canPin = true);
+        }
+      }, onError: (_) {});
+    }
+  }
+
+  /// Fenêtre d'Android « Ajouter à l'écran d'accueil ». Le widget ajouté,
+  /// on revient sur l'app et l'écran se ferme ([_checkInstalled]).
+  Future<void> _pinWidget() async {
+    PhilHaptics.mediumImpact();
+    UserStats.increment('widget.pinTaps');
+    await requestAndroidWidgetPin();
+    // Certains lanceurs ajoutent le widget sans quitter l'app.
+    await Future.delayed(const Duration(seconds: 2));
+    await _checkInstalled();
   }
 
   @override
@@ -67,7 +103,6 @@ class _WidgetTutorialWidgetState extends State<WidgetTutorialWidget>
   Future<void> _checkInstalled() async {
     final installed = await isAffirmationWidgetInstalled();
     if (installed == true && mounted) {
-      HapticFeedback.mediumImpact();
       context.safePop();
     }
   }
@@ -90,29 +125,25 @@ class _WidgetTutorialWidgetState extends State<WidgetTutorialWidget>
                   child: Text(
                     'Plus tard',
                     style: GoogleFonts.poppins(
-                      color: theme.secondaryText,
+                      color: kPhilSubtitle,
                       fontSize: 13.0,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ),
               Text(
-                'Installe le widget',
+                'Installe le widget'.toUpperCase(),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Motter Corpus',
-                  color: theme.secondary,
-                  fontSize: 24.0,
-                ),
+                style: philTitleStyle(context),
               ),
-              const SizedBox(height: 4.0),
+              const SizedBox(height: 8.0),
               Text(
-                'Verrouille ton écran et suis ces étapes',
+                isAndroid
+                    ? 'Ajoute-le sur ton écran d\'accueil'
+                    : 'Verrouille ton écran et suis ces étapes',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
-                  color: theme.secondaryText,
-                  fontSize: 12.0,
-                ),
+                style: philSubtitleStyle(fontSize: 13.0),
               ),
               const SizedBox(height: 20.0),
               Expanded(
@@ -123,10 +154,15 @@ class _WidgetTutorialWidgetState extends State<WidgetTutorialWidget>
                     return Center(
                       child: AnimatedBuilder(
                         animation: _controller,
-                        builder: (context, _) => _TutorialPhone(
-                          width: width,
-                          time: _controller.value * _captions.length,
-                        ),
+                        builder: (context, _) => isAndroid
+                            ? _AndroidTutorialPhone(
+                                width: width,
+                                time: _controller.value * _captions.length,
+                              )
+                            : _TutorialPhone(
+                                width: width,
+                                time: _controller.value * _captions.length,
+                              ),
                       ),
                     );
                   },
@@ -155,7 +191,7 @@ class _WidgetTutorialWidgetState extends State<WidgetTutorialWidget>
                                 height: 26.0,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: theme.secondary,
+                                  color: theme.action,
                                   shape: BoxShape.circle,
                                 ),
                                 child: Text(
@@ -175,7 +211,7 @@ class _WidgetTutorialWidgetState extends State<WidgetTutorialWidget>
                                   style: GoogleFonts.poppins(
                                     color: theme.secondary,
                                     fontSize: 15.5,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -189,7 +225,15 @@ class _WidgetTutorialWidgetState extends State<WidgetTutorialWidget>
                   );
                 },
               ),
-              const SizedBox(height: 32.0),
+              if (_canPin) ...[
+                const SizedBox(height: 18.0),
+                PhilButton(
+                  label: 'Ajouter le widget',
+                  onTap: _pinWidget,
+                ),
+                const SizedBox(height: 16.0),
+              ] else
+                const SizedBox(height: 32.0),
             ],
           ),
         ),
@@ -206,7 +250,7 @@ class _StepDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = FlutterFlowTheme.of(context).secondary;
+    final color = FlutterFlowTheme.of(context).action;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -809,4 +853,307 @@ class _DashedRectPainter extends CustomPainter {
       old.color != color ||
       old.strokeWidth != strokeWidth ||
       old.radius != radius;
+}
+
+/// Téléphone Android dessiné au trait, pendant de [_TutorialPhone] : appui
+/// long sur l'icône Phil'O, « Widgets » dans son menu, puis le widget
+/// (transparent, comme le vrai) glissé à l'endroit voulu. [time] va de 0 à 3.
+class _AndroidTutorialPhone extends StatelessWidget {
+  const _AndroidTutorialPhone({required this.width, required this.time});
+
+  final double width;
+  final double time;
+
+  /// Fond d'écran : le widget transparent s'affiche dessus.
+  static const wallpaper = [Color(0xFF8FB8E8), Color(0xFFE7A4C0)];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final ink = theme.secondary;
+    final w = width;
+    final h = w * 2.05;
+    final step = time.floor().clamp(0, _androidCaptions.length - 1);
+    final s = (time - step) * _stepSeconds;
+    final strokeWidth = w * 0.014;
+    final margin = w * 0.045;
+
+    // Grille d'icônes de l'écran d'accueil : 4 colonnes.
+    final gap = w * 0.07;
+    final icon = (w - 2 * margin - 5 * gap) / 4;
+    Offset cell(int column, int row) => Offset(
+          margin + gap + column * (icon + gap),
+          h * 0.14 + row * (icon + gap * 1.4),
+        );
+    // Icône Phil'O et place libre du widget (2 × 2 cases en haut).
+    final philCell = cell(1, 4);
+    final philCenter = philCell + Offset(icon / 2, icon / 2);
+    final widgetSlot = cell(0, 0);
+    final widgetSize = Size(icon * 4 + gap * 3, icon * 2 + gap * 1.4);
+
+    // Menu de l'appui long, au-dessus de l'icône.
+    final menu = switch (step) {
+      0 => _ramp(s, 1.5, 1.8),
+      1 => 1.0 - _ramp(s, 1.6, 1.9),
+      _ => 0.0,
+    };
+    final menuItemHeight = h * 0.05;
+    final menuTop = philCell.dy - menuItemHeight * 3 - w * 0.06;
+    final widgetsItem =
+        Offset(w * 0.5, menuTop + w * 0.02 + menuItemHeight / 2);
+
+    // Aperçu du widget, sous le menu, puis glissé jusqu'à sa place.
+    final preview = switch (step) {
+      1 => _ramp(s, 1.7, 2.2),
+      2 => 1.0,
+      _ => 0.0,
+    };
+    final previewCenter = Offset(w / 2, h * 0.55);
+    final drag = step == 2 ? _ramp(s, 0.5, 2.0) : 0.0;
+    final placed = step == 2 && s >= 2.0;
+    final dropCenter =
+        widgetSlot + Offset(widgetSize.width / 2, widgetSize.height / 2);
+    final dragCenter = Offset.lerp(previewCenter, dropCenter, drag)!;
+
+    // Doigt.
+    var touch = philCenter;
+    var touchOpacity = 0.0;
+    var touchFrom = 0.0;
+    switch (step) {
+      case 0:
+        touchOpacity = _touchOpacity(s, 0.4, 2.4);
+        touchFrom = 0.4;
+      case 1:
+        touch = widgetsItem;
+        touchOpacity = _touchOpacity(s, 0.5, 1.5);
+        touchFrom = 0.5;
+      case 2:
+        touch = dragCenter;
+        touchOpacity = _touchOpacity(s, 0.1, 2.2);
+        touchFrom = 0.1;
+    }
+    final pressed = _ramp(s, touchFrom + 0.2, touchFrom + 0.35);
+    // L'écran s'assombrit pendant l'appui long et le choix de la place.
+    final dim = math.max(menu, preview * (1.0 - drag)) * 0.25;
+
+    Widget appIcon() => Container(
+          width: icon,
+          height: icon,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(icon * 0.3),
+          ),
+        );
+
+    // Widget transparent : le texte seul, sur le fond d'écran.
+    Widget philWidget(double scale) => SizedBox(
+          width: widgetSize.width * scale,
+          height: widgetSize.height * scale,
+          child: Center(
+            child: Text(
+              'Je mérite de belles choses.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                color: Colors.white,
+                fontSize: w * 0.06 * scale,
+                fontWeight: FontWeight.w600,
+                shadows: const [
+                  Shadow(color: Color(0x66000000), blurRadius: 6.0),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    return SizedBox(
+      width: w,
+      height: h,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Boutons latéraux (à droite sur Android).
+          for (final (top, height) in [
+            (h * 0.2, h * 0.1),
+            (h * 0.34, h * 0.06)
+          ])
+            Positioned(
+              left: w + strokeWidth * 0.6,
+              top: top,
+              width: strokeWidth,
+              height: height,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: ink,
+                  borderRadius: BorderRadius.circular(strokeWidth),
+                ),
+              ),
+            ),
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(w * 0.12),
+              child: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: wallpaper,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Caméra.
+                  Positioned(
+                    left: w / 2 - w * 0.025,
+                    top: margin + w * 0.02,
+                    width: w * 0.05,
+                    height: w * 0.05,
+                    child: DecoratedBox(
+                      decoration:
+                          BoxDecoration(color: ink, shape: BoxShape.circle),
+                    ),
+                  ),
+                  // Icônes (les deux premières rangées restent libres pour
+                  // le widget).
+                  for (var row = 2; row < 6; row++)
+                    for (var column = 0; column < 4; column++)
+                      if (!(row == 4 && column == 1))
+                        Positioned(
+                          left: cell(column, row).dx,
+                          top: cell(column, row).dy,
+                          child: appIcon(),
+                        ),
+                  if (placed)
+                    Positioned(
+                      left: widgetSlot.dx,
+                      top: widgetSlot.dy,
+                      child: philWidget(1.0),
+                    ),
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: dim),
+                    ),
+                  ),
+                  // Icône Phil'O, qui grossit un peu sous l'appui long.
+                  Positioned(
+                    left: philCell.dx,
+                    top: philCell.dy,
+                    child: Transform.scale(
+                      scale: 1.0 + 0.1 * menu,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(icon * 0.3),
+                        child: Image.asset(
+                          'assets/images/app_launcher_icon.png',
+                          width: icon,
+                          height: icon,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Menu de l'icône.
+                  Positioned(
+                    left: w * 0.18,
+                    right: w * 0.18,
+                    top: menuTop,
+                    child: Opacity(
+                      opacity: menu,
+                      child: Transform.scale(
+                        scale: 0.85 + 0.15 * menu,
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(vertical: w * 0.02),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(w * 0.05),
+                          ),
+                          child: Column(
+                            children: [
+                              for (final (i, label) in [
+                                'Widgets',
+                                'Infos sur l\'appli',
+                                'Désinstaller',
+                              ].indexed)
+                                Container(
+                                  height: menuItemHeight,
+                                  alignment: Alignment.center,
+                                  color: i == 0 && step == 1
+                                      ? theme.action.withValues(
+                                          alpha: 0.15 * _ramp(s, 0.6, 0.8))
+                                      : null,
+                                  child: Text(
+                                    label,
+                                    style: GoogleFonts.poppins(
+                                      color: i == 0 ? theme.action : ink,
+                                      fontSize: w * 0.045,
+                                      fontWeight: i == 0
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Aperçu du widget, puis glissé à sa place.
+                  if (preview > 0 && !placed)
+                    Positioned(
+                      left:
+                          dragCenter.dx - widgetSize.width * (0.4 + 0.1 * drag),
+                      top: dragCenter.dy -
+                          widgetSize.height * (0.4 + 0.1 * drag),
+                      child: Opacity(
+                        opacity: preview,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Colors.white
+                                  .withValues(alpha: 0.8 * (1.0 - drag)),
+                              width: strokeWidth * 0.6,
+                            ),
+                            borderRadius: BorderRadius.circular(w * 0.05),
+                          ),
+                          child: philWidget(0.8 + 0.2 * drag),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          // Coque.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: ink, width: strokeWidth),
+                  borderRadius: BorderRadius.circular(w * 0.12),
+                ),
+              ),
+            ),
+          ),
+          // Doigt.
+          Positioned(
+            left: touch.dx - w * 0.19,
+            top: touch.dy - w * 0.19,
+            width: w * 0.38,
+            height: w * 0.38,
+            child: Opacity(
+              opacity: touchOpacity,
+              child: _TouchHand(
+                size: w * 0.38,
+                seconds: s,
+                pressed: pressed,
+                color: ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

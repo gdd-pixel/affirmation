@@ -1,4 +1,5 @@
 import '/auth/firebase_auth/auth_util.dart';
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/flutter_flow_widgets.dart';
@@ -79,7 +80,7 @@ class _Login1WidgetState extends State<Login1Widget> {
       },
       child: Scaffold(
         key: scaffoldKey,
-        backgroundColor: Color(0xFFFAF7F2),
+        backgroundColor: FlutterFlowTheme.of(context).primary,
         body: SafeArea(
           top: true,
           child: Padding(
@@ -101,38 +102,23 @@ class _Login1WidgetState extends State<Login1Widget> {
                             width: 80.0,
                             height: 80.0,
                             decoration: BoxDecoration(
-                              color: Color(0xFF7C6CF2),
+                              color: FlutterFlowTheme.of(context).action,
                               borderRadius: BorderRadius.circular(24.0),
+                              boxShadow: philCardShadow(offset: 5.0),
                             ),
                             child: Align(
                               alignment: AlignmentDirectional(0.0, 0.0),
                               child: Icon(
                                 Icons.eighteen_up_rating_rounded,
-                                color: Color(0xFFFAF7F2),
+                                color: Colors.white,
                                 size: 40.0,
                               ),
                             ),
                           ),
                           Text(
-                            'Welcome',
+                            'Welcome'.toUpperCase(),
                             textAlign: TextAlign.center,
-                            style: FlutterFlowTheme.of(context)
-                                .displaySmall
-                                .override(
-                                  font: GoogleFonts.interTight(
-                                    fontWeight: FontWeight.w600,
-                                    fontStyle: FlutterFlowTheme.of(context)
-                                        .displaySmall
-                                        .fontStyle,
-                                  ),
-                                  color: Color(0xFF2D2D2D),
-                                  fontSize: 28.0,
-                                  letterSpacing: 0.0,
-                                  fontWeight: FontWeight.w600,
-                                  fontStyle: FlutterFlowTheme.of(context)
-                                      .displaySmall
-                                      .fontStyle,
-                                ),
+                            style: philTitleStyle(context),
                           ),
                           Text(
                             'Positive affirmations every day.',
@@ -147,7 +133,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                             .bodyLarge
                                             .fontStyle,
                                       ),
-                                      color: Color(0xFF6B6B6B),
+                                      color: kPhilSubtitle,
                                       fontSize: 16.0,
                                       letterSpacing: 0.0,
                                       fontWeight: FlutterFlowTheme.of(context)
@@ -186,7 +172,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                             .bodyMedium
                                             .fontStyle,
                                       ),
-                                      color: Color(0xFF6B6B6B),
+                                      color: kPhilSubtitle,
                                       letterSpacing: 0.0,
                                       fontWeight: FlutterFlowTheme.of(context)
                                           .bodyMedium
@@ -207,7 +193,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                             .bodyMedium
                                             .fontStyle,
                                       ),
-                                      color: Color(0xFF9E9E9E),
+                                      color: kPhilInactive,
                                       letterSpacing: 0.0,
                                       fontWeight: FlutterFlowTheme.of(context)
                                           .bodyMedium
@@ -218,29 +204,29 @@ class _Login1WidgetState extends State<Login1Widget> {
                                     ),
                                 enabledBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: Color(0xFFE5E5E5),
-                                    width: 1.0,
+                                    color: kPhilSoftPink,
+                                    width: 2.0,
                                   ),
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: Color(0xFF7C6CF2),
-                                    width: 1.0,
+                                    color: FlutterFlowTheme.of(context).action,
+                                    width: 2.0,
                                   ),
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 errorBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: Color(0xFFFF4444),
-                                    width: 1.0,
+                                    color: FlutterFlowTheme.of(context).error,
+                                    width: 2.0,
                                   ),
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 focusedErrorBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: Color(0xFFFF4444),
-                                    width: 1.0,
+                                    color: FlutterFlowTheme.of(context).error,
+                                    width: 2.0,
                                   ),
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
@@ -260,6 +246,8 @@ class _Login1WidgetState extends State<Login1Widget> {
                                           .bodyMedium
                                           .fontStyle,
                                     ),
+                                    color:
+                                        FlutterFlowTheme.of(context).secondary,
                                     fontSize: 16.0,
                                     letterSpacing: 0.0,
                                     fontWeight: FlutterFlowTheme.of(context)
@@ -270,7 +258,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                         .fontStyle,
                                   ),
                               keyboardType: TextInputType.emailAddress,
-                              cursorColor: Color(0xFF7C6CF2),
+                              cursorColor: FlutterFlowTheme.of(context).action,
                               validator: _model.emailTextControllerValidator
                                   .asValidator(context),
                             ),
@@ -294,7 +282,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                             .bodyMedium
                                             .fontStyle,
                                       ),
-                                      color: Color(0xFF6B6B6B),
+                                      color: kPhilSubtitle,
                                       letterSpacing: 0.0,
                                       fontWeight: FlutterFlowTheme.of(context)
                                           .bodyMedium
@@ -315,7 +303,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                             .bodyMedium
                                             .fontStyle,
                                       ),
-                                      color: Color(0xFF9E9E9E),
+                                      color: kPhilInactive,
                                       letterSpacing: 0.0,
                                       fontWeight: FlutterFlowTheme.of(context)
                                           .bodyMedium
@@ -326,29 +314,29 @@ class _Login1WidgetState extends State<Login1Widget> {
                                     ),
                                 enabledBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: Color(0xFFE5E5E5),
-                                    width: 1.0,
+                                    color: kPhilSoftPink,
+                                    width: 2.0,
                                   ),
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: Color(0xFF7C6CF2),
-                                    width: 1.0,
+                                    color: FlutterFlowTheme.of(context).action,
+                                    width: 2.0,
                                   ),
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 errorBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: Color(0xFFFF4444),
-                                    width: 1.0,
+                                    color: FlutterFlowTheme.of(context).error,
+                                    width: 2.0,
                                   ),
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 focusedErrorBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: Color(0xFFFF4444),
-                                    width: 1.0,
+                                    color: FlutterFlowTheme.of(context).error,
+                                    width: 2.0,
                                   ),
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
@@ -367,7 +355,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                     _model.passwordVisibility
                                         ? Icons.visibility_outlined
                                         : Icons.visibility_off_outlined,
-                                    color: Color(0xFF9E9E9E),
+                                    color: kPhilInactive,
                                     size: 20.0,
                                   ),
                                 ),
@@ -383,6 +371,8 @@ class _Login1WidgetState extends State<Login1Widget> {
                                           .bodyMedium
                                           .fontStyle,
                                     ),
+                                    color:
+                                        FlutterFlowTheme.of(context).secondary,
                                     fontSize: 16.0,
                                     letterSpacing: 0.0,
                                     fontWeight: FlutterFlowTheme.of(context)
@@ -392,57 +382,66 @@ class _Login1WidgetState extends State<Login1Widget> {
                                         .bodyMedium
                                         .fontStyle,
                                   ),
-                              cursorColor: Color(0xFF7C6CF2),
+                              cursorColor: FlutterFlowTheme.of(context).action,
                               validator: _model.passwordTextControllerValidator
                                   .asValidator(context),
                             ),
-                            FFButtonWidget(
-                              onPressed: () async {
-                                GoRouter.of(context).prepareAuthEvent();
+                            Container(
+                              decoration: BoxDecoration(
+                                borderRadius:
+                                    BorderRadius.circular(kPhilButtonRadius),
+                              ),
+                              child: FFButtonWidget(
+                                onPressed: () async {
+                                  GoRouter.of(context).prepareAuthEvent();
 
-                                final user = await authManager.signInWithEmail(
-                                  context,
-                                  _model.emailTextController.text,
-                                  _model.passwordTextController.text,
-                                );
-                                if (user == null) {
-                                  return;
-                                }
+                                  final user =
+                                      await authManager.signInWithEmail(
+                                    context,
+                                    _model.emailTextController.text,
+                                    _model.passwordTextController.text,
+                                  );
+                                  if (user == null) {
+                                    return;
+                                  }
 
-                                context.goNamedAuth(
-                                    SwipePageWidget.routeName, context.mounted);
-                              },
-                              text: 'Se connecter',
-                              options: FFButtonOptions(
-                                width: double.infinity,
-                                height: 56.0,
-                                padding: EdgeInsets.all(8.0),
-                                iconPadding: EdgeInsetsDirectional.fromSTEB(
-                                    0.0, 0.0, 0.0, 0.0),
-                                color: Color(0xFF7C6CF2),
-                                textStyle: FlutterFlowTheme.of(context)
-                                    .titleMedium
-                                    .override(
-                                      font: GoogleFonts.interTight(
-                                        fontWeight: FontWeight.w600,
+                                  context.goNamedAuth(SwipePageWidget.routeName,
+                                      context.mounted);
+                                },
+                                text: 'Se connecter',
+                                options: FFButtonOptions(
+                                  width: double.infinity,
+                                  height: kPhilButtonHeight,
+                                  padding: EdgeInsets.all(8.0),
+                                  iconPadding: EdgeInsetsDirectional.fromSTEB(
+                                      0.0, 0.0, 0.0, 0.0),
+                                  color: FlutterFlowTheme.of(context).action,
+                                  textStyle: FlutterFlowTheme.of(context)
+                                      .titleMedium
+                                      .override(
+                                        font: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.w700,
+                                          fontStyle:
+                                              FlutterFlowTheme.of(context)
+                                                  .titleMedium
+                                                  .fontStyle,
+                                        ),
+                                        color: Colors.white,
+                                        fontSize: 16.0,
+                                        letterSpacing: 0.0,
+                                        fontWeight: FontWeight.w700,
                                         fontStyle: FlutterFlowTheme.of(context)
                                             .titleMedium
                                             .fontStyle,
                                       ),
-                                      color: Colors.white,
-                                      fontSize: 16.0,
-                                      letterSpacing: 0.0,
-                                      fontWeight: FontWeight.w600,
-                                      fontStyle: FlutterFlowTheme.of(context)
-                                          .titleMedium
-                                          .fontStyle,
-                                    ),
-                                elevation: 0.0,
-                                borderSide: BorderSide(
-                                  color: Colors.transparent,
-                                  width: 1.0,
+                                  elevation: 0.0,
+                                  borderSide: BorderSide(
+                                    color: Colors.transparent,
+                                    width: 2.0,
+                                  ),
+                                  borderRadius:
+                                      BorderRadius.circular(kPhilButtonRadius),
                                 ),
-                                borderRadius: BorderRadius.circular(24.0),
                               ),
                             ),
                             Text(
@@ -457,7 +456,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                           .bodyMedium
                                           .fontStyle,
                                     ),
-                                    color: Color(0xFF7C6CF2),
+                                    color: FlutterFlowTheme.of(context).action,
                                     fontSize: 14.0,
                                     letterSpacing: 0.0,
                                     fontWeight: FontWeight.w500,
@@ -482,7 +481,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                 child: Container(
                                   height: 1.0,
                                   decoration: BoxDecoration(
-                                    color: Color(0xFFE5E5E5),
+                                    color: kPhilSoftPink,
                                   ),
                                 ),
                               ),
@@ -504,7 +503,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                                   .bodyMedium
                                                   .fontStyle,
                                         ),
-                                        color: Color(0xFF9E9E9E),
+                                        color: kPhilInactive,
                                         fontSize: 14.0,
                                         letterSpacing: 0.0,
                                         fontWeight: FlutterFlowTheme.of(context)
@@ -520,7 +519,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                 child: Container(
                                   height: 1.0,
                                   decoration: BoxDecoration(
-                                    color: Color(0xFFE5E5E5),
+                                    color: kPhilSoftPink,
                                   ),
                                 ),
                               ),
@@ -537,7 +536,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                             ),
                             options: FFButtonOptions(
                               width: double.infinity,
-                              height: 56.0,
+                              height: kPhilButtonHeight,
                               padding: EdgeInsets.all(8.0),
                               iconPadding: EdgeInsetsDirectional.fromSTEB(
                                   0.0, 0.0, 0.0, 0.0),
@@ -546,7 +545,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                               textStyle: FlutterFlowTheme.of(context)
                                   .titleMedium
                                   .override(
-                                    font: GoogleFonts.interTight(
+                                    font: GoogleFonts.poppins(
                                       fontWeight: FontWeight.w500,
                                       fontStyle: FlutterFlowTheme.of(context)
                                           .titleMedium
@@ -563,9 +562,10 @@ class _Login1WidgetState extends State<Login1Widget> {
                               elevation: 0.0,
                               borderSide: BorderSide(
                                 color: Colors.transparent,
-                                width: 1.0,
+                                width: 2.0,
                               ),
-                              borderRadius: BorderRadius.circular(24.0),
+                              borderRadius:
+                                  BorderRadius.circular(kPhilButtonRadius),
                             ),
                           ),
                         ].divide(SizedBox(height: 16.0)),
@@ -591,7 +591,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                           TextSpan(
                             text: 'Create account',
                             style: TextStyle(
-                              color: Color(0xFF7C6CF2),
+                              color: FlutterFlowTheme.of(context).action,
                               fontWeight: FontWeight.w600,
                             ),
                           )
@@ -605,7 +605,7 @@ class _Login1WidgetState extends State<Login1Widget> {
                                     .bodyMedium
                                     .fontStyle,
                               ),
-                              color: Color(0xFF6B6B6B),
+                              color: kPhilSubtitle,
                               fontSize: 14.0,
                               letterSpacing: 0.0,
                               fontWeight: FlutterFlowTheme.of(context)

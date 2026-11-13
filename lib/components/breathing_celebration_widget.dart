@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '/flutter_flow/flutter_flow_theme.dart';
+import '/components/phil_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -46,7 +46,6 @@ class _BreathingCelebrationWidgetState
 
   @override
   Widget build(BuildContext context) {
-    final theme = FlutterFlowTheme.of(context);
     final cardWidth = MediaQuery.sizeOf(context).width * 0.87;
     // Le Lottie fait 400 x 260 ; le centre du grand bouquet (y = 94) doit
     // tomber sur le bord haut de la carte.
@@ -62,10 +61,7 @@ class _BreathingCelebrationWidgetState
             Container(
               width: cardWidth,
               height: cardWidth * 1.34,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(34.0),
-              ),
+              decoration: philCardDecoration(radius: 34.0),
             ),
             if (_showFireworks)
               Positioned(
@@ -95,11 +91,7 @@ class _BreathingCelebrationWidgetState
                   Text(
                     'Bravo ${widget.prenom} !',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      color: theme.secondary,
-                      fontSize: 22.0,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: philTitleStyle(context, fontSize: 24.0),
                   ),
                   SizedBox(height: cardWidth * 0.05),
                   Text(
@@ -107,9 +99,9 @@ class _BreathingCelebrationWidgetState
                     'de la sérénité et de la confiance',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
-                      color: theme.secondary,
+                      color: kPhilSubtitle,
                       fontSize: 15.0,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: FontWeight.w600,
                       height: 1.45,
                     ),
                   ),

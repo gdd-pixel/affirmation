@@ -1,150 +1,155 @@
+import '/components/phil_style.dart';
+import '/custom_code/phil_haptics.dart';
+import '/custom_code/widget_status.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Barre de navigation de la page principale : Accueil, Catégories,
-/// Je manifeste, Widgets.
+/// Barre de navigation de la page principale : Accueil, Affirmations,
+/// Catégories, Je manifeste, Widgets (iPhone seulement, voir
+/// [hasHomeWidget]).
 class PhilNavBar extends StatelessWidget {
   const PhilNavBar({
     super.key,
     required this.onHome,
+    required this.onAffirmations,
     required this.onCategories,
     required this.onManifest,
     required this.onWidgets,
+    this.selected,
     this.labelColor,
   });
 
-  /// Couleur des libellés sous les boutons (par défaut le marron de l'app).
+  /// Couleur des icônes et libellés inactifs (par défaut gris).
   final Color? labelColor;
 
+  /// Onglet affiché (bouton et libellé en rose).
+  final PhilNavDestination? selected;
+
   final VoidCallback onHome;
+  final VoidCallback onAffirmations;
   final VoidCallback onCategories;
   final VoidCallback onManifest;
   final VoidCallback onWidgets;
 
-  static const double buttonSize = 54.0;
+  /// Hauteur des icônes.
+  static const double buttonSize = 32.0;
 
-  /// Marge de côté de la barre. La barre est découpée en 4 colonnes de même
-  /// largeur : le bouton profil, en haut, utilise la même grille pour être
-  /// aligné sur le bouton Widgets.
-  static const double horizontalPadding = 8.0;
-  static const int columns = 4;
+  /// Marge de côté de la barre. La barre est découpée en colonnes de même
+  /// largeur (une par onglet) : le bouton profil, en haut, utilise la même
+  /// grille pour être aligné sur le dernier onglet.
+  static const double horizontalPadding = 4.0;
+  static int get columns => hasHomeWidget ? 5 : 4;
 
   @override
   Widget build(BuildContext context) {
+    _NavItem item(
+            PhilNavDestination destination, String label, VoidCallback onTap) =>
+        _NavItem(
+          destination: destination,
+          label: label,
+          onTap: onTap,
+          selected: destination == selected,
+          labelColor: labelColor,
+        );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: horizontalPadding),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final item in [
-            _NavItem(
-                destination: PhilNavDestination.home,
-                label: 'Accueil',
-                onTap: onHome,
-                labelColor: labelColor),
-            _NavItem(
-                destination: PhilNavDestination.categories,
-                label: 'Catégories',
-                onTap: onCategories,
-                labelColor: labelColor),
-            _NavItem(
-                destination: PhilNavDestination.manifest,
-                label: 'Je manifeste',
-                onTap: onManifest,
-                labelColor: labelColor),
-            _NavItem(
-                destination: PhilNavDestination.widgets,
-                label: 'Widgets',
-                onTap: onWidgets,
-                labelColor: labelColor),
+          for (final navItem in [
+            item(PhilNavDestination.home, 'Accueil', onHome),
+            item(PhilNavDestination.affirmations, 'Affirmations',
+                onAffirmations),
+            item(PhilNavDestination.categories, 'Catégories', onCategories),
+            item(PhilNavDestination.manifest, 'Je manifeste', onManifest),
+            if (hasHomeWidget)
+              item(PhilNavDestination.widgets, 'Widgets', onWidgets),
           ])
-            Expanded(child: Center(child: item)),
+            Expanded(child: Center(child: navItem)),
         ],
       ),
     );
   }
 }
 
-enum PhilNavDestination { home, categories, manifest, widgets }
+enum PhilNavDestination { home, affirmations, categories, manifest, widgets }
 
-/// Bouton rond de la barre de navigation, avec son icône.
+/// Icône d'un onglet. À plat dans la barre ; [round] la pose dans un bouton
+/// rond blanc (introduction de la première visite).
 class PhilNavButton extends StatelessWidget {
   const PhilNavButton({
     super.key,
     required this.destination,
     this.size = PhilNavBar.buttonSize,
+    this.selected = false,
+    this.color,
+    this.round = false,
   });
 
   final PhilNavDestination destination;
   final double size;
 
+  /// Onglet affiché : icône en rose.
+  final bool selected;
+
+  /// Couleur de l'icône inactive (par défaut gris).
+  final Color? color;
+  final bool round;
+
   @override
   Widget build(BuildContext context) {
-    final color = FlutterFlowTheme.of(context).secondary;
-    final scale = size / PhilNavBar.buttonSize;
-    switch (destination) {
-      case PhilNavDestination.home:
-        return NavRoundButton(
-          size: size,
-          child: Icon(Icons.home_rounded, color: color, size: 30.0 * scale),
-        );
-      case PhilNavDestination.categories:
-        return NavRoundButton(
-          size: size,
-          child: Transform.scale(scale: scale, child: _GridIcon(color: color)),
-        );
-      case PhilNavDestination.manifest:
-        return NavRoundButton(
-          size: size,
-          child: Transform.translate(
-            offset: Offset(0.0, -1.5 * scale),
-            child: CustomPaint(
-              size: Size.square(29.0 * scale),
-              painter: _ManifestIconPainter(color),
-            ),
-          ),
-        );
-      case PhilNavDestination.widgets:
-        return NavRoundButton(
-          size: size,
-          clip: true,
-          child: PhoneWidgetIcon(color: color, size: size),
-        );
-    }
+    final theme = FlutterFlowTheme.of(context);
+    final color = selected
+        ? theme.action
+        : this.color ?? (round ? theme.secondary : kPhilInactive);
+    // Taille de l'icône seule : à plat elle occupe tout le bouton.
+    final iconSize = round ? size * 0.62 : size;
+    final scale = iconSize / 32.0;
+    final Widget icon = switch (destination) {
+      PhilNavDestination.home =>
+        Icon(Icons.home_rounded, color: color, size: 36.0 * scale),
+      PhilNavDestination.affirmations =>
+        Transform.scale(scale: scale * 1.2, child: _CardsIcon(color: color)),
+      PhilNavDestination.categories =>
+        Transform.scale(scale: scale * 1.15, child: _GridIcon(color: color)),
+      PhilNavDestination.manifest => CustomPaint(
+          size: Size.square(29.0 * scale),
+          painter: _ManifestIconPainter(color),
+        ),
+      PhilNavDestination.widgets =>
+        _FlatPhoneIcon(color: color, height: 30.0 * scale),
+    };
+    final sized = SizedBox.square(
+      dimension: iconSize,
+      child: Center(child: icon),
+    );
+    return round ? NavRoundButton(size: size, child: sized) : sized;
   }
 }
 
-/// Bouton rond blanc, contour marron et ombre pleine en bas à droite.
+/// Bouton rond blanc à ombre rose (bouton profil, introduction).
 class NavRoundButton extends StatelessWidget {
   const NavRoundButton({
     super.key,
     required this.size,
     required this.child,
-    this.clip = false,
   });
 
   final double size;
   final Widget child;
 
-  /// Coupe le contenu au cercle (icône qui touche le bord).
-  final bool clip;
-
   @override
   Widget build(BuildContext context) {
-    final color = FlutterFlowTheme.of(context).secondary;
-    final border = size * 0.045;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         color: Colors.white,
         shape: BoxShape.circle,
-        border: Border.all(color: color, width: border),
-        boxShadow: [
-          BoxShadow(color: color, offset: Offset(size * 0.07, size * 0.06)),
-        ],
+        boxShadow: philCardShadow(offset: size * 0.07),
       ),
-      child: clip ? ClipOval(child: child) : Center(child: child),
+      child: Center(child: child),
     );
   }
 }
@@ -154,12 +159,14 @@ class _NavItem extends StatelessWidget {
     required this.destination,
     required this.label,
     required this.onTap,
+    this.selected = false,
     this.labelColor,
   });
 
   final PhilNavDestination destination;
   final String label;
   final VoidCallback onTap;
+  final bool selected;
   final Color? labelColor;
 
   @override
@@ -168,17 +175,32 @@ class _NavItem extends StatelessWidget {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+      onTap: () {
+        // Léger retour au changement d'onglet (pas sur l'onglet déjà affiché).
+        if (!selected) {
+          PhilHaptics.selectionClick();
+        }
+        onTap();
+      },
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PhilNavButton(destination: destination),
-          const SizedBox(height: 6.0),
-          Text(
-            label,
-            style: GoogleFonts.poppins(
-              color: labelColor ?? theme.secondary,
-              fontSize: 12.0,
+          PhilNavButton(
+            destination: destination,
+            selected: selected,
+            color: labelColor,
+          ),
+          const SizedBox(height: 5.0),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: GoogleFonts.poppins(
+                color: selected ? theme.action : labelColor ?? kPhilInactive,
+                fontSize: 11.0,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+              ),
             ),
           ),
         ],
@@ -284,6 +306,44 @@ class _ManifestIconPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
+/// Deux cartes d'affirmations superposées, la seconde inclinée.
+class _CardsIcon extends StatelessWidget {
+  const _CardsIcon({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    // La carte de devant a un liseré blanc qui la détache de l'autre.
+    Widget card(Color outline) => Container(
+          width: 15.0,
+          height: 21.0,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3.0),
+            border: Border.all(color: outline, width: 1.6),
+          ),
+        );
+    return SizedBox(
+      width: 26.0,
+      height: 26.0,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Transform.translate(
+            offset: const Offset(-3.5, 0.0),
+            child: Transform.rotate(angle: -0.18, child: card(color)),
+          ),
+          Transform.translate(
+            offset: const Offset(4.0, 1.5),
+            child: Transform.rotate(angle: 0.12, child: card(Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Quatre carrés pleins aux coins arrondis.
 class _GridIcon extends StatelessWidget {
   const _GridIcon({required this.color});
@@ -311,96 +371,55 @@ class _GridIcon extends StatelessWidget {
   }
 }
 
-/// Haut d'un téléphone en écran verrouillé (encoche, « 13:00 » et widget),
-/// qui descend jusqu'au bord du bouton rond.
-class PhoneWidgetIcon extends StatelessWidget {
-  const PhoneWidgetIcon({super.key, required this.color, required this.size});
+/// Téléphone en écran verrouillé : « 13:00 » et un widget plein.
+class _FlatPhoneIcon extends StatelessWidget {
+  const _FlatPhoneIcon({required this.color, required this.height});
 
   final Color color;
-
-  /// Diamètre du bouton qui contient l'icône.
-  final double size;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
-    final phoneWidth = size * 0.66;
-    final stroke = size * 0.035;
-    final side = BorderSide(color: color, width: stroke);
-
-    // Taille fixe : le dessin ne dépend pas de l'espace donné par le parent.
-    return SizedBox.square(
-      dimension: size,
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
+    final width = height * 0.82;
+    final stroke = height * 0.08;
+    return Container(
+      width: width,
+      height: height,
+      padding: EdgeInsets.fromLTRB(width * 0.12, height * 0.1, width * 0.12, 0),
+      decoration: BoxDecoration(
+        border: Border.all(color: color, width: stroke),
+        borderRadius: BorderRadius.circular(width * 0.24),
+      ),
+      child: Column(
         children: [
-          Positioned(
-            left: (size - phoneWidth) / 2 - size * 0.045,
-            top: size * 0.13,
-            width: phoneWidth,
-            // Dépasse en bas : le cercle coupe le téléphone.
-            height: size,
-            child: Container(
-              padding: EdgeInsets.fromLTRB(
-                  phoneWidth * 0.1, phoneWidth * 0.07, phoneWidth * 0.1, 0.0),
-              decoration: BoxDecoration(
-                border: Border(top: side, left: side, right: side),
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(phoneWidth * 0.24),
-                ),
+          Container(
+            width: width * 0.22,
+            height: stroke * 0.8,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(100.0),
+            ),
+          ),
+          SizedBox(height: height * 0.04),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '13:00',
+              style: GoogleFonts.poppins(
+                color: color,
+                fontSize: height * 0.2,
+                fontWeight: FontWeight.w800,
+                height: 1.0,
               ),
-              child: Column(
-                children: [
-                  Container(
-                    width: phoneWidth * 0.2,
-                    height: stroke,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(100.0),
-                    ),
-                  ),
-                  SizedBox(height: phoneWidth * 0.05),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '13 : 00',
-                      style: GoogleFonts.poppins(
-                        color: color,
-                        fontSize: phoneWidth * 0.2,
-                        fontWeight: FontWeight.w700,
-                        height: 1.0,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: phoneWidth * 0.06),
-                  Container(
-                    width: double.infinity,
-                    height: phoneWidth * 0.22,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(phoneWidth * 0.06),
-                    ),
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: phoneWidth * 0.09,
-                      height: phoneWidth * 0.09,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color: Colors.white, width: phoneWidth * 0.02),
-                      ),
-                      alignment: Alignment.center,
-                      child: Container(
-                        width: phoneWidth * 0.03,
-                        height: phoneWidth * 0.03,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            ),
+          ),
+          SizedBox(height: height * 0.05),
+          Container(
+            width: double.infinity,
+            height: height * 0.2,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(width * 0.06),
             ),
           ),
         ],

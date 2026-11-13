@@ -22,15 +22,15 @@ String? _onboardingGender;
 void setOnboardingGender(String? genre) => _onboardingGender = genre;
 
 GrammaticalGender get userGrammaticalGender {
-  final genre =
-      _onboardingGender ?? currentUserDocument?.snapshotData['genre'];
+  final genre = _onboardingGender ?? currentUserDocument?.snapshotData['genre'];
   return genre == kGenderMale
       ? GrammaticalGender.masculine
       : GrammaticalGender.feminine;
 }
 
 /// [text] accordé selon le genre de l'utilisateur.
-String accord(String text) => resolveInclusiveWriting(text, userGrammaticalGender);
+String accord(String text) =>
+    resolveInclusiveWriting(text, userGrammaticalGender);
 
 final _inclusive = RegExp(
   r'([A-Za-zÀ-ÖØ-öø-ÿ]+)'

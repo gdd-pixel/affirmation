@@ -32,6 +32,12 @@ abstract class FlutterFlowTheme {
   late Color error;
   late Color info;
 
+  /// Boutons d'action et mots mis en valeur (charte 2026).
+  Color get action => const Color(0xFFFF3D69);
+
+  /// Bouton d'action désactivé.
+  Color get actionDisabled => const Color(0xFFFFD3D9);
+
   FFDesignTokens get designToken => FFDesignTokens(this);
 
   @Deprecated('Use displaySmallFamily instead')
@@ -120,9 +126,9 @@ class LightModeTheme extends FlutterFlowTheme {
   @Deprecated('Use tertiary instead')
   Color get tertiaryColor => tertiary;
 
-  late Color primary = const Color(0xFFFFF1EF);
-  late Color secondary = const Color(0xFF473026);
-  late Color tertiary = const Color(0xFFEE8B60);
+  late Color primary = const Color(0xFFFDF9F8);
+  late Color secondary = const Color(0xFF2B292A);
+  late Color tertiary = const Color(0xFFFF3D69);
   late Color alternate = const Color(0xFFE0E3E7);
   late Color primaryText = const Color(0xFF14181B);
   late Color secondaryText = const Color(0xFF57636C);

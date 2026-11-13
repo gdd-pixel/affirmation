@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import '/components/onboarding_paywall.dart' show showPremiumPaywall;
 
 Future handlePushNavigation(BuildContext context) async {
   // Cas 1 : app ouverte depuis état complètement fermé
@@ -19,7 +20,7 @@ Future handlePushNavigation(BuildContext context) async {
     final targetPage = initialMessage.data['targetPage'];
 
     if (targetPage == 'paywallpromo') {
-      context.pushNamed('paywallpromo');
+      await showPremiumPaywall(context, from: 'push');
       return;
     }
   }
@@ -29,7 +30,7 @@ Future handlePushNavigation(BuildContext context) async {
     final targetPage = message.data['targetPage'];
 
     if (targetPage == 'paywallpromo') {
-      context.pushNamed('paywallpromo');
+      showPremiumPaywall(context, from: 'push');
     }
   });
 }

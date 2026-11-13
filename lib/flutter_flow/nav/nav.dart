@@ -1,9 +1,11 @@
+import '/components/onboarding_paywall.dart' show buildPremiumPaywall;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '/backend/schema/enums/enums.dart';
+import '/components/splash_image.dart';
 
 import '/auth/base_auth_user_provider.dart';
 
@@ -190,7 +192,8 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
         FFRoute(
           name: PaywallpromoWidget.routeName,
           path: PaywallpromoWidget.routePath,
-          builder: (context, params) => PaywallpromoWidget(),
+          // Ancien paywall promo (notifications) : l'écran d'achat actuel.
+          builder: (context, params) => buildPremiumPaywall(from: 'push'),
         ),
         FFRoute(
           name: InscriptionCopyWidget.routeName,
@@ -385,13 +388,7 @@ class FFRoute {
                 )
               : builder(context, ffParams);
           final child = appStateNotifier.loading
-              ? Container(
-                  color: Colors.transparent,
-                  child: Image.asset(
-                    'assets/images/#fff1ef_(1).gif',
-                    fit: BoxFit.cover,
-                  ),
-                )
+              ? const SplashImage()
               : PushNotificationsHandler(child: page);
 
           final transitionInfo = state.transitionInfo;

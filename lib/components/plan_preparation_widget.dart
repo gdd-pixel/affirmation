@@ -1,5 +1,6 @@
 import '/backend/grammatical_gender.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
+import '/custom_code/widget_status.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:percent_indicator/percent_indicator.dart';
@@ -48,7 +49,7 @@ class PlanPreparationWidget extends StatelessWidget {
       'Objectif : $objective',
       '$dailyCount affirmations par jour de ${startHour}h à ${endHour}h',
       'On écrit des premières affirmations',
-      'On prépare ton widget',
+      hasHomeWidget ? 'On prépare ton widget' : 'On prépare tes notifications',
     ];
 
     return SingleChildScrollView(

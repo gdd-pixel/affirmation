@@ -1,7 +1,7 @@
-import '/flutter_flow/flutter_flow_theme.dart';
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_util.dart';
+import '/custom_code/widget_status.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'nolikeyet_model.dart';
 export 'nolikeyet_model.dart';
 
@@ -62,43 +62,14 @@ class _NolikeyetWidgetState extends State<NolikeyetWidget> {
                     Text(
                       'Like les affirmations qui t\'inspirent',
                       textAlign: TextAlign.center,
-                      style: FlutterFlowTheme.of(context).bodyMedium.override(
-                            font: GoogleFonts.poppins(
-                              fontWeight: FontWeight.bold,
-                              fontStyle: FlutterFlowTheme.of(context)
-                                  .bodyMedium
-                                  .fontStyle,
-                            ),
-                            color: FlutterFlowTheme.of(context).secondary,
-                            fontSize: 18.0,
-                            letterSpacing: 0.0,
-                            fontWeight: FontWeight.bold,
-                            fontStyle: FlutterFlowTheme.of(context)
-                                .bodyMedium
-                                .fontStyle,
-                          ),
+                      style: philTitleStyle(context, fontSize: 19.0),
                     ),
                     Text(
-                      'Like pour enregistrer les affirmations que tu souhaites relire et afficher sur ton widget.',
+                      hasHomeWidget
+                          ? 'Like pour enregistrer les affirmations que tu souhaites relire et afficher sur ton widget.'
+                          : 'Like pour enregistrer les affirmations que tu souhaites relire.',
                       textAlign: TextAlign.center,
-                      style: FlutterFlowTheme.of(context).bodyMedium.override(
-                            font: GoogleFonts.poppins(
-                              fontWeight: FlutterFlowTheme.of(context)
-                                  .bodyMedium
-                                  .fontWeight,
-                              fontStyle: FlutterFlowTheme.of(context)
-                                  .bodyMedium
-                                  .fontStyle,
-                            ),
-                            fontSize: 14.0,
-                            letterSpacing: 0.0,
-                            fontWeight: FlutterFlowTheme.of(context)
-                                .bodyMedium
-                                .fontWeight,
-                            fontStyle: FlutterFlowTheme.of(context)
-                                .bodyMedium
-                                .fontStyle,
-                          ),
+                      style: philSubtitleStyle(),
                     ),
                   ].divide(SizedBox(height: 12.0)),
                 ),

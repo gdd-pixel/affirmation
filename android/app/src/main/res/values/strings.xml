@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <string name="app_name">Phil\'O</string>
-
+    <string name="widget_name">Affirmations Phil\'O</string>
+    <string name="widget_description">Une affirmation différente chaque heure selon tes préférences.</string>
+    <string name="widget_placeholder">Je mérite de belles choses.</string>
 </resources>

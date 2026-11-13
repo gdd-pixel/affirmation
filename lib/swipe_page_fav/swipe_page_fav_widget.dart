@@ -1,14 +1,15 @@
+import '/custom_code/phil_haptics.dart';
 import '/backend/grammatical_gender.dart';
 import 'dart:async';
 
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/components/nolikeyet_widget.dart';
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/custom_code/actions/index.dart' as actions;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'swipe_page_fav_model.dart';
@@ -83,7 +84,7 @@ class _SwipePageFavWidgetState extends State<SwipePageFavWidget> {
   }
 
   Future<void> _removeFavorite(FavoritesRecord favorite) async {
-    HapticFeedback.lightImpact();
+    PhilHaptics.lightImpact();
     final data = createFavoritesRecordData(
       affirmationRef: favorite.affirmationRef,
       createdAt: favorite.createdAt,
@@ -107,7 +108,7 @@ class _SwipePageFavWidgetState extends State<SwipePageFavWidget> {
           ),
           action: SnackBarAction(
             label: 'Annuler',
-            textColor: const Color(0xFFF8C9AE),
+            textColor: kPhilSoftPink,
             onPressed: () async {
               await FavoritesRecord.createDoc(currentUserReference!).set(data);
               unawaited(actions.syncWidgetContent());
@@ -118,7 +119,6 @@ class _SwipePageFavWidgetState extends State<SwipePageFavWidget> {
   }
 
   Future<void> _share(String text, BuildContext buttonContext) async {
-    HapticFeedback.selectionClick();
     final box = buttonContext.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(
       ShareParams(
@@ -144,55 +144,36 @@ class _SwipePageFavWidgetState extends State<SwipePageFavWidget> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(12.0, 8.0, 20.0, 0.0),
-                child: TextButton.icon(
-                  onPressed: () => context.safePop(),
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.secondary,
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                  ),
-                  icon:
-                      const Icon(Icons.arrow_back_ios_new_rounded, size: 18.0),
-                  label: Text(
-                    'Catégories',
-                    style: GoogleFonts.poppins(
-                      color: theme.secondary,
-                      fontSize: 16.0,
-                    ),
-                  ),
+                padding: const EdgeInsets.fromLTRB(24.0, 12.0, 24.0, 20.0),
+                child: PhilPageHeader(
+                  title: 'Mes favoris',
+                  onBack: () => context.safePop(),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20.0, 6.0, 20.0, 16.0),
-                child: Text(
-                  'Mes favoris',
-                  style: TextStyle(
-                    fontFamily: 'Motter Corpus',
-                    color: theme.secondary,
-                    fontSize: 24.0,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              Container(
+                // Marge à droite pour l'ombre du champ.
+                margin: const EdgeInsets.fromLTRB(24.0, 0.0, 29.0, 0.0),
+                decoration: philCardDecoration(shadowOffset: 5.0),
                 child: TextField(
                   controller: _searchController,
                   onChanged: (value) => setState(() => _query = value),
                   textInputAction: TextInputAction.search,
+                  cursorColor: theme.action,
                   style: GoogleFonts.poppins(
                     color: theme.secondary,
                     fontSize: 15.0,
+                    fontWeight: FontWeight.w500,
                   ),
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: Colors.white,
                     hintText: 'Rechercher une affirmation…',
                     hintStyle: GoogleFonts.poppins(
-                      color: theme.secondaryText,
+                      color: kPhilInactive,
                       fontSize: 15.0,
+                      fontWeight: FontWeight.w500,
                     ),
-                    prefixIcon:
-                        Icon(Icons.search_rounded, color: theme.secondaryText),
+                    prefixIcon: Icon(Icons.search_rounded, color: theme.action),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
@@ -201,32 +182,37 @@ class _SwipePageFavWidgetState extends State<SwipePageFavWidget> {
                               setState(() => _query = '');
                             },
                             icon: Icon(Icons.close_rounded,
-                                color: theme.secondaryText, size: 20.0),
+                                color: kPhilInactive, size: 20.0),
                           ),
                     contentPadding: const EdgeInsets.symmetric(vertical: 14.0),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16.0),
+                      borderRadius: BorderRadius.circular(22.0),
                       borderSide: BorderSide.none,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 14.0),
+              const SizedBox(height: 12.0),
               Expanded(
                 child: StreamBuilder<List<FavoritesRecord>>(
                   stream: _favorites,
                   builder: (context, snapshot) {
                     if (!snapshot.hasData) {
                       return Center(
-                        child: CircularProgressIndicator(
+                        child: CircularProgressIndicator.adaptive(
                           valueColor:
-                              AlwaysStoppedAnimation<Color>(theme.secondary),
+                              AlwaysStoppedAnimation<Color>(theme.action),
                         ),
                       );
                     }
                     final all = snapshot.data!;
                     if (all.isEmpty) {
-                      return const Center(child: NolikeyetWidget());
+                      return const Center(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.symmetric(horizontal: 24.0),
+                          child: NolikeyetWidget(),
+                        ),
+                      );
                     }
                     final query = _normalize(_query.trim());
                     final favorites = query.isEmpty
@@ -236,22 +222,21 @@ class _SwipePageFavWidgetState extends State<SwipePageFavWidget> {
                             .toList();
                     if (favorites.isEmpty) {
                       return Padding(
-                        padding: const EdgeInsets.only(top: 40.0),
+                        padding:
+                            const EdgeInsets.fromLTRB(24.0, 40.0, 24.0, 0.0),
                         child: Text(
                           'Aucune affirmation ne correspond à ta recherche.',
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.poppins(
-                            color: theme.secondaryText,
-                            fontSize: 14.0,
-                          ),
+                          style: philSubtitleStyle(),
                         ),
                       );
                     }
                     return ListView.separated(
-                      padding: EdgeInsets.fromLTRB(20.0, 0.0, 20.0,
+                      // Marge à droite et en haut pour l'ombre des cartes.
+                      padding: EdgeInsets.fromLTRB(24.0, 12.0, 31.0,
                           MediaQuery.paddingOf(context).bottom + 24.0),
                       itemCount: favorites.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10.0),
+                      separatorBuilder: (_, __) => const SizedBox(height: 20.0),
                       itemBuilder: (context, index) => _FavoriteCard(
                         key: ValueKey(favorites[index].reference.id),
                         favorite: favorites[index],
@@ -283,7 +268,6 @@ class _FavoriteCard extends StatelessWidget {
   final VoidCallback onRemove;
   final void Function(BuildContext buttonContext) onShare;
 
-  static const _heartRed = Color(0xFFE32A40);
   static const _months = [
     'janv.',
     'févr.',
@@ -324,12 +308,8 @@ class _FavoriteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = FlutterFlowTheme.of(context);
-    return Container(
+    return PhilCard(
       padding: const EdgeInsets.fromLTRB(20.0, 18.0, 10.0, 8.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18.0),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -340,6 +320,7 @@ class _FavoriteCard extends StatelessWidget {
               style: GoogleFonts.poppins(
                 color: theme.secondary,
                 fontSize: 16.0,
+                fontWeight: FontWeight.w500,
                 height: 1.4,
               ),
             ),
@@ -351,23 +332,24 @@ class _FavoriteCard extends StatelessWidget {
                 child: Text(
                   _formatDate(favorite.createdAt),
                   style: GoogleFonts.poppins(
-                    color: theme.secondaryText,
+                    color: kPhilSubtitle,
                     fontSize: 11.0,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               IconButton(
                 tooltip: 'Retirer des favoris',
                 onPressed: onRemove,
-                icon: const Icon(Icons.favorite_rounded,
-                    color: _heartRed, size: 26.0),
+                icon: Icon(Icons.favorite_rounded,
+                    color: theme.action, size: 26.0),
               ),
               Builder(
                 builder: (buttonContext) => IconButton(
                   tooltip: 'Partager',
                   onPressed: () => onShare(buttonContext),
                   icon: Icon(Icons.ios_share_rounded,
-                      color: theme.secondary, size: 24.0),
+                      color: kPhilSubtitle, size: 24.0),
                 ),
               ),
             ],

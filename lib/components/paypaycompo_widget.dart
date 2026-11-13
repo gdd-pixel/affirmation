@@ -3,6 +3,7 @@ import '/backend/backend.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/revenue_cat_util.dart' as revenue_cat;
+import '/components/phil_style.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'paypaycompo_model.dart';
@@ -541,10 +542,10 @@ class _PaypaycompoWidgetState extends State<PaypaycompoWidget> {
               },
               child: Container(
                 width: MediaQuery.sizeOf(context).width * 0.8,
-                height: 50.0,
+                height: kPhilButtonHeight,
                 decoration: BoxDecoration(
                   color: FlutterFlowTheme.of(context).tertiary,
-                  borderRadius: BorderRadius.circular(100.0),
+                  borderRadius: BorderRadius.circular(kPhilButtonRadius),
                 ),
                 alignment: AlignmentDirectional(0.0, 0.0),
                 child: Text(

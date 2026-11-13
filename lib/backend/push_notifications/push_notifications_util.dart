@@ -1,6 +1,5 @@
 import 'dart:io' show Platform;
 
-
 import 'package:rxdart/subjects.dart';
 
 import '../../auth/firebase_auth/auth_util.dart';

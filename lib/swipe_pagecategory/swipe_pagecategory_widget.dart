@@ -1,3 +1,4 @@
+import '/custom_code/phil_haptics.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/backend/schema/enums/enums.dart';
@@ -10,7 +11,6 @@ import '/flutter_flow/flutter_flow_util.dart';
 import '/custom_code/actions/index.dart' as actions;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'swipe_pagecategory_model.dart';
@@ -474,7 +474,7 @@ class _SwipePagecategoryWidgetState extends State<SwipePagecategoryWidget> {
                                               onPressed: () async {
                                                 safeSetState(() => _model
                                                     .isliked = !_model.isliked);
-                                                HapticFeedback.heavyImpact();
+                                                PhilHaptics.heavyImpact();
                                                 _model.showanim = true;
                                                 safeSetState(() {});
                                                 await Future.delayed(

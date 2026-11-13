@@ -32,6 +32,9 @@ class InscriptionModel extends FlutterFlowModel<InscriptionWidget> {
 
   int? q15 = 0;
 
+  /// Soucis touchés sur l'écran « Qu'est-ce que tu traverses ? ».
+  List<String> worries = [];
+
   // Méthodes déjà essayées (multisélection) : bit n-1 = réponse n.
   int? q16 = 0;
 

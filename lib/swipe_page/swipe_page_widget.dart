@@ -1,6 +1,11 @@
+import '/components/onboarding_paywall.dart' show enforceLapsedPaywall;
+import '/backend/user_stats.dart';
+import '/components/splash_image.dart';
+import '/custom_code/phil_haptics.dart';
 import '/backend/grammatical_gender.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
+import '/backend/daily_missions.dart';
 import '/backend/notification_settings.dart';
 import '/backend/streak.dart';
 import '/backend/schema/enums/enums.dart';
@@ -8,30 +13,41 @@ import '/components/app_themes.dart';
 import '/components/avantsettings_widget.dart';
 import '/components/category_meta.dart';
 import '/components/category_widget.dart';
+import '/components/daily_goals_home.dart';
+import '/components/phil_welcome.dart';
+import '/components/daily_missions_ui.dart';
 import '/components/nolikeyet_widget.dart';
 import '/components/phil_nav_bar.dart';
 import '/components/popupexo_widget.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/custom_code/actions/index.dart' as actions;
+import '/custom_code/widget_status.dart';
 import '/flutter_flow/custom_functions.dart' as functions;
 import '/index.dart';
+import '/components/themepop_widget.dart';
+import '/swipe_page_own/swipe_page_own_widget.dart' show ManifestSection;
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 import 'swipe_page_model.dart';
 export 'swipe_page_model.dart';
 
-/// Page principale : fil d'affirmations « Pour toi » (catégories choisies)
-/// et « Favoris », avec la barre de navigation en bas.
+/// Page principale : onglet Accueil (missions du jour) et fil d'affirmations
+/// « Pour toi » (catégories choisies) / « Favoris », avec la barre de
+/// navigation en bas.
 class SwipePageWidget extends StatefulWidget {
   const SwipePageWidget({super.key});
+
+  /// Mis à true par l'onboarding juste avant d'ouvrir la page, une fois le
+  /// compte terminé enregistré : la vérification de l'accès est inutile et
+  /// l'écran de démarrage ne s'affiche pas entre les deux.
+  static bool onboardingJustFinished = false;
 
   static String routeName = 'swipePage';
   static String routePath = '/swipePage';
@@ -42,12 +58,19 @@ class SwipePageWidget extends StatefulWidget {
 
 enum _Feed { forYou, favorites }
 
+/// Hauteur de l'en-tête (onglets et bouton profil).
+const _kHeaderHeight = 48.0;
+
+/// Onglet affiché : accueil (missions du jour), fil d'affirmations,
+/// catégories, manifestations ou widgets.
+enum _Tab { home, feed, categories, manifest, widgets }
+
 /// Debug uniquement : rejoue l'introduction de la première visite.
 /// Ex. : flutter run --dart-define=FIRST_VISIT=true
 const bool kDebugForceFirstVisit =
     kDebugMode && bool.fromEnvironment('FIRST_VISIT');
 
-/// Écran d'introduction de la première visite.
+/// Écran de l'introduction de la première visite, dans le fil.
 class _IntroSlide {
   const _IntroSlide(this.text,
       {this.icon, this.caption, this.likeable = false});
@@ -62,43 +85,43 @@ class _IntroSlide {
   final bool likeable;
 }
 
-const _introSlides = [
-  _IntroSlide('Bienvenue dans Phil\'O !'),
-  _IntroSlide('Rendez-vous ici chaque jour pour faire le plein'),
-  _IntroSlide('Deviens la meilleure version de toi même'),
-  _IntroSlide('Je vais devenir la personne qui réussit mes objectifs'),
-  _IntroSlide('Je suis assez'),
-  _IntroSlide(
+/// Écrans qui suivent « Bienvenue dans Phil'O ! » (premier écran,
+/// phil_welcome.dart).
+final _introSlides = [
+  const _IntroSlide('Rendez-vous ici chaque jour pour faire le plein'),
+  const _IntroSlide('Deviens la meilleure version de toi même'),
+  const _IntroSlide('Je vais devenir la personne qui réussit mes objectifs'),
+  const _IntroSlide('Je suis assez'),
+  const _IntroSlide(
     'Je mérite d\'être aimé.e',
     caption: 'Like des affirmations pour\ncalibrer ton feed !',
     likeable: true,
   ),
-  _IntroSlide(
+  const _IntroSlide(
     'Découvre les affirmations sélectionnées pour toi dans ton feed',
-    icon: PhilNavDestination.home,
+    icon: PhilNavDestination.affirmations,
   ),
-  _IntroSlide(
+  const _IntroSlide(
     'Choisis les catégories selon ton humeur du moment',
     icon: PhilNavDestination.categories,
   ),
-  _IntroSlide(
+  const _IntroSlide(
     'Manifeste la vie que tu souhaites',
     icon: PhilNavDestination.manifest,
   ),
-  _IntroSlide(
-    'Installe ton widget pour recevoir tes affirmations et manifestations',
-    icon: PhilNavDestination.widgets,
-  ),
-  _IntroSlide('Prêt.e pour ton évolution ?'),
+  if (hasHomeWidget)
+    const _IntroSlide(
+      'Installe ton widget pour recevoir tes affirmations et manifestations',
+      icon: PhilNavDestination.widgets,
+    ),
+  const _IntroSlide('Prêt.e pour ton évolution ?'),
 ];
 
-/// Cartes de l'introduction visées par l'animation du like.
+/// Carte de l'introduction visée par l'animation du like.
 const _introLikeTarget = 'intro-like';
-const _introAffirmationTarget = 'intro-affirmation';
 
-/// Première affirmation du fil, sur laquelle se termine l'introduction.
-const _introAffirmation = 'Tout ce que je cherche est déjà en moi';
-const _introAffirmationCategory = Category.confiance;
+/// Étapes de l'entrée dans l'app : écrans sur le ciel, puis l'accueil.
+enum _IntroPhase { slides, home }
 
 class _SwipePageWidgetState extends State<SwipePageWidget> {
   late SwipePageModel _model;
@@ -106,6 +129,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
   _Feed _feed = _Feed.forYou;
+
+  _Tab _tab = _Tab.home;
   final _forYouController = PageController();
   final _favoritesController = PageController();
 
@@ -127,21 +152,32 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   int _likeAnimationId = 0;
   String? _likeAnimationTarget;
 
-  // Introduction de la première visite.
-  final _introController = PageController();
+  // Entrée dans l'app (première visite, après l'onboarding).
   bool _debugFirstVisit = kDebugForceFirstVisit;
-  bool _introLiked = false;
-  bool _revealStarted = false;
+  bool _entranceStarted = false;
   bool _introCompleted = false;
+  _IntroPhase _introPhase = _IntroPhase.slides;
 
-  /// 0 : introduction, 1 : barre de navigation visible, 2 : haut de l'écran
-  /// visible.
+  /// Ciel nuageux (phil_welcome.dart) derrière « Bienvenue dans Phil'O ! »
+  /// et les écrans de l'introduction, jusqu'à la descente vers l'accueil.
+  bool _skyLayer = true;
+  bool _slidesFading = false;
+  bool _descending = false;
+
+  /// Apparition de l'accueil : 0 ciel seul, 1 collines et Phil', 2 sa
+  /// phrase, 3 objectif et missions, 4 haut de l'écran, 5 barre de
+  /// navigation.
   int _revealStage = 0;
 
-  /// Écran « Like » de l'introduction : 0 rien, 1 légende, 2 cœur.
+  // Écrans de l'introduction.
+  final _introController = PageController();
+  bool _introLiked = false;
+
+  /// Écran « Like » : 0 rien, 1 légende, 2 cœur.
   int _likeSlideStage = 0;
   bool _introScrollLocked = false;
   bool _introAdvancing = false;
+  bool _leavingSlides = false;
 
   late final AppLifecycleListener _lifecycle;
 
@@ -149,15 +185,30 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   void initState() {
     super.initState();
     _model = createModel(context, () => SwipePageModel());
+    // Temps de l'accueil (pluie, éclaircie, soleil) : herbe autour de la
+    // barre de navigation.
+    homeWeather.addListener(_onHomeWeather);
+    homeChromeHidden.addListener(_onHomeWeather);
+    _accessChecked = SwipePageWidget.onboardingJustFinished ||
+        valueOrDefault<bool>(currentUserDocument?.comptefini, false);
+    SwipePageWidget.onboardingJustFinished = false;
     // App laissée en arrière-plan puis rouverte (le lendemain par exemple) :
     // la visite du jour compte aussi pour la série.
     _lifecycle = AppLifecycleListener(
       onResume: () {
         if (_accessChecked) {
+          // L'essai a pu se terminer pendant que l'app était en arrière-plan.
+          unawaited(enforceLapsedPaywall(context, from: 'resume'));
           unawaited(recordDailyVisit());
+          unawaited(UserStats.appOpened());
+          unawaited(_checkWidgetMission());
         }
       },
+      // Compteurs en attente envoyés avant que l'app passe en arrière-plan.
+      onHide: () => unawaited(UserStats.flush()),
     );
+    unawaited(DailyMissions.instance.load());
+    philHomeRequests.addListener(_showHome);
     _favoritesStream = queryFavoritesRecord(
       parent: currentUserReference,
       queryBuilder: (favorites) =>
@@ -169,9 +220,17 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     SchedulerBinding.instance.addPostFrameCallback((_) async {
       if (await _hasFinishedOnboarding()) {
         safeSetState(() => _accessChecked = true);
+        // Essai ou abonnement terminé : l'app reste bloquée derrière
+        // « Ton essai est terminé » jusqu'à un abonnement (avant les
+        // pop-ups du jour).
+        await enforceLapsedPaywall(context, from: 'appOpen');
+        if (!mounted) {
+          return;
+        }
         unawaited(repairNotificationSettingsIfNeeded());
         unawaited(recordDailyVisit());
-        HapticFeedback.vibrate();
+        unawaited(UserStats.appOpened());
+        unawaited(_checkWidgetMission());
         await actions.handlePushNavigation(
           context,
         );
@@ -256,8 +315,20 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     }
   }
 
+  /// Widget déjà installé : la mission du jour est acquise sans rien faire.
+  Future<void> _checkWidgetMission() async {
+    if (await isAffirmationWidgetInstalled() == true) {
+      await DailyMissions.instance.add(DailyMission.widget);
+    }
+  }
+
+  void _onHomeWeather() => safeSetState(() {});
+
   @override
   void dispose() {
+    homeWeather.removeListener(_onHomeWeather);
+    homeChromeHidden.removeListener(_onHomeWeather);
+    philHomeRequests.removeListener(_showHome);
     _lifecycle.dispose();
     _model.dispose();
     _forYouController.dispose();
@@ -307,10 +378,11 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       return;
     }
     _togglingLike = true;
-    HapticFeedback.lightImpact();
+    PhilHaptics.lightImpact();
     try {
       if (existing.isNotEmpty) {
         // Déliker : on retire l'affirmation des favoris (et ses doublons).
+        UserStats.increment('content.unlikes');
         for (final favorite in existing) {
           await favorite.reference.delete();
         }
@@ -322,6 +394,11 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
           text: text,
         ));
         _playLikeAnimation(animationTarget);
+        UserStats.increment('content.likes');
+        if (mounted) {
+          unawaited(recordMission(context, DailyMission.likes,
+              delay: const Duration(milliseconds: 900)));
+        }
       }
     } finally {
       _togglingLike = false;
@@ -363,21 +440,44 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   // ---------------------------------------------------------------------------
   // Introduction de la première visite
 
-  /// Debug : relance l'introduction depuis le premier écran.
+  /// Debug : rejoue l'entrée dans l'app.
   void _replayIntro() {
     setState(() {
       _debugFirstVisit = true;
       _introCompleted = false;
-      _revealStarted = false;
+      _entranceStarted = false;
+      _introPhase = _IntroPhase.slides;
+      _skyLayer = true;
+      _slidesFading = false;
+      _descending = false;
       _revealStage = 0;
       _introLiked = false;
       _likeSlideStage = 0;
       _introScrollLocked = false;
       _introAdvancing = false;
+      _leavingSlides = false;
+      _tab = _Tab.home;
     });
     if (_introController.hasClients) {
       _introController.jumpToPage(0);
     }
+    _startEntrance();
+  }
+
+  Future<bool> _wait(int ms) async {
+    await Future.delayed(Duration(milliseconds: ms));
+    return mounted;
+  }
+
+  /// Entrée dans l'app : « Bienvenue dans Phil'O ! » apparaît sur le ciel
+  /// nuageux ; l'utilisateur fait ensuite défiler les écrans lui-même.
+  Future<void> _startEntrance() async {
+    if (_entranceStarted) {
+      return;
+    }
+    _entranceStarted = true;
+    if (!await _wait(500)) return;
+    PhilHaptics.mediumImpact();
   }
 
   /// Écran « Like » : la légende puis le cœur apparaissent en douceur ;
@@ -403,7 +503,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     if (_introAdvancing || _introScrollLocked) {
       return;
     }
-    HapticFeedback.lightImpact();
+    PhilHaptics.lightImpact();
     setState(() {
       _introLiked = true;
       _introAdvancing = true;
@@ -420,56 +520,86 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     safeSetState(() => _introAdvancing = false);
   }
 
-  /// Dernier écran atteint : on bloque le défilement, puis la barre de
-  /// navigation apparaît, puis le haut de l'écran. L'app devient normale.
-  Future<void> _startReveal() async {
-    if (_revealStarted) {
+  /// « Prêt.e pour ton évolution ? » : on redescend sur terre. Le texte
+  /// s'efface, on traverse les nuages qui filent vers le haut, et les
+  /// collines arrivent par le bas avec Phil' dessus. Puis l'accueil se
+  /// construit, élément par élément (sa phrase, l'objectif et les missions,
+  /// le haut de l'écran, et la barre de navigation en dernier), chacun avec
+  /// une vibration douce.
+  Future<void> _leaveSlides() async {
+    if (_leavingSlides) {
       return;
     }
-    _revealStarted = true;
-    safeSetState(() {});
-    await Future.delayed(const Duration(milliseconds: 700));
-    safeSetState(() => _revealStage = 1);
-    await Future.delayed(const Duration(milliseconds: 1600));
-    safeSetState(() => _revealStage = 2);
-    await Future.delayed(const Duration(milliseconds: 1200));
-    if (!mounted) {
-      return;
+    setState(() => _leavingSlides = true);
+    if (!await _wait(2400)) return;
+    setState(() => _slidesFading = true);
+    if (!await _wait(900)) return;
+    _stopLikeAnimation();
+    PhilHaptics.lightImpact();
+    setState(() {
+      _introPhase = _IntroPhase.home;
+      _revealStage = 0;
+      _descending = true;
+    });
+    // Les collines montent quand les nuages sont presque passés.
+    if (!await _wait(1300)) return;
+    setState(() => _revealStage = 1);
+    if (!await _wait(kHomeLanding.inMilliseconds - 200)) return;
+    // Atterrissage.
+    PhilHaptics.mediumImpact();
+    setState(() => _skyLayer = false);
+    if (!await _wait(900)) return;
+    setState(() => _revealStage = 2);
+    if (!await _wait(2600)) return;
+    PhilHaptics.lightImpact();
+    setState(() => _revealStage = 3);
+    // Une vibration légère à l'arrivée de chaque mission.
+    for (var i = 0; i < kDailyMissions.length; i++) {
+      if (!await _wait(kHomeMissionStagger.inMilliseconds)) return;
+      PhilHaptics.selectionClick();
     }
+    if (!await _wait(1400)) return;
+    PhilHaptics.selectionClick();
+    setState(() => _revealStage = 4);
+    if (!await _wait(1300)) return;
+    PhilHaptics.lightImpact();
+    setState(() => _revealStage = 5);
+    if (!await _wait(1300)) return;
     setState(() {
       _introCompleted = true;
       _debugFirstVisit = false;
+      _tab = _Tab.home;
     });
     await currentUserReference!.update(createUsersRecordData(
       accountfinished: false,
     ));
   }
 
-  Widget _buildIntro(_ThemeLook look, List<FavoritesRecord> favorites) {
+  Widget _buildIntro(_ThemeLook look) {
+    // Page 0 : « Bienvenue dans Phil'O ! », puis les écrans.
+    final last = _introSlides.length;
     return PageView.builder(
       controller: _introController,
       scrollDirection: Axis.vertical,
-      // Pendant l'apparition des éléments, l'utilisateur ne peut pas défiler.
-      physics: _revealStarted || _introScrollLocked || _introAdvancing
+      // Pendant les apparitions, l'utilisateur ne peut pas défiler.
+      physics: _leavingSlides || _introScrollLocked || _introAdvancing
           ? const NeverScrollableScrollPhysics()
           : null,
       itemCount: _introSlides.length + 1,
       onPageChanged: (page) {
-        HapticFeedback.lightImpact();
         _stopLikeAnimation();
-        if (page < _introSlides.length && _introSlides[page].likeable) {
+        if (page > 0 && _introSlides[page - 1].likeable) {
           _revealLikeSlide();
         }
-        if (page == _introSlides.length) {
-          _startReveal();
+        if (page == last) {
+          _leaveSlides();
         }
       },
       itemBuilder: (context, index) {
-        if (index == _introSlides.length) {
-          return _buildIntroAffirmationCard(look, favorites,
-              revealed: _revealStage >= 2);
+        if (index == 0) {
+          return const _WelcomePage();
         }
-        final slide = _introSlides[index];
+        final slide = _introSlides[index - 1];
         return _AffirmationCard(
           look: look,
           text: slide.text,
@@ -482,49 +612,19 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
               ? null
               : Padding(
                   padding: const EdgeInsets.only(bottom: 32.0),
-                  child: PhilNavButton(destination: slide.icon!, size: 76.0),
+                  child: PhilNavButton(
+                      destination: slide.icon!, size: 76.0, round: true),
                 ),
           showLike: slide.likeable,
           liked: _introLiked,
           likeAnimationId: _likeAnimationFor(_introLikeTarget),
           onLike: _likeIntroSlide,
           pulseLike: slide.likeable,
-          // Incitation au défilement sur les 3 premiers écrans seulement.
-          showChevron: index < 3,
+          // Incitation au défilement sur les 2 premiers écrans seulement.
+          showChevron: index <= 2,
           animateChevron: true,
-          chevronHint: index == 0 ? 'Scroll pour découvrir' : null,
         );
       },
-    );
-  }
-
-  /// « Tout ce que je cherche est déjà en moi » : dernier écran de
-  /// l'introduction puis première affirmation du fil.
-  Widget _buildIntroAffirmationCard(
-    _ThemeLook look,
-    List<FavoritesRecord> favorites, {
-    bool revealed = true,
-  }) {
-    final meta = categoryMetaFor(_introAffirmationCategory);
-    final existing = favorites
-        .where((f) => f.affirmationRef == null && f.text == _introAffirmation)
-        .toList();
-    return _AffirmationCard(
-      look: look,
-      text: _introAffirmation,
-      label: meta?.label,
-      image: meta?.image,
-      headerVisible: revealed,
-      showLike: true,
-      likeVisible: revealed,
-      liked: existing.isNotEmpty,
-      likeAnimationId: _likeAnimationFor(_introAffirmationTarget),
-      onLike: () => _toggleLike(
-        affirmationRef: null,
-        text: _introAffirmation,
-        existing: existing,
-        animationTarget: _introAffirmationTarget,
-      ),
     );
   }
 
@@ -549,18 +649,74 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       );
 
   void _showFeed(_Feed feed) {
-    if (_feed == feed) {
+    if (_feed == feed && _tab == _Tab.feed) {
       return;
     }
-    HapticFeedback.selectionClick();
     _stopLikeAnimation();
-    setState(() => _feed = feed);
+    setState(() {
+      _feed = feed;
+      _tab = _Tab.feed;
+    });
   }
 
-  Future<void> _openCategories() async {
-    HapticFeedback.heavyImpact();
-    await _openSheet(const CategoryWidget());
-    safeSetState(() {});
+  void _showHome() {
+    if (!mounted) {
+      return;
+    }
+    _stopLikeAnimation();
+    setState(() => _tab = _Tab.home);
+  }
+
+  /// Ouvre l'écran d'une mission depuis l'accueil.
+  void _openMission(DailyMission mission) {
+    switch (mission) {
+      case DailyMission.breathing:
+        context.pushNamed(PratiqueWidget.routeName);
+      case DailyMission.manifestations ||
+            DailyMission.gratitude ||
+            DailyMission.selfAffirmation:
+        _showManifest(ManifestSection.journal);
+      case DailyMission.practice:
+        _showManifest(ManifestSection.practice);
+      case DailyMission.lesson:
+        _showManifest(ManifestSection.learn);
+      case DailyMission.widget:
+        _showTab(_Tab.widgets);
+      case DailyMission.likes || DailyMission.readAffirmations:
+        _showFeed(_Feed.forYou);
+      case DailyMission.favorites:
+        _showFeed(_Feed.favorites);
+      case DailyMission.categories:
+        _showTab(_Tab.categories);
+      case DailyMission.theme:
+        showModalBottomSheet(
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          enableDrag: false,
+          context: context,
+          builder: (context) => Padding(
+            padding: MediaQuery.viewInsetsOf(context),
+            child: const ThemepopWidget(),
+          ),
+        );
+    }
+  }
+
+  /// Partie de « Je manifeste » ouverte depuis une mission.
+  ManifestSection _manifestSection = ManifestSection.learn;
+
+  void _showManifest(ManifestSection section) {
+    setState(() => _manifestSection = section);
+    _showTab(_Tab.manifest);
+  }
+
+  void _showTab(_Tab tab) {
+    if (_tab == tab) {
+      return;
+    }
+    _stopLikeAnimation();
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _tab = tab);
   }
 
   // ---------------------------------------------------------------------------
@@ -570,31 +726,101 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   Widget build(BuildContext context) {
     if (!_accessChecked) {
       // Même image que l'écran de démarrage (voir FFRoute dans nav.dart).
-      return Container(
-        color: FlutterFlowTheme.of(context).primary,
-        child: Image.asset(
-          'assets/images/#fff1ef_(1).gif',
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
-        ),
-      );
+      return const SplashImage();
     }
     return AuthUserStreamWidget(
       builder: (context) {
-        final look = _ThemeLook.of(context);
+        final introSky = !_introCompleted &&
+            _introPhase != _IntroPhase.home &&
+            (valueOrDefault<bool>(
+                    currentUserDocument?.accountfinished, false) ||
+                _debugFirstVisit);
+        // Écrans de l'introduction : sur le ciel nuageux, texte foncé.
+        final look =
+            introSky ? _ThemeLook.sky(context) : _ThemeLook.of(context);
         // `accountfinished` vaut true tant que l'introduction n'a pas été vue.
         final intro = !_introCompleted &&
             (valueOrDefault<bool>(
                     currentUserDocument?.accountfinished, false) ||
                 _debugFirstVisit);
-        final navVisible = !intro || _revealStage >= 1;
-        final topVisible = !intro || _revealStage >= 2;
+        if (intro && !_entranceStarted) {
+          WidgetsBinding.instance
+              .addPostFrameCallback((_) => unawaited(_startEntrance()));
+        }
+        final introHome = intro && _introPhase == _IntroPhase.home;
+        final navVisible = !intro || _revealStage >= 5;
+        final topVisible = !intro || _revealStage >= 4;
+        final tab = intro ? (introHome ? _Tab.home : _Tab.feed) : _tab;
+        // Avant l'apparition des collines, le fond est le ciel.
+        final skyOnly = intro && (!introHome || _revealStage < 1);
+        final home = tab == _Tab.home;
+        // Pages au fond de l'app (et non au thème des affirmations).
+        final plain = tab != _Tab.feed;
+        final theme = FlutterFlowTheme.of(context);
 
         return StreamBuilder<List<FavoritesRecord>>(
           stream: _favoritesStream,
           builder: (context, favoritesSnapshot) {
             final favorites = favoritesSnapshot.data;
+
+            // Barre de navigation sans fond. Cachée quand le clavier est
+            // ouvert (saisie d'une manifestation).
+            final Widget? navBar = MediaQuery.viewInsetsOf(context).bottom == 0
+                // Descente du ciel : sous la barre encore cachée, c'est
+                // l'herbe des collines qui monte (DailyGoalsHome), sans bloc
+                // de couleur.
+                ? ColoredBox(
+                    color: Colors.transparent,
+                    child: AnimatedSlide(
+                      // À l'arrivée dans l'app, elle monte doucement.
+                      offset: Offset(0.0, navVisible ? 0.0 : 0.5),
+                      duration: const Duration(milliseconds: 1200),
+                      curve: Curves.easeOutCubic,
+                      child: _FadeIn(
+                        visible: navVisible,
+                        // Barre blanche arrondie, la même sur tous les onglets.
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(24.0)),
+                            boxShadow: [
+                              BoxShadow(
+                                  color: Color(0x14000000),
+                                  blurRadius: 12.0,
+                                  offset: Offset(0.0, -2.0)),
+                            ],
+                          ),
+                          padding: EdgeInsets.only(
+                              top: 12.0,
+                              bottom:
+                                  12.0 + MediaQuery.paddingOf(context).bottom),
+                          child: PhilNavBar(
+                            selected: intro
+                                ? null
+                                : switch (tab) {
+                                    _Tab.home => PhilNavDestination.home,
+                                    _Tab.feed =>
+                                      PhilNavDestination.affirmations,
+                                    _Tab.categories =>
+                                      PhilNavDestination.categories,
+                                    _Tab.manifest =>
+                                      PhilNavDestination.manifest,
+                                    _Tab.widgets => PhilNavDestination.widgets,
+                                  },
+                            onHome: () {
+                              _showHome();
+                            },
+                            onAffirmations: () => _showFeed(_Feed.forYou),
+                            onCategories: () => _showTab(_Tab.categories),
+                            onManifest: () => _showTab(_Tab.manifest),
+                            onWidgets: () => _showTab(_Tab.widgets),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : null;
 
             return GestureDetector(
               onTap: () {
@@ -603,56 +829,160 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
               },
               child: Scaffold(
                 key: scaffoldKey,
-                backgroundColor: look.background,
+                backgroundColor: skyOnly
+                    ? kHomeSky
+                    : home
+                        ? homeWeather.value.grass
+                        : plain
+                            ? theme.primary
+                            : look.background,
                 body: AnimatedContainer(
                   duration: const Duration(milliseconds: 400),
-                  decoration: look.decoration,
-                  child: SafeArea(
-                    child: Stack(
-                      children: [
-                        Column(
+                  decoration: skyOnly
+                      ? const BoxDecoration(color: kHomeSky)
+                      : home
+                          // Accueil : le paysage défile avec la page
+                          // (DailyGoalsHome) ; l'herbe continue en dessous.
+                          ? BoxDecoration(color: homeWeather.value.grass)
+                          : plain
+                              ? BoxDecoration(color: theme.primary)
+                              : look.decoration,
+                  child: Stack(
+                    children: [
+                      // Ciel nuageux de l'introduction, sous tout le reste
+                      // (barre d'état comprise).
+                      if (intro && _skyLayer)
+                        Positioned.fill(
+                          child: PhilSky(descending: _descending),
+                        ),
+                      SafeArea(
+                        // Accueil : le ciel passe sous la barre d'état. La barre
+                        // de navigation gère elle-même la marge du bas.
+                        top: !home,
+                        bottom: false,
+                        child: Stack(
                           children: [
-                            _FadeIn(
-                              visible: topVisible,
-                              child: _buildHeader(look),
-                            ),
-                            Expanded(
-                              child: favorites == null
-                                  ? Center(
-                                      child: CircularProgressIndicator(
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                                look.text),
-                                      ),
-                                    )
-                                  : intro
-                                      ? _buildIntro(look, favorites)
-                                      : _feed == _Feed.forYou
-                                          ? _buildForYouFeed(look, favorites)
-                                          : _buildFavoritesFeed(
-                                              look, favorites),
-                            ),
-                            _FadeIn(
-                              visible: navVisible,
-                              child: Padding(
-                                padding: const EdgeInsets.only(
-                                    top: 8.0, bottom: 12.0),
-                                child: PhilNavBar(
-                                  // Même couleur que le texte des affirmations.
-                                  labelColor: look.text,
-                                  onHome: () => _showFeed(_Feed.forYou),
-                                  onCategories: _openCategories,
-                                  onManifest: () => context
-                                      .pushNamed(SwipePageOwnWidget.routeName),
-                                  onWidgets: () => context
-                                      .pushNamed(WidgetsPageWidget.routeName),
+                            Column(
+                              children: [
+                                // Les autres onglets ont leur propre titre.
+                                // (Sur l'accueil, l'en-tête flotte sur le ciel.)
+                                if (tab == _Tab.feed)
+                                  _FadeIn(
+                                    visible: topVisible,
+                                    child: _buildHeader(look, home: home),
+                                  ),
+                                // Mission du jour du fil, au-dessus des
+                                // affirmations.
+                                if (!intro && tab == _Tab.feed)
+                                  TodayMissionBanner(
+                                    missions: _feed == _Feed.forYou
+                                        ? const [
+                                            DailyMission.likes,
+                                            DailyMission.readAffirmations,
+                                          ]
+                                        : const [DailyMission.favorites],
+                                    padding: const EdgeInsets.only(top: 6.0),
+                                  ),
+                                Expanded(
+                                  child: home
+                                      ? Stack(
+                                          children: [
+                                            DailyGoalsHome(
+                                              firstName: currentUserDisplayName,
+                                              onOpenMission: _openMission,
+                                              topInset:
+                                                  MediaQuery.paddingOf(context)
+                                                          .top +
+                                                      _kHeaderHeight,
+                                              // Place de la barre posée en bas.
+                                              bottomInset: 80.0 +
+                                                  MediaQuery.paddingOf(context)
+                                                      .bottom,
+                                              reveal: intro
+                                                  ? _revealStage.clamp(
+                                                      0, kHomeRevealAll)
+                                                  : kHomeRevealAll,
+                                            ),
+                                            Positioned(
+                                              top: MediaQuery.paddingOf(context)
+                                                  .top,
+                                              left: 0.0,
+                                              right: 0.0,
+                                              // Caché pendant un changement
+                                              // de temps de l'accueil.
+                                              child: _FadeIn(
+                                                visible: topVisible &&
+                                                    !homeChromeHidden.value,
+                                                child: _buildHeader(look,
+                                                    home: true),
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      : tab == _Tab.categories
+                                          ? const CategoryWidget(embedded: true)
+                                          : tab == _Tab.manifest
+                                              ? SwipePageOwnWidget(
+                                                  key: ValueKey(
+                                                      _manifestSection),
+                                                  embedded: true,
+                                                  initialSection:
+                                                      _manifestSection,
+                                                )
+                                              : tab == _Tab.widgets
+                                                  ? const WidgetsPageWidget(
+                                                      embedded: true)
+                                                  : favorites == null
+                                                      ? Center(
+                                                          child:
+                                                              CircularProgressIndicator
+                                                                  .adaptive(
+                                                            valueColor:
+                                                                AlwaysStoppedAnimation<
+                                                                        Color>(
+                                                                    look.text),
+                                                          ),
+                                                        )
+                                                      : intro
+                                                          ? AnimatedOpacity(
+                                                              opacity:
+                                                                  _slidesFading
+                                                                      ? 0.0
+                                                                      : 1.0,
+                                                              duration:
+                                                                  const Duration(
+                                                                      milliseconds:
+                                                                          900),
+                                                              child:
+                                                                  _buildIntro(
+                                                                      look),
+                                                            )
+                                                          : _feed ==
+                                                                  _Feed.forYou
+                                                              ? _buildForYouFeed(
+                                                                  look,
+                                                                  favorites)
+                                                              : _buildFavoritesFeed(
+                                                                  look,
+                                                                  favorites),
                                 ),
-                              ),
+                                // Autres onglets : la barre sous la page.
+                                // Sur l'accueil, elle est posée sur la page
+                                // (plus bas), qui défile dessous.
+                                if (navBar != null && !home) navBar,
+                              ],
                             ),
+                            if (navBar != null && home)
+                              Positioned(
+                                left: 0.0,
+                                right: 0.0,
+                                bottom: 0.0,
+                                child: navBar,
+                              ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -663,7 +993,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     );
   }
 
-  Widget _buildHeader(_ThemeLook look) {
+  Widget _buildHeader(_ThemeLook look, {bool home = false}) {
     Widget tab(String label, _Feed feed) {
       final selected = _feed == feed;
       return GestureDetector(
@@ -687,7 +1017,6 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     final theme = FlutterFlowTheme.of(context);
     final profileButton = GestureDetector(
       onTap: () async {
-        HapticFeedback.heavyImpact();
         final result = await _openSheet(AvantsettingsWidget());
         if (result == kReplayIntroResult) {
           _replayIntro();
@@ -707,19 +1036,23 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              tab('Pour toi', _Feed.forYou),
-              tab('Favoris', _Feed.favorites),
-            ],
+          // Hauteur gardée sur l'accueil : le bouton profil ne bouge pas.
+          Visibility.maintain(
+            visible: !home,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                tab('Pour toi', _Feed.forYou),
+                tab('Favoris', _Feed.favorites),
+              ],
+            ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(
                 horizontal: PhilNavBar.horizontalPadding),
             child: Row(
               children: [
-                const Spacer(flex: PhilNavBar.columns - 1),
+                Spacer(flex: PhilNavBar.columns - 1),
                 Expanded(child: Center(child: profileButton)),
               ],
             ),
@@ -743,22 +1076,17 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
             text: 'Aucune affirmation pour le moment dans tes catégories.',
           );
         }
-        // Juste après l'introduction, le fil commence par l'affirmation sur
-        // laquelle elle s'est terminée.
-        final offset = _introCompleted ? 1 : 0;
         return PageView.builder(
           controller: _forYouController,
           scrollDirection: Axis.vertical,
           onPageChanged: (_) {
-            HapticFeedback.lightImpact();
             _stopLikeAnimation();
+            // Mission « Lire 10 affirmations » : une par affirmation passée.
+            unawaited(recordMission(context, DailyMission.readAffirmations));
+            UserStats.increment('content.affirmationsRead');
           },
           itemBuilder: (context, index) {
-            if (index < offset) {
-              return _buildIntroAffirmationCard(look, favorites);
-            }
-            final affirmation =
-                affirmations[(index - offset) % affirmations.length];
+            final affirmation = affirmations[index % affirmations.length];
             final existing = favorites
                 .where((f) => f.affirmationRef == affirmation.reference)
                 .toList();
@@ -792,8 +1120,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       controller: _favoritesController,
       scrollDirection: Axis.vertical,
       onPageChanged: (_) {
-        HapticFeedback.lightImpact();
         _stopLikeAnimation();
+        unawaited(recordMission(context, DailyMission.favorites));
+        UserStats.increment('content.favoritesRead');
       },
       itemBuilder: (context, index) {
         final favorite = favorites[index % favorites.length];
@@ -841,7 +1170,6 @@ class _AffirmationCard extends StatelessWidget {
     this.pulseLike = false,
     this.textScale = 1.0,
     this.animateChevron = false,
-    this.chevronHint,
   });
 
   final _ThemeLook look;
@@ -878,9 +1206,6 @@ class _AffirmationCard extends StatelessWidget {
 
   /// La flèche rebondit pour inciter à faire défiler.
   final bool animateChevron;
-
-  /// Petit texte sous la flèche.
-  final String? chevronHint;
 
   Widget _chevron() {
     final icon = CustomPaint(
@@ -952,19 +1277,8 @@ class _AffirmationCard extends StatelessWidget {
               children: [
                 _chevron(),
                 const SizedBox(height: 22.0),
-                Visibility(
-                  visible: chevronHint != null,
-                  maintainSize: true,
-                  maintainAnimation: true,
-                  maintainState: true,
-                  child: Text(
-                    chevronHint ?? ' ',
-                    style: GoogleFonts.poppins(
-                      color: look.text,
-                      fontSize: 14.0,
-                    ),
-                  ),
-                ),
+                // Place de l'ancien texte d'aide : la flèche ne bouge pas.
+                const SizedBox(height: 20.0),
               ],
             ),
           ),
@@ -1113,6 +1427,50 @@ class _HeartBeat extends StatelessWidget {
   }
 }
 
+/// Premier écran de l'introduction : « Bienvenue dans Phil'O ! » sur le
+/// ciel, et un doigt qui montre qu'il faut faire défiler vers le haut.
+class _WelcomePage extends StatelessWidget {
+  const _WelcomePage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const PhilWelcomeTitle(),
+        Align(
+          alignment: const Alignment(0.0, 0.72),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Le doigt glisse vers le haut, puis recommence.
+              const Text('👆', style: TextStyle(fontSize: 46.0))
+                  .animate(delay: 1400.ms, onPlay: (c) => c.repeat())
+                  .fadeIn(duration: 250.ms)
+                  .moveY(
+                      begin: 40.0,
+                      end: -30.0,
+                      duration: 1300.ms,
+                      curve: Curves.easeInOutCubic)
+                  .then(delay: 100.ms)
+                  .fadeOut(duration: 300.ms)
+                  .then(delay: 500.ms),
+              const SizedBox(height: 18.0),
+              Text(
+                'Scroll pour découvrir',
+                style: GoogleFonts.poppins(
+                  color: FlutterFlowTheme.of(context).secondary,
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w600,
+                ),
+              ).animate(delay: 1400.ms).fadeIn(duration: 600.ms),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Apparition et disparition en fondu ; invisible, l'élément ne réagit pas
 /// au toucher.
 class _FadeIn extends StatelessWidget {
@@ -1198,6 +1556,22 @@ class _ThemeLook {
   /// Taille des affirmations (police Motter Corpus ; les autres polices
   /// sont ajustées dans `PhilTheme.textStyle`).
   static const double affirmationSize = 20.0;
+
+  /// Écrans de l'introduction, sur le ciel nuageux : texte foncé.
+  factory _ThemeLook.sky(BuildContext context) {
+    final ink = FlutterFlowTheme.of(context).secondary;
+    return _ThemeLook(
+      background: kHomeSky,
+      decoration: const BoxDecoration(color: kHomeSky),
+      text: ink,
+      affirmationStyle: GoogleFonts.poppins(
+        color: ink,
+        fontSize: 24.0,
+        fontWeight: FontWeight.w800,
+        height: 1.3,
+      ),
+    );
+  }
 
   factory _ThemeLook.of(BuildContext context) {
     final theme =

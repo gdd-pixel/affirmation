@@ -1,3 +1,5 @@
+import '/flutter_flow/flutter_flow_util.dart' show isiOS;
+
 /// Pages de l'onboarding, dans l'ordre du PageView de `InscriptionWidget`.
 ///
 /// Le numéro d'une étape (`_model.etape`, `users.onboardstep`, la pastille
@@ -26,7 +28,7 @@ enum OnboardingStep {
   triedToChange, // As-tu déjà essayé d'évoluer ?
   methods, // Quelle méthode as-tu déjà utilisée ?
   methodsOutcome, // Et qu'est-ce qu'il s'est passé ?
-  reassurance, // Tu n'es pas seul·e (réassurance)
+  worries, // Qu'est-ce que tu traverses en ce moment ? puis « Beaucoup de personnes… »
   dailyFeeling, // Comment aimerais-tu te sentir chaque jour ?
   priority, // Que voudrais-tu améliorer en priorité ?
   understood, // C'est très clair, <prénom>
@@ -48,8 +50,8 @@ enum OnboardingStep {
   dailyAffirmations, // Tu recevras des affirmations
   commitment, // Faisons un engagement
   socialProof, // + 87 % des utilisateurs
-  offer, // Nous t'offrons 7 jours gratuits
-  trialReminder, // On te prévient 2 jours avant la fin de ton essai
+  offer, // Nous t'offrons 7 jours gratuits (iPhone seulement)
+  trialReminder, // On te prévient 2 jours avant la fin de ton essai (iPhone)
   paywall, // Comment fonctionne l'essai gratuit ?
   afterPurchase, // Après l'achat, entrée dans l'app
   limitedAccess, // Ancien paywall en accès limité
@@ -59,23 +61,38 @@ enum OnboardingStep {
 /// 2 : ajout de [OnboardingStep.comparison].
 /// 3 : ajout de [OnboardingStep.progressChart].
 /// 4 : nouvel ordre (questions, réassurance, puis Phil'O comme solution),
-///     ajout de [OnboardingStep.reassurance], suppression de la question
+///     ajout de la page « reassurance », suppression de la question
 ///     « Qu'est-ce que tu aimerais changer grâce à Phil'O ? » (doublon).
 /// 5 : suppression de « Décris-nous ta vision idéale » ; la progression
 ///     enregistre désormais aussi le nom de l'étape.
-const kOnboardingStepsVersion = 5;
+/// 6 : ajout de [OnboardingStep.worries], où Phil' répond aussi « Beaucoup
+///     de personnes… » : la page « reassurance » est supprimée (reprise par
+///     le nom de l'étape).
+/// 7 : suppression de « Nous t'offrons 7 jours d'essai » et « On te prévient
+///     2 jours avant la fin de ton essai » (plus d'essai de 7 jours avec le
+///     nouveau paywall) : on reprend au paywall.
+/// 8 : retour de [OnboardingStep.offer] et [OnboardingStep.trialReminder],
+///     sur iPhone seulement (essai de 7 jours de l'App Store). Sur Android,
+///     on les saute.
+const kOnboardingStepsVersion = 8;
 
 /// Étapes supprimées : on reprend à l'étape qui les suivait.
 const _removedSteps = {
   'changeWish': OnboardingStep.determination,
   'idealVision': OnboardingStep.understood,
+  'reassurance': OnboardingStep.dailyFeeling,
 };
 
 /// Étape correspondant à un nom enregistré.
-OnboardingStep onboardingStepFromName(String name) =>
-    _removedSteps[name] ??
-    OnboardingStep.values.asNameMap()[name] ??
-    OnboardingStep.welcome;
+OnboardingStep onboardingStepFromName(String name) {
+  final step = _removedSteps[name] ??
+      OnboardingStep.values.asNameMap()[name] ??
+      OnboardingStep.welcome;
+  return !isiOS && kIosOnlySteps.contains(step) ? OnboardingStep.paywall : step;
+}
+
+/// Étapes montrées seulement sur iPhone, avant le paywall de l'essai.
+const kIosOnlySteps = {OnboardingStep.offer, OnboardingStep.trialReminder};
 
 /// Ordre des étapes en version 3, pour reprendre une progression
 /// enregistrée avant la version 4.
@@ -185,3 +202,40 @@ OnboardingStep onboardingStepFromV4(int index) =>
     index < 0 || index >= _stepsV4.length
         ? OnboardingStep.welcome
         : onboardingStepFromName(_stepsV4[index]);
+
+/// Les 5 parties de l'onboarding, montrées par la barre de progression.
+enum OnboardingSection {
+  gettingToKnow('Faire connaissance', OnboardingStep.discoverySource,
+      OnboardingStep.greeting),
+  problem('Le problème', OnboardingStep.stuck, OnboardingStep.understood),
+  solution('La solution : Phil\'O', OnboardingStep.comparison,
+      OnboardingStep.progressChart),
+  personalization('Personnalisation', OnboardingStep.topics,
+      OnboardingStep.notificationPermission),
+  commitment(
+      'Engagement', OnboardingStep.streakDay1, OnboardingStep.socialProof);
+
+  const OnboardingSection(this.title, this.first, this.last);
+
+  final String title;
+  final OnboardingStep first;
+  final OnboardingStep last;
+
+  /// Avancement dans la partie, de 0 (première étape vue) à 1 (dernière).
+  double progressAt(OnboardingStep step) =>
+      (step.index - first.index + 1) / (last.index - first.index + 1);
+}
+
+/// Partie à laquelle appartient une étape ; `null` pour les écrans sans
+/// barre de progression (accueil, respiration, paywall…).
+OnboardingSection? onboardingSectionOf(OnboardingStep step) {
+  if (step == OnboardingStep.breathing) {
+    return null;
+  }
+  for (final section in OnboardingSection.values) {
+    if (step.index >= section.first.index && step.index <= section.last.index) {
+      return section;
+    }
+  }
+  return null;
+}

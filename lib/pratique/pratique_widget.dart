@@ -1,26 +1,34 @@
-import '/components/breathing_colors.dart';
 import 'dart:async';
-import '/custom_code/breath_haptics.dart';
-import '/backend/grammatical_gender.dart';
+
+import '/backend/user_stats.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
-import '/components/paywall2_widget.dart';
-import '/flutter_flow/flutter_flow_animations.dart';
+import '/backend/daily_missions.dart';
+import '/backend/grammatical_gender.dart';
+import '/components/daily_missions_ui.dart';
+import '/components/phil_style.dart';
+import '/components/breathing_session.dart';
+import '/components/daily_goals_home.dart' show kHomeLandscape;
 import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
+import '/custom_code/phil_haptics.dart';
 import '/flutter_flow/custom_functions.dart' as functions;
-import '/flutter_flow/random_data_util.dart' as random_data;
-import '/index.dart';
-import 'package:auto_size_text/auto_size_text.dart';
-import 'package:collection/collection.dart';
+import '/flutter_flow/flutter_flow_util.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'pratique_model.dart';
-export 'pratique_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+/// Exercice de respiration (« Pratique du jour », mission Respiration).
+///
+/// 1. Préparation : l'utilisateur choisit un exercice selon son besoin (se
+///    calmer, se relaxer, apaiser l'anxiété, s'énergiser, se réveiller : voir
+///    `kBreathingRhythms`) et une durée ; le choix est retenu.
+/// 2. Séance guidée (`BreathingSession`, la même que dans l'onboarding),
+///    après un décompte de 3 s ; pause et arrêt possibles.
+/// 4. Fin : bravo, bilan de la séance et ressenti ; la mission du jour est
+///    comptée.
 class PratiqueWidget extends StatefulWidget {
   const PratiqueWidget({super.key});
 
@@ -31,2204 +39,614 @@ class PratiqueWidget extends StatefulWidget {
   State<PratiqueWidget> createState() => _PratiqueWidgetState();
 }
 
-class _PratiqueWidgetState extends State<PratiqueWidget>
-    with TickerProviderStateMixin {
-  late PratiqueModel _model;
+enum _Stage { setup, session, done }
 
-  final scaffoldKey = GlobalKey<ScaffoldState>();
+/// Durées proposées, en minutes.
+const _durations = [1, 3, 5];
 
-  final animationsMap = <String, AnimationInfo>{};
+const _philCalm = kBreathingPhilAnimated;
+const _prefsKey = 'breathing_prefs_v1';
+
+/// Affirmations de secours si Firestore ne répond pas.
+const _fallbackAffirmations = [
+  'Je mérite d\'être aimé·e.',
+  'Je suis plus fort·e que mes peurs.',
+  'Je m\'accorde le droit de ralentir.',
+  'Je suis en paix avec moi-même.',
+  'Je crois en ma capacité à réussir.',
+];
+
+class _PratiqueWidgetState extends State<PratiqueWidget> {
+  _Stage _stage = _Stage.setup;
+  BreathingRhythm _rhythm = kBreathingRhythms.first;
+  int _minutes = _durations.first;
+  List<String> _affirmations = _fallbackAffirmations;
+  String? _feeling;
 
   @override
   void initState() {
     super.initState();
-    _model = createModel(context, () => PratiqueModel());
-
     logFirebaseEvent('screen_view', parameters: {'screen_name': 'pratique'});
-    // On page load action.
+    _loadPrefs();
     SchedulerBinding.instance.addPostFrameCallback((_) async {
-      await currentUserReference!.update(createUsersRecordData(
+      await currentUserReference?.update(createUsersRecordData(
         nextNotificationAt: functions.nextday8AM(),
         nextNotificationType: 'daily',
         lastOpenAt: getCurrentTimestamp,
       ));
-      _model.affi = await queryAffirmationRecordOnce(
-        limit: 50,
-      );
-      _model.updateAffirlistAtIndex(
-        0,
-        (_) => accord(valueOrDefault<String>(
-          _model.affi
-              ?.elementAtOrNull(valueOrDefault<int>(
-                random_data.randomInteger(0, 50),
-                1,
-              ))
-              ?.text,
-          'text',
-        )),
-      );
-      safeSetState(() {});
-      _model.updateAffirlistAtIndex(
-        1,
-        (_) => accord(valueOrDefault<String>(
-          _model.affi
-              ?.elementAtOrNull(valueOrDefault<int>(
-                random_data.randomInteger(0, 50),
-                1,
-              ))
-              ?.text,
-          'text',
-        )),
-      );
-      safeSetState(() {});
-      _model.updateAffirlistAtIndex(
-        2,
-        (_) => accord(valueOrDefault<String>(
-          _model.affi
-              ?.elementAtOrNull(valueOrDefault<int>(
-                random_data.randomInteger(0, 50),
-                1,
-              ))
-              ?.text,
-          'text',
-        )),
-      );
-      safeSetState(() {});
-      _model.updateAffirlistAtIndex(
-        3,
-        (_) => accord(valueOrDefault<String>(
-          _model.affi
-              ?.elementAtOrNull(valueOrDefault<int>(
-                random_data.randomInteger(0, 50),
-                1,
-              ))
-              ?.text,
-          'text',
-        )),
-      );
-      safeSetState(() {});
-      _model.updateAffirlistAtIndex(
-        4,
-        (_) => accord(valueOrDefault<String>(
-          _model.affi
-              ?.elementAtOrNull(valueOrDefault<int>(
-                random_data.randomInteger(0, 50),
-                1,
-              ))
-              ?.text,
-          'text',
-        )),
-      );
-      safeSetState(() {});
-      // La série est comptée à l'ouverture de l'app (backend/streak.dart),
-      // pas au début d'une séance.
+      await _loadAffirmations();
     });
-
-    animationsMap.addAll({
-      'containerOnPageLoadAnimation1': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 1.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 0.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-        ],
-      ),
-      'textOnPageLoadAnimation': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 800.0.ms,
-            duration: 800.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation2': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 800.ms),
-          ScaleEffect(
-            curve: Curves.easeIn,
-            delay: 800.0.ms,
-            duration: 800.0.ms,
-            begin: Offset(1.5, 1.5),
-            end: Offset(1.0, 1.0),
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation3': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 1.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 0.0.ms,
-            duration: 2000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 6000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation4': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 7000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 7000.0.ms,
-            duration: 2000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 13000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation5': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 14000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 14000.0.ms,
-            duration: 2000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 20000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation6': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 21000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 21000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 24000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation7': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 25000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 25000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 30000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation8': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 31000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 31000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 34000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation9': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 35000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 35000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 40000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation10': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 41000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 41000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 49000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation11': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 50000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 50000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 55000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation12': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 56000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 56000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 61000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation13': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 62000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 62000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 67000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation14': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 68000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 68000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 73000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation15': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 74000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 74000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 79000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation16': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 21000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 21000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 21000.0.ms,
-            duration: 4000.0.ms,
-            begin: Offset(1.0, 1.0),
-            end: Offset(1.3, 1.3),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 25000.0.ms,
-            duration: 6000.0.ms,
-            begin: Offset(1.3, 1.3),
-            end: Offset(1.0, 1.0),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 31000.0.ms,
-            duration: 4000.0.ms,
-            begin: Offset(1.0, 1.0),
-            end: Offset(1.3, 1.3),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 35000.0.ms,
-            duration: 6000.0.ms,
-            begin: Offset(1.3, 1.3),
-            end: Offset(1.0, 1.0),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 41000.0.ms,
-            duration: 4000.0.ms,
-            begin: Offset(1.0, 1.0),
-            end: Offset(1.3, 1.3),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 45000.0.ms,
-            duration: 6000.0.ms,
-            begin: Offset(1.3, 1.3),
-            end: Offset(1.0, 1.0),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 51000.0.ms,
-            duration: 4000.0.ms,
-            begin: Offset(1.0, 1.0),
-            end: Offset(1.3, 1.3),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 55000.0.ms,
-            duration: 6000.0.ms,
-            begin: Offset(1.3, 1.3),
-            end: Offset(1.0, 1.0),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 61000.0.ms,
-            duration: 4000.0.ms,
-            begin: Offset(1.0, 1.0),
-            end: Offset(1.3, 1.3),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 65000.0.ms,
-            duration: 6000.0.ms,
-            begin: Offset(1.3, 1.3),
-            end: Offset(1.0, 1.0),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 71000.0.ms,
-            duration: 4000.0.ms,
-            begin: Offset(1.0, 1.0),
-            end: Offset(1.3, 1.3),
-          ),
-          ScaleEffect(
-            curve: Curves.easeInOut,
-            delay: 75000.0.ms,
-            duration: 6000.0.ms,
-            begin: Offset(1.3, 1.3),
-            end: Offset(1.0, 1.0),
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 81000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-      'containerOnPageLoadAnimation17': AnimationInfo(
-        trigger: AnimationTrigger.onPageLoad,
-        effectsBuilder: () => [
-          VisibilityEffect(duration: 82000.ms),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 82000.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-        ],
-      ),
-      'containerOnActionTriggerAnimation': AnimationInfo(
-        trigger: AnimationTrigger.onActionTrigger,
-        applyInitialState: true,
-        effectsBuilder: () => [
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 21000.0.ms,
-            duration: 1000.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 22000.0.ms,
-            duration: 600.0.ms,
-            begin: 0.0,
-            end: 1.0,
-          ),
-          FadeEffect(
-            curve: Curves.easeInOut,
-            delay: 81000.0.ms,
-            duration: 1000.0.ms,
-            begin: 1.0,
-            end: 0.0,
-          ),
-        ],
-      ),
-    });
-    setupAnimations(
-      animationsMap.values.where((anim) =>
-          anim.trigger == AnimationTrigger.onActionTrigger ||
-          !anim.applyInitialState),
-      this,
-    );
   }
 
-  /// Page de la séance (respiration) affichée.
-  bool _inSession = false;
+  Future<void> _loadPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList(_prefsKey);
+      if (saved == null || saved.length != 2 || !mounted) {
+        return;
+      }
+      setState(() {
+        _rhythm = kBreathingRhythms.firstWhere((r) => r.id == saved[0],
+            orElse: () => kBreathingRhythms.first);
+        final minutes = int.tryParse(saved[1]);
+        if (_durations.contains(minutes)) {
+          _minutes = minutes!;
+        }
+      });
+    } catch (_) {}
+  }
 
-  // Incrémenté à chaque séance : un ancien minuteur ne vibre plus.
-  int _breathingRun = 0;
+  Future<void> _savePrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_prefsKey, [_rhythm.id, '$_minutes']);
+    } catch (_) {}
+  }
 
-  /// Le cercle de respiration de la séance
-  /// (`containerOnPageLoadAnimation16`) commence 21 s après son ouverture,
-  /// pour 6 cycles de 10 s : les vibrations le suivent.
-  Future<void> _startBreathingHaptics() async {
-    final run = ++_breathingRun;
-    final stopwatch = Stopwatch()..start();
-    bool active() =>
-        mounted &&
-        run == _breathingRun &&
-        stopwatch.elapsed < const Duration(seconds: 81);
-    await Future.delayed(const Duration(seconds: 21));
-    if (active()) {
-      await playBreathingHaptics(active: active);
+  Future<void> _loadAffirmations() async {
+    try {
+      final records = await queryAffirmationRecordOnce(limit: 50);
+      final texts = records
+          .map((record) => record.text.trim())
+          .where((text) => text.isNotEmpty && text.length < 90)
+          .toList()
+        ..shuffle();
+      if (texts.length >= 3 && mounted) {
+        setState(() => _affirmations = texts.take(8).map(accord).toList());
+      }
+    } catch (_) {}
+  }
+
+  int get _cycles =>
+      (_minutes * 60 / _rhythm.cycleSeconds).round().clamp(1, 999);
+
+  void _start() {
+    PhilHaptics.heavyImpact();
+    logFirebaseEvent('PratiqueStart');
+    UserStats.increment('content.breathingStarted');
+    unawaited(_savePrefs());
+    setState(() => _stage = _Stage.session);
+  }
+
+  Future<bool> _confirmStop() async {
+    final confirmed = await showPhilConfirmDialog(
+      context,
+      title: 'Arrêter la séance ?',
+      message: 'Ta mission respiration ne sera pas validée.',
+      confirmLabel: 'Arrêter',
+      cancelLabel: 'Continuer',
+      destructive: true,
+    );
+    if (confirmed == true && mounted) {
+      UserStats.increment('content.breathingStopped');
+      setState(() => _stage = _Stage.setup);
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> _finish() async {
+    logFirebaseEvent('PratiqueFinish');
+    UserStats.increment('content.breathingCompleted');
+    final alreadyDone = DailyMissions.instance.isDone(DailyMission.breathing);
+    setState(() => _stage = _Stage.done);
+    if (alreadyDone) {
+      PhilHaptics.celebrate();
+    } else {
+      await recordMission(context, DailyMission.breathing,
+          delay: const Duration(milliseconds: 1600));
     }
   }
 
   @override
-  void dispose() {
-    _breathingRun++;
-    unawaited(stopBreathingHaptics());
-    _model.dispose();
-
-    super.dispose();
+  Widget build(BuildContext context) {
+    final safe = MediaQuery.paddingOf(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: FlutterFlowTheme.of(context).primary,
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 600),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          child: switch (_stage) {
+            _Stage.session => BreathingSession(
+                key: const ValueKey('session'),
+                rhythm: _rhythm,
+                cycles: _cycles,
+                affirmations: _affirmations,
+                onClose: _confirmStop,
+                onFinished: _finish,
+                padding: EdgeInsets.fromLTRB(
+                    16.0, safe.top + 8.0, 16.0, safe.bottom + 16.0),
+              ),
+            _Stage.done => _DoneView(
+                key: const ValueKey('done'),
+                rhythm: _rhythm,
+                minutes: _minutes,
+                cycles: _cycles,
+                feeling: _feeling,
+                onFeeling: (feeling) {
+                  PhilHaptics.selectionClick();
+                  logFirebaseEvent('PratiqueFeeling',
+                      parameters: {'feeling': feeling});
+                  setState(() => _feeling = feeling);
+                },
+                onFinish: () {
+                  PhilHaptics.mediumImpact();
+                  context.safePop();
+                },
+              ),
+            _Stage.setup => _SetupView(
+                key: const ValueKey('setup'),
+                rhythm: _rhythm,
+                minutes: _minutes,
+                onRhythm: (rhythm) {
+                  PhilHaptics.selectionClick();
+                  setState(() => _rhythm = rhythm);
+                },
+                onMinutes: (minutes) {
+                  PhilHaptics.selectionClick();
+                  setState(() => _minutes = minutes);
+                },
+                onStart: _start,
+              ),
+          },
+        ),
+      ),
+    );
   }
+}
+
+// -------------------------------------------------------------------------
+// Préparation
+
+class _SetupView extends StatelessWidget {
+  const _SetupView({
+    super.key,
+    required this.rhythm,
+    required this.minutes,
+    required this.onRhythm,
+    required this.onMinutes,
+    required this.onStart,
+  });
+
+  final BreathingRhythm rhythm;
+  final int minutes;
+  final ValueChanged<BreathingRhythm> onRhythm;
+  final ValueChanged<int> onMinutes;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        FocusScope.of(context).unfocus();
-        FocusManager.instance.primaryFocus?.unfocus();
-      },
-      child: Scaffold(
-        key: scaffoldKey,
-        backgroundColor: FlutterFlowTheme.of(context).primaryBackground,
-        body: Stack(
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 400),
-              decoration: BoxDecoration(
-                // Séance de respiration : fond gris foncé, cercle et textes clairs (breathing_colors.dart).
-                color: _inSession
-                    ? kBreathingBackground
-                    : FlutterFlowTheme.of(context).primary,
+    final theme = FlutterFlowTheme.of(context);
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final header = MediaQuery.sizeOf(context).height * 0.34;
+    return Stack(
+      children: [
+        // Paysage, avec Phil' qui médite sur la colline.
+        Positioned(
+          top: 0.0,
+          left: 0.0,
+          right: 0.0,
+          height: header + 40.0,
+          child: Image.asset(kHomeLandscape,
+              fit: BoxFit.cover, alignment: const Alignment(0.0, 0.3)),
+        ),
+        Positioned(
+          top: header - 150.0,
+          left: 0.0,
+          right: 0.0,
+          child: Center(
+            child: Image.asset(_philCalm, width: 160.0, height: 132.0)
+                .animate(onPlay: (c) => c.repeat(reverse: true))
+                .moveY(
+                    begin: 0.0,
+                    end: -8.0,
+                    duration: 2400.ms,
+                    curve: Curves.easeInOutSine),
+          ),
+        ),
+        Positioned(
+          top: top + 8.0,
+          left: 20.0,
+          right: 20.0,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: BreathingRoundButton(
+                  icon: Icons.chevron_left_rounded,
+                  onTap: () => context.safePop(),
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.max,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding:
-                        EdgeInsetsDirectional.fromSTEB(30.0, 70.0, 0.0, 0.0),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.max,
-                      children: [
-                        InkWell(
-                          splashColor: Colors.transparent,
-                          focusColor: Colors.transparent,
-                          hoverColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          onTap: () async {
-                            HapticFeedback.mediumImpact();
-
-                            context.pushNamed(
-                              SwipePageWidget.routeName,
-                              extra: <String, dynamic>{
-                                '__transition_info__': TransitionInfo(
-                                  hasTransition: true,
-                                  transitionType: PageTransitionType.fade,
-                                  duration: Duration(milliseconds: 0),
-                                ),
-                              },
+              Text('RESPIRER', style: philTitleStyle(context, fontSize: 24.0)),
+            ],
+          ),
+        ),
+        // Panneau du bas.
+        Positioned.fill(
+          top: header,
+          child: Container(
+            decoration: BoxDecoration(
+              color: theme.primary,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(28.0)),
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(24.0, 20.0, 24.0, 12.0),
+                    children: [
+                      const Center(
+                        child: MissionBanner(
+                          mission: DailyMission.breathing,
+                          compact: true,
+                          hideWhenDone: true,
+                        ),
+                      ),
+                      const SizedBox(height: 10.0),
+                      Text(
+                        'Quelques minutes avec Phil\' pour apaiser ton esprit '
+                        'et relâcher les tensions.',
+                        textAlign: TextAlign.center,
+                        style: philBodyStyle(context,
+                            fontSize: 15.0, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 20.0),
+                      Text('De quoi as-tu besoin ?',
+                          style: philCardLabelStyle(context, fontSize: 15.0)),
+                      const SizedBox(height: 12.0),
+                      // Cartes à faire défiler, jusqu'aux bords de l'écran.
+                      SizedBox(
+                        height: 132.0,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          itemCount: kBreathingRhythms.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 10.0),
+                          itemBuilder: (context, i) {
+                            final option = kBreathingRhythms[i];
+                            return BreathingRhythmCard(
+                              rhythm: option,
+                              selected: option.id == rhythm.id,
+                              onTap: () => onRhythm(option),
                             );
                           },
-                          child: Icon(
-                            Icons.arrow_back,
-                            color: _inSession
-                                ? kBreathingInk.withValues(alpha: 0.7)
-                                : Color(0xFF88949D),
-                            size: 30.0,
-                          ),
                         ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          child: Padding(
-                            padding: EdgeInsetsDirectional.fromSTEB(
-                                0.0, 0.0, 0.0, 40.0),
-                            child: PageView(
-                              physics: const NeverScrollableScrollPhysics(),
-                              controller: _model.pageViewController ??=
-                                  PageController(initialPage: 0),
-                              onPageChanged: (page) =>
-                                  safeSetState(() => _inSession = page == 1),
-                              scrollDirection: Axis.horizontal,
-                              children: [
-                                Padding(
-                                  padding: EdgeInsetsDirectional.fromSTEB(
-                                      30.0, 42.0, 30.0, 32.0),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.max,
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Ta séance est prête',
-                                        style: FlutterFlowTheme.of(context)
-                                            .bodyMedium
-                                            .override(
-                                              fontFamily: 'Motter Corpus',
-                                              color:
-                                                  FlutterFlowTheme.of(context)
-                                                      .secondary,
-                                              fontSize: 23.0,
-                                              letterSpacing: 0.0,
-                                              fontWeight: FontWeight.normal,
-                                            ),
-                                      ),
-                                      Container(
-                                        decoration: BoxDecoration(),
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.max,
-                                          children: [
-                                            Container(
-                                              width: 150.0,
-                                              height: 150.0,
-                                              decoration: BoxDecoration(
-                                                image: DecorationImage(
-                                                  fit: BoxFit.cover,
-                                                  image: Image.asset(
-                                                    'assets/images/Untitled_design_(58).png',
-                                                  ).image,
-                                                ),
-                                              ),
-                                            ).animateOnPageLoad(animationsMap[
-                                                'containerOnPageLoadAnimation1']!),
-                                            Container(
-                                              decoration: BoxDecoration(
-                                                color:
-                                                    FlutterFlowTheme.of(context)
-                                                        .secondaryBackground,
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    blurRadius: 8.0,
-                                                    color: Color(0x1A7C6CF2),
-                                                    offset: Offset(
-                                                      0.0,
-                                                      2.0,
-                                                    ),
-                                                    spreadRadius: 0.0,
-                                                  )
-                                                ],
-                                                borderRadius:
-                                                    BorderRadius.circular(32.0),
-                                              ),
-                                              child: Padding(
-                                                padding: EdgeInsetsDirectional
-                                                    .fromSTEB(
-                                                        16.0, 16.0, 16.0, 16.0),
-                                                child: Column(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.max,
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .spaceBetween,
-                                                      children: [
-                                                        Container(
-                                                          constraints:
-                                                              BoxConstraints(
-                                                            maxWidth: 300.0,
-                                                          ),
-                                                          decoration:
-                                                              BoxDecoration(),
-                                                          child:
-                                                              AuthUserStreamWidget(
-                                                            builder: (context) =>
-                                                                AutoSizeText(
-                                                              valueOrDefault<
-                                                                  String>(
-                                                                valueOrDefault(
-                                                                            currentUserDocument?.currentstreak,
-                                                                            0) >=
-                                                                        2
-                                                                    ? 'Continue ta belle série en cours !'
-                                                                    : 'Commence une nouvelle série',
-                                                                'Commence une nouvelle série',
-                                                              ),
-                                                              textAlign:
-                                                                  TextAlign
-                                                                      .center,
-                                                              maxLines: 2,
-                                                              style: FlutterFlowTheme
-                                                                      .of(context)
-                                                                  .titleMedium
-                                                                  .override(
-                                                                    font: GoogleFonts
-                                                                        .interTight(
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .bold,
-                                                                      fontStyle: FlutterFlowTheme.of(
-                                                                              context)
-                                                                          .titleMedium
-                                                                          .fontStyle,
-                                                                    ),
-                                                                    color: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .secondary,
-                                                                    letterSpacing:
-                                                                        0.0,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .bold,
-                                                                    fontStyle: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .titleMedium
-                                                                        .fontStyle,
-                                                                  ),
-                                                            ).animateOnPageLoad(
-                                                                    animationsMap[
-                                                                        'textOnPageLoadAnimation']!),
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.max,
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .start,
-                                                      children: [
-                                                        Container(
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            color: Color(
-                                                                0xFFD6A996),
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        100.0),
-                                                            shape: BoxShape
-                                                                .rectangle,
-                                                          ),
-                                                          child: Padding(
-                                                            padding:
-                                                                EdgeInsetsDirectional
-                                                                    .fromSTEB(
-                                                                        16.0,
-                                                                        16.0,
-                                                                        16.0,
-                                                                        16.0),
-                                                            child: Column(
-                                                              mainAxisSize:
-                                                                  MainAxisSize
-                                                                      .min,
-                                                              mainAxisAlignment:
-                                                                  MainAxisAlignment
-                                                                      .center,
-                                                              crossAxisAlignment:
-                                                                  CrossAxisAlignment
-                                                                      .center,
-                                                              children: [
-                                                                AuthUserStreamWidget(
-                                                                  builder:
-                                                                      (context) =>
-                                                                          InkWell(
-                                                                    splashColor:
-                                                                        Colors
-                                                                            .transparent,
-                                                                    focusColor:
-                                                                        Colors
-                                                                            .transparent,
-                                                                    hoverColor:
-                                                                        Colors
-                                                                            .transparent,
-                                                                    highlightColor:
-                                                                        Colors
-                                                                            .transparent,
-                                                                    onTap:
-                                                                        () async {
-                                                                      context.pushNamed(
-                                                                          NotifpageWidget
-                                                                              .routeName);
-                                                                    },
-                                                                    child: Text(
-                                                                      valueOrDefault<
-                                                                          String>(
-                                                                        valueOrDefault(currentUserDocument?.currentstreak,
-                                                                                0)
-                                                                            .toString(),
-                                                                        '1',
-                                                                      ),
-                                                                      style: FlutterFlowTheme.of(
-                                                                              context)
-                                                                          .displaySmall
-                                                                          .override(
-                                                                            font:
-                                                                                GoogleFonts.interTight(
-                                                                              fontWeight: FlutterFlowTheme.of(context).displaySmall.fontWeight,
-                                                                              fontStyle: FlutterFlowTheme.of(context).displaySmall.fontStyle,
-                                                                            ),
-                                                                            color:
-                                                                                Colors.white,
-                                                                            fontSize:
-                                                                                25.0,
-                                                                            letterSpacing:
-                                                                                0.0,
-                                                                            fontWeight:
-                                                                                FlutterFlowTheme.of(context).displaySmall.fontWeight,
-                                                                            fontStyle:
-                                                                                FlutterFlowTheme.of(context).displaySmall.fontStyle,
-                                                                          ),
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                                AuthUserStreamWidget(
-                                                                  builder:
-                                                                      (context) =>
-                                                                          Text(
-                                                                    valueOrDefault<
-                                                                        String>(
-                                                                      valueOrDefault(currentUserDocument?.currentstreak, 0) >
-                                                                              1
-                                                                          ? 'jours'
-                                                                          : 'jour',
-                                                                      'jour',
-                                                                    ),
-                                                                    style: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .labelSmall
-                                                                        .override(
-                                                                          font:
-                                                                              GoogleFonts.inter(
-                                                                            fontWeight:
-                                                                                FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                            fontStyle:
-                                                                                FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                          ),
-                                                                          color:
-                                                                              Colors.white,
-                                                                          letterSpacing:
-                                                                              0.0,
-                                                                          fontWeight: FlutterFlowTheme.of(context)
-                                                                              .labelSmall
-                                                                              .fontWeight,
-                                                                          fontStyle: FlutterFlowTheme.of(context)
-                                                                              .labelSmall
-                                                                              .fontStyle,
-                                                                        ),
-                                                                  ),
-                                                                ),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                        ),
-                                                        Expanded(
-                                                          child: Container(
-                                                            width:
-                                                                double.infinity,
-                                                            decoration:
-                                                                BoxDecoration(
-                                                              borderRadius:
-                                                                  BorderRadius
-                                                                      .circular(
-                                                                          16.0),
-                                                            ),
-                                                            child: Column(
-                                                              mainAxisSize:
-                                                                  MainAxisSize
-                                                                      .min,
-                                                              crossAxisAlignment:
-                                                                  CrossAxisAlignment
-                                                                      .center,
-                                                              children: [
-                                                                Row(
-                                                                  mainAxisSize:
-                                                                      MainAxisSize
-                                                                          .max,
-                                                                  mainAxisAlignment:
-                                                                      MainAxisAlignment
-                                                                          .spaceEvenly,
-                                                                  children: [
-                                                                    Container(
-                                                                      decoration:
-                                                                          BoxDecoration(),
-                                                                      child:
-                                                                          Column(
-                                                                        mainAxisSize:
-                                                                            MainAxisSize.max,
-                                                                        children:
-                                                                            [
-                                                                          Text(
-                                                                            valueOrDefault<String>(
-                                                                              dateTimeFormat(
-                                                                                "E",
-                                                                                functions.currentdatelessone(),
-                                                                                locale: FFLocalizations.of(context).languageCode,
-                                                                              ),
-                                                                              'Lun',
-                                                                            ),
-                                                                            style: FlutterFlowTheme.of(context).labelSmall.override(
-                                                                                  font: GoogleFonts.inter(
-                                                                                    fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                    fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                  ),
-                                                                                  color: FlutterFlowTheme.of(context).secondary,
-                                                                                  letterSpacing: 0.0,
-                                                                                  fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                  fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                ),
-                                                                          ),
-                                                                          Stack(
-                                                                            children: [
-                                                                              Container(
-                                                                                width: 32.0,
-                                                                                height: 32.0,
-                                                                                decoration: BoxDecoration(
-                                                                                  color: Color(0xFFE0E3E7),
-                                                                                  borderRadius: BorderRadius.circular(16.0),
-                                                                                ),
-                                                                              ),
-                                                                              if (valueOrDefault(currentUserDocument?.currentstreak, 0) >= 2)
-                                                                                AuthUserStreamWidget(
-                                                                                  builder: (context) => Container(
-                                                                                    width: 32.0,
-                                                                                    height: 32.0,
-                                                                                    decoration: BoxDecoration(
-                                                                                      color: Color(0xFFD6A996),
-                                                                                      borderRadius: BorderRadius.circular(16.0),
-                                                                                    ),
-                                                                                    child: Icon(
-                                                                                      Icons.check,
-                                                                                      color: FlutterFlowTheme.of(context).primary,
-                                                                                      size: 16.0,
-                                                                                    ),
-                                                                                  ),
-                                                                                ),
-                                                                            ],
-                                                                          ),
-                                                                        ].divide(SizedBox(height: 5.0)),
-                                                                      ),
-                                                                    ),
-                                                                    Container(
-                                                                      decoration:
-                                                                          BoxDecoration(),
-                                                                      child:
-                                                                          Column(
-                                                                        mainAxisSize:
-                                                                            MainAxisSize.max,
-                                                                        children:
-                                                                            [
-                                                                          Text(
-                                                                            valueOrDefault<String>(
-                                                                              dateTimeFormat(
-                                                                                "E",
-                                                                                getCurrentTimestamp,
-                                                                                locale: FFLocalizations.of(context).languageCode,
-                                                                              ),
-                                                                              'Mardi',
-                                                                            ),
-                                                                            style: FlutterFlowTheme.of(context).labelSmall.override(
-                                                                                  font: GoogleFonts.inter(
-                                                                                    fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                    fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                  ),
-                                                                                  color: FlutterFlowTheme.of(context).secondary,
-                                                                                  letterSpacing: 0.0,
-                                                                                  fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                  fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                ),
-                                                                          ),
-                                                                          Stack(
-                                                                            children: [
-                                                                              Container(
-                                                                                width: 32.0,
-                                                                                height: 32.0,
-                                                                                decoration: BoxDecoration(
-                                                                                  color: Color(0xFFE0E3E7),
-                                                                                  borderRadius: BorderRadius.circular(16.0),
-                                                                                ),
-                                                                              ),
-                                                                              Container(
-                                                                                width: 32.0,
-                                                                                height: 32.0,
-                                                                                decoration: BoxDecoration(
-                                                                                  color: Color(0xFFD6A996),
-                                                                                  borderRadius: BorderRadius.circular(16.0),
-                                                                                ),
-                                                                                child: Icon(
-                                                                                  Icons.check,
-                                                                                  color: FlutterFlowTheme.of(context).primary,
-                                                                                  size: 16.0,
-                                                                                ),
-                                                                              ).animateOnPageLoad(animationsMap['containerOnPageLoadAnimation2']!),
-                                                                            ],
-                                                                          ),
-                                                                        ].divide(SizedBox(height: 5.0)),
-                                                                      ),
-                                                                    ),
-                                                                    Container(
-                                                                      decoration:
-                                                                          BoxDecoration(),
-                                                                      child:
-                                                                          Column(
-                                                                        mainAxisSize:
-                                                                            MainAxisSize.max,
-                                                                        children:
-                                                                            [
-                                                                          Text(
-                                                                            valueOrDefault<String>(
-                                                                              dateTimeFormat(
-                                                                                "E",
-                                                                                functions.currentdayplus1(),
-                                                                                locale: FFLocalizations.of(context).languageCode,
-                                                                              ),
-                                                                              'Mer',
-                                                                            ),
-                                                                            style: FlutterFlowTheme.of(context).labelSmall.override(
-                                                                                  font: GoogleFonts.inter(
-                                                                                    fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                    fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                  ),
-                                                                                  color: FlutterFlowTheme.of(context).secondary,
-                                                                                  letterSpacing: 0.0,
-                                                                                  fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                  fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                ),
-                                                                          ),
-                                                                          Container(
-                                                                            width:
-                                                                                32.0,
-                                                                            height:
-                                                                                32.0,
-                                                                            decoration:
-                                                                                BoxDecoration(
-                                                                              color: FlutterFlowTheme.of(context).alternate,
-                                                                              borderRadius: BorderRadius.circular(16.0),
-                                                                            ),
-                                                                          ),
-                                                                        ].divide(SizedBox(height: 5.0)),
-                                                                      ),
-                                                                    ),
-                                                                    Container(
-                                                                      decoration:
-                                                                          BoxDecoration(),
-                                                                      child:
-                                                                          Column(
-                                                                        mainAxisSize:
-                                                                            MainAxisSize.max,
-                                                                        children:
-                                                                            [
-                                                                          Text(
-                                                                            valueOrDefault<String>(
-                                                                              dateTimeFormat(
-                                                                                "E",
-                                                                                functions.currentdateplus2(),
-                                                                                locale: FFLocalizations.of(context).languageCode,
-                                                                              ),
-                                                                              'Jeu',
-                                                                            ),
-                                                                            style: FlutterFlowTheme.of(context).labelSmall.override(
-                                                                                  font: GoogleFonts.inter(
-                                                                                    fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                    fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                  ),
-                                                                                  color: FlutterFlowTheme.of(context).secondary,
-                                                                                  letterSpacing: 0.0,
-                                                                                  fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                  fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                ),
-                                                                          ),
-                                                                          Container(
-                                                                            width:
-                                                                                32.0,
-                                                                            height:
-                                                                                32.0,
-                                                                            decoration:
-                                                                                BoxDecoration(
-                                                                              color: FlutterFlowTheme.of(context).alternate,
-                                                                              borderRadius: BorderRadius.circular(16.0),
-                                                                            ),
-                                                                          ),
-                                                                        ].divide(SizedBox(height: 5.0)),
-                                                                      ),
-                                                                    ),
-                                                                    Container(
-                                                                      decoration:
-                                                                          BoxDecoration(),
-                                                                      child:
-                                                                          Column(
-                                                                        mainAxisSize:
-                                                                            MainAxisSize.max,
-                                                                        children:
-                                                                            [
-                                                                          Text(
-                                                                            valueOrDefault<String>(
-                                                                              dateTimeFormat(
-                                                                                "E",
-                                                                                functions.currentdateplus2(),
-                                                                                locale: FFLocalizations.of(context).languageCode,
-                                                                              ),
-                                                                              'Jeu',
-                                                                            ),
-                                                                            style: FlutterFlowTheme.of(context).labelSmall.override(
-                                                                                  font: GoogleFonts.inter(
-                                                                                    fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                    fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                  ),
-                                                                                  color: FlutterFlowTheme.of(context).secondary,
-                                                                                  letterSpacing: 0.0,
-                                                                                  fontWeight: FlutterFlowTheme.of(context).labelSmall.fontWeight,
-                                                                                  fontStyle: FlutterFlowTheme.of(context).labelSmall.fontStyle,
-                                                                                ),
-                                                                          ),
-                                                                          Container(
-                                                                            width:
-                                                                                32.0,
-                                                                            height:
-                                                                                32.0,
-                                                                            decoration:
-                                                                                BoxDecoration(
-                                                                              color: FlutterFlowTheme.of(context).alternate,
-                                                                              borderRadius: BorderRadius.circular(16.0),
-                                                                            ),
-                                                                          ),
-                                                                        ].divide(SizedBox(height: 5.0)),
-                                                                      ),
-                                                                    ),
-                                                                  ].divide(SizedBox(
-                                                                      width:
-                                                                          8.0)),
-                                                                ),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ].divide(SizedBox(
-                                                          width: 12.0)),
-                                                    ),
-                                                  ].divide(
-                                                      SizedBox(height: 16.0)),
-                                                ),
-                                              ),
-                                            ),
-                                          ].divide(SizedBox(height: 36.0)),
-                                        ),
-                                      ),
-                                      InkWell(
-                                        splashColor: Colors.transparent,
-                                        focusColor: Colors.transparent,
-                                        hoverColor: Colors.transparent,
-                                        highlightColor: Colors.transparent,
-                                        onTap: () async {
-                                          HapticFeedback.heavyImpact();
-                                          unawaited(_startBreathingHaptics());
-                                          await _model.pageViewController
-                                              ?.nextPage(
-                                            duration:
-                                                Duration(milliseconds: 300),
-                                            curve: Curves.ease,
-                                          );
-                                          if (animationsMap[
-                                                  'containerOnActionTriggerAnimation'] !=
-                                              null) {
-                                            await animationsMap[
-                                                    'containerOnActionTriggerAnimation']!
-                                                .controller
-                                                .forward(from: 0.0);
-                                          }
-                                          logFirebaseEvent('PratiqueStart');
-                                        },
-                                        child: Container(
-                                          width:
-                                              MediaQuery.sizeOf(context).width *
-                                                  0.7,
-                                          height: 50.0,
-                                          decoration: BoxDecoration(
-                                            color: FlutterFlowTheme.of(context)
-                                                .secondary,
-                                            borderRadius:
-                                                BorderRadius.circular(100.0),
-                                            border: Border.all(
-                                              color:
-                                                  FlutterFlowTheme.of(context)
-                                                      .primary,
-                                              width: 2.0,
-                                            ),
-                                          ),
-                                          alignment:
-                                              AlignmentDirectional(0.0, 0.0),
-                                          child: Text(
-                                            'Commencer la séance',
-                                            style: FlutterFlowTheme.of(context)
-                                                .bodyMedium
-                                                .override(
-                                                  font: GoogleFonts.poppins(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontStyle:
-                                                        FlutterFlowTheme.of(
-                                                                context)
-                                                            .bodyMedium
-                                                            .fontStyle,
-                                                  ),
-                                                  color: FlutterFlowTheme.of(
-                                                          context)
-                                                      .secondaryBackground,
-                                                  fontSize: 18.0,
-                                                  letterSpacing: 0.0,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontStyle:
-                                                      FlutterFlowTheme.of(
-                                                              context)
-                                                          .bodyMedium
-                                                          .fontStyle,
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                      ),
+                      const SizedBox(height: 10.0),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        child: Column(
+                          key: ValueKey(rhythm.id),
+                          children: [
+                            Text(
+                              rhythm.technique,
+                              textAlign: TextAlign.center,
+                              style:
+                                  philCardLabelStyle(context, fontSize: 14.0),
+                            ),
+                            Text(
+                              rhythm.pattern,
+                              textAlign: TextAlign.center,
+                              style: philSubtitleStyle(fontSize: 12.5),
+                            ),
+                            const SizedBox(height: 4.0),
+                            Text(
+                              rhythm.about,
+                              textAlign: TextAlign.center,
+                              style: philBodyStyle(context, fontSize: 13.0),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20.0),
+                      Text('Durée',
+                          style: philCardLabelStyle(context, fontSize: 15.0)),
+                      const SizedBox(height: 12.0),
+                      Row(
+                        children: [
+                          for (final (i, option) in _durations.indexed) ...[
+                            if (i > 0) const SizedBox(width: 10.0),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => onMinutes(option),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
+                                  height: 48.0,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: option == minutes
+                                        ? theme.action
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(
+                                        kPhilButtonRadius),
+                                    border: Border.all(
+                                      color: option == minutes
+                                          ? theme.action
+                                          : kPhilSoftPink,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '$option min',
+                                    style: GoogleFonts.poppins(
+                                      color: option == minutes
+                                          ? Colors.white
+                                          : theme.secondary,
+                                      fontSize: 15.0,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
-                                Stack(
-                                  children: [
-                                    Container(
-                                      width: double.infinity,
-                                      decoration: BoxDecoration(),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.max,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Padding(
-                                            padding:
-                                                EdgeInsetsDirectional.fromSTEB(
-                                                    0.0, 150.0, 0.0, 0.0),
-                                            child: Stack(
-                                              children: [
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      'Relâche doucement tes épaules et ton visage',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation3']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      'Prends ce temps pour toi',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation4']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      'Recentre toi sur ta respiration',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation5']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      'Inspire profondément',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation6']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      'Relâche',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation7']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      'Inspire profondément',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation8']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      'Relâche tout',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation9']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      'Lis. Respire.\nLaisse infuser.',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation10']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      accord(valueOrDefault<
-                                                          String>(
-                                                        _model.affirlist
-                                                            .firstOrNull,
-                                                        'Je mérite d’être aimé·e.',
-                                                      )),
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation11']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Text(
-                                                    accord(
-                                                        valueOrDefault<String>(
-                                                      _model.affirlist
-                                                          .elementAtOrNull(1),
-                                                      'Je suis plus fort·e que mes peurs.',
-                                                    )),
-                                                    textAlign: TextAlign.center,
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .bodyMedium
-                                                        .override(
-                                                          font: GoogleFonts
-                                                              .raleway(
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                          color: kBreathingInk,
-                                                          fontSize: 20.0,
-                                                          letterSpacing: 0.0,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontStyle,
-                                                        ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation12']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      accord(valueOrDefault<
-                                                          String>(
-                                                        _model.affirlist
-                                                            .elementAtOrNull(2),
-                                                        'L’amour de soi est le plus beau type d’amour.',
-                                                      )),
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation13']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      accord(valueOrDefault<
-                                                          String>(
-                                                        _model.affirlist
-                                                            .elementAtOrNull(3),
-                                                        'Je mérite le meilleur.',
-                                                      )),
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation14']!),
-                                                Container(
-                                                  width:
-                                                      MediaQuery.sizeOf(context)
-                                                              .width *
-                                                          0.8,
-                                                  decoration: BoxDecoration(),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional(
-                                                            0.0, 0.0),
-                                                    child: Text(
-                                                      accord(valueOrDefault<
-                                                          String>(
-                                                        _model.affirlist
-                                                            .elementAtOrNull(4),
-                                                        'Je crois en ma capacité à réussir.',
-                                                      )),
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: FlutterFlowTheme
-                                                              .of(context)
-                                                          .bodyMedium
-                                                          .override(
-                                                            font: GoogleFonts
-                                                                .raleway(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              fontStyle:
-                                                                  FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                            ),
-                                                            color:
-                                                                kBreathingInk,
-                                                            fontSize: 20.0,
-                                                            letterSpacing: 0.0,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ).animateOnPageLoad(animationsMap[
-                                                    'containerOnPageLoadAnimation15']!),
-                                              ],
-                                            ),
-                                          ),
-                                          Container(
-                                            width: 120.0,
-                                            height: 120.0,
-                                            decoration: BoxDecoration(
-                                              color: kBreathingInk,
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ).animateOnPageLoad(animationsMap[
-                                              'containerOnPageLoadAnimation16']!),
-                                        ],
-                                      ),
-                                    ),
-                                    Align(
-                                      alignment: AlignmentDirectional(0.0, 0.0),
-                                      child: Padding(
-                                        padding: EdgeInsetsDirectional.fromSTEB(
-                                            0.0, 0.0, 0.0, 80.0),
-                                        child: Material(
-                                          color: Colors.transparent,
-                                          elevation: 2.0,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(32.0),
-                                          ),
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  FlutterFlowTheme.of(context)
-                                                      .secondaryBackground,
-                                              borderRadius:
-                                                  BorderRadius.circular(32.0),
-                                            ),
-                                            child: Padding(
-                                              padding: EdgeInsetsDirectional
-                                                  .fromSTEB(
-                                                      16.0, 0.0, 16.0, 0.0),
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Padding(
-                                                    padding:
-                                                        EdgeInsetsDirectional
-                                                            .fromSTEB(0.0, 24.0,
-                                                                0.0, 0.0),
-                                                    child: Container(
-                                                      decoration: BoxDecoration(
-                                                        color: FlutterFlowTheme
-                                                                .of(context)
-                                                            .secondaryBackground,
-                                                      ),
-                                                      child: Column(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          ClipRRect(
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        8.0),
-                                                            child: Image.asset(
-                                                              'assets/images/Untitled_design_(61).png',
-                                                              width: 100.0,
-                                                              height: 100.0,
-                                                              fit: BoxFit.cover,
-                                                            ),
-                                                          ),
-                                                          Text(
-                                                            'Génial ! ',
-                                                            style: FlutterFlowTheme
-                                                                    .of(context)
-                                                                .bodyMedium
-                                                                .override(
-                                                                  fontFamily:
-                                                                      'Motter Corpus',
-                                                                  color: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .secondary,
-                                                                  fontSize:
-                                                                      25.0,
-                                                                  letterSpacing:
-                                                                      0.0,
-                                                                ),
-                                                          ),
-                                                          Container(
-                                                            constraints:
-                                                                BoxConstraints(
-                                                              maxWidth: 250.0,
-                                                            ),
-                                                            decoration:
-                                                                BoxDecoration(),
-                                                            child: Column(
-                                                              mainAxisSize:
-                                                                  MainAxisSize
-                                                                      .max,
-                                                              children: [
-                                                                AutoSizeText(
-                                                                  'Chaque jour te rapproche de la meilleure version de moi-même.',
-                                                                  textAlign:
-                                                                      TextAlign
-                                                                          .center,
-                                                                  maxLines: 2,
-                                                                  minFontSize:
-                                                                      10.0,
-                                                                  style: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .override(
-                                                                        font: GoogleFonts
-                                                                            .poppins(
-                                                                          fontWeight: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontWeight,
-                                                                          fontStyle: FlutterFlowTheme.of(context)
-                                                                              .bodyMedium
-                                                                              .fontStyle,
-                                                                        ),
-                                                                        fontSize:
-                                                                            12.0,
-                                                                        letterSpacing:
-                                                                            0.0,
-                                                                        fontWeight: FlutterFlowTheme.of(context)
-                                                                            .bodyMedium
-                                                                            .fontWeight,
-                                                                        fontStyle: FlutterFlowTheme.of(context)
-                                                                            .bodyMedium
-                                                                            .fontStyle,
-                                                                      ),
-                                                                ),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                        ].divide(SizedBox(
-                                                            height: 12.0)),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  Padding(
-                                                    padding:
-                                                        EdgeInsetsDirectional
-                                                            .fromSTEB(0.0, 0.0,
-                                                                0.0, 12.0),
-                                                    child: InkWell(
-                                                      splashColor:
-                                                          Colors.transparent,
-                                                      focusColor:
-                                                          Colors.transparent,
-                                                      hoverColor:
-                                                          Colors.transparent,
-                                                      highlightColor:
-                                                          Colors.transparent,
-                                                      onTap: () async {
-                                                        if (valueOrDefault<
-                                                                bool>(
-                                                            currentUserDocument
-                                                                ?.hasPurchased,
-                                                            false)) {
-                                                          context.pushNamed(
-                                                              SwipePageWidget
-                                                                  .routeName);
-                                                        } else {
-                                                          await showModalBottomSheet(
-                                                            isScrollControlled:
-                                                                true,
-                                                            backgroundColor:
-                                                                Colors
-                                                                    .transparent,
-                                                            enableDrag: false,
-                                                            context: context,
-                                                            builder: (context) {
-                                                              return GestureDetector(
-                                                                onTap: () {
-                                                                  FocusScope.of(
-                                                                          context)
-                                                                      .unfocus();
-                                                                  FocusManager
-                                                                      .instance
-                                                                      .primaryFocus
-                                                                      ?.unfocus();
-                                                                },
-                                                                child: Padding(
-                                                                  padding: MediaQuery
-                                                                      .viewInsetsOf(
-                                                                          context),
-                                                                  child:
-                                                                      Container(
-                                                                    height:
-                                                                        MediaQuery.sizeOf(context).height *
-                                                                            1.0,
-                                                                    child:
-                                                                        Paywall2Widget(),
-                                                                  ),
-                                                                ),
-                                                              );
-                                                            },
-                                                          ).then((value) =>
-                                                              safeSetState(
-                                                                  () {}));
-
-                                                          context.pushNamed(
-                                                              SwipePageWidget
-                                                                  .routeName);
-                                                        }
-
-                                                        logFirebaseEvent(
-                                                            'PratiqueFinish');
-                                                      },
-                                                      child: Container(
-                                                        width:
-                                                            MediaQuery.sizeOf(
-                                                                        context)
-                                                                    .width *
-                                                                0.5,
-                                                        height: 50.0,
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color:
-                                                              Color(0xFF5EA445),
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(
-                                                                      1000.0),
-                                                        ),
-                                                        child: Align(
-                                                          alignment:
-                                                              AlignmentDirectional(
-                                                                  0.0, 0.0),
-                                                          child: Text(
-                                                            'Fait !',
-                                                            style: FlutterFlowTheme
-                                                                    .of(context)
-                                                                .bodyMedium
-                                                                .override(
-                                                                  font: GoogleFonts
-                                                                      .poppins(
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w600,
-                                                                    fontStyle: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .bodyMedium
-                                                                        .fontStyle,
-                                                                  ),
-                                                                  color: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .secondaryBackground,
-                                                                  fontSize:
-                                                                      18.0,
-                                                                  letterSpacing:
-                                                                      0.0,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w600,
-                                                                  fontStyle: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                                ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ].divide(
-                                                    SizedBox(height: 62.0)),
-                                              ),
-                                            ),
-                                          ),
-                                        ).animateOnPageLoad(animationsMap[
-                                            'containerOnPageLoadAnimation17']!),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
+                          ],
+                        ],
+                      ),
+                    ],
                   ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(24.0, 8.0, 24.0, bottom + 16.0),
+                  child: PhilButton(
+                    label: 'Commencer',
+                    icon: Icons.self_improvement_rounded,
+                    onTap: onStart,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Carte d'un exercice : image, ce à quoi il sert et chiffres du rythme.
+class BreathingRhythmCard extends StatelessWidget {
+  const BreathingRhythmCard({
+    required this.rhythm,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final BreathingRhythm rhythm;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 112.0,
+        height: 128.0,
+        padding: const EdgeInsets.fromLTRB(8.0, 12.0, 8.0, 10.0),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFFF0F3) : Colors.white,
+          borderRadius: BorderRadius.circular(kPhilButtonRadius),
+          border: Border.all(
+            color: selected ? theme.action : kPhilCardBorder,
+            width: selected ? 2.0 : 1.0,
+          ),
+        ),
+        child: Column(
+          children: [
+            Image.asset(rhythm.image, width: 34.0, height: 34.0),
+            const Spacer(),
+            Text(
+              rhythm.title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: GoogleFonts.poppins(
+                color: selected ? theme.action : theme.secondary,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 2.0),
+            Text(
+              rhythm.counts,
+              style: GoogleFonts.poppins(
+                color: kPhilSubtitle,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// -------------------------------------------------------------------------
+// Fin
+
+class _DoneView extends StatelessWidget {
+  const _DoneView({
+    super.key,
+    required this.rhythm,
+    required this.minutes,
+    required this.cycles,
+    required this.feeling,
+    required this.onFeeling,
+    required this.onFinish,
+  });
+
+  final BreathingRhythm rhythm;
+  final int minutes;
+  final int cycles;
+  final String? feeling;
+  final ValueChanged<String> onFeeling;
+  final VoidCallback onFinish;
+
+  static const _feelings = [
+    ('😌', 'Apaisé·e'),
+    ('🙂', 'Un peu mieux'),
+    ('😕', 'Encore tendu·e'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return ColoredBox(
+      color: theme.primary,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(24.0, top + 30.0, 24.0, bottom + 16.0),
+        child: Column(
+          children: [
+            const Spacer(),
+            SizedBox(
+              width: 220.0,
+              height: 200.0,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (final (i, (dx, dy, s)) in const [
+                    (-95.0, -60.0, 26.0),
+                    (92.0, -72.0, 20.0),
+                    (100.0, 40.0, 16.0),
+                    (-100.0, 50.0, 18.0),
+                  ].indexed)
+                    Transform.translate(
+                      offset: Offset(dx, dy),
+                      child: Image.asset('assets/images/deco_etoile.png',
+                              width: s, height: s)
+                          .animate(delay: (300 + i * 150).ms)
+                          .scaleXY(
+                              begin: 0.0, end: 1.0, curve: Curves.easeOutBack)
+                          .then()
+                          .animate(onPlay: (c) => c.repeat(reverse: true))
+                          .scaleXY(
+                              begin: 1.0,
+                              end: 0.75,
+                              duration: (900 + i * 200).ms),
+                    ),
+                  Image.asset(_philCalm, width: 170.0, height: 170.0)
+                      .animate()
+                      .scaleXY(
+                          begin: 0.6,
+                          end: 1.0,
+                          duration: 600.ms,
+                          curve: Curves.easeOutBack)
+                      .then()
+                      .animate(onPlay: (c) => c.repeat(reverse: true))
+                      .moveY(
+                          begin: 0.0,
+                          end: -6.0,
+                          duration: 1600.ms,
+                          curve: Curves.easeInOut),
                 ],
               ),
             ),
-            Align(
-              alignment: AlignmentDirectional(0.0, 1.0),
-              child: Container(
-                width: double.infinity,
-                height: 100.0,
-                decoration: BoxDecoration(
-                  color: Color(0xFFFCC4B0),
-                ),
-              ).animateOnActionTrigger(
-                animationsMap['containerOnActionTriggerAnimation']!,
-              ),
+            const SizedBox(height: 10.0),
+            Text('BRAVO !', style: philTitleStyle(context, fontSize: 26.0)),
+            const SizedBox(height: 6.0),
+            Text(
+              'Tu as pris $minutes min pour toi : $cycles cycles de '
+              '${rhythm.technique.toLowerCase()}.',
+              textAlign: TextAlign.center,
+              style: philSubtitleStyle(fontSize: 15.0),
             ),
+            const SizedBox(height: 26.0),
+            Text('Comment te sens-tu ?',
+                style: philCardLabelStyle(context, fontSize: 15.0)),
+            const SizedBox(height: 12.0),
+            Row(
+              children: [
+                for (final (i, (emoji, label)) in _feelings.indexed) ...[
+                  if (i > 0) const SizedBox(width: 10.0),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => onFeeling(label),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(vertical: 12.0),
+                        decoration: BoxDecoration(
+                          color: feeling == label ? theme.action : Colors.white,
+                          borderRadius:
+                              BorderRadius.circular(kPhilButtonRadius),
+                          border: Border.all(
+                            color:
+                                feeling == label ? theme.action : kPhilSoftPink,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(emoji, style: const TextStyle(fontSize: 26.0)),
+                            const SizedBox(height: 4.0),
+                            Text(
+                              accord(label),
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                color: feeling == label
+                                    ? Colors.white
+                                    : theme.secondary,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              child: feeling == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 14.0),
+                      child: Text(
+                        feeling == _feelings.last.$2
+                            ? 'C\'est normal. Reviens respirer avec Phil\' '
+                                'dès que tu en as besoin.'
+                            : 'Garde cette sensation avec toi aujourd\'hui.',
+                        textAlign: TextAlign.center,
+                        style: philBodyStyle(context, fontSize: 14.0),
+                      ),
+                    ),
+            ),
+            const Spacer(),
+            PhilButton(label: 'Terminer', onTap: onFinish),
           ],
         ),
       ),

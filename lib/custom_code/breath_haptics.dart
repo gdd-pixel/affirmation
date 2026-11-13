@@ -1,12 +1,13 @@
 import 'package:flutter/services.dart';
 
 /// Vibrations de l'exercice de respiration, calées sur le cercle qui grandit
-/// (inspiration) puis rétrécit (expiration).
+/// (inspiration) ; l'expiration est silencieuse.
 ///
-/// Sur iPhone, le moteur haptique joue une vibration continue qui enfle
-/// puis s'éteint (ios/Runner/AppDelegate.swift, `BreathHaptics`). Sans ce
-/// moteur (Android, vieux iPhone), une suite de petits chocs de plus en plus
-/// forts puis de plus en plus faibles prend le relais.
+/// Le moteur natif joue une vibration continue qui enfle, avec de petits
+/// chocs par-dessus (`BreathHaptics` : ios/Runner/AppDelegate.swift sur
+/// iPhone, android/.../BreathHaptics.kt sur Android). Sans ce moteur (vieux
+/// téléphones), une suite de petits chocs de plus en plus forts prend le
+/// relais.
 const _channel = MethodChannel('philo/breath_haptics');
 
 const kInhaleDuration = Duration(seconds: 4);
@@ -27,6 +28,16 @@ Future<void> playBreathingHaptics({required bool Function() active}) async {
   }
 }
 
+/// Une seule phase ('inhale' ou 'exhale') de [duration], jouée sans
+/// attendre la suivante : pour un exercice qui gère lui-même son rythme
+/// (pauses, rétentions). [active] arrête la variante sans moteur haptique.
+Future<void> playBreathingPhase(
+  String name,
+  Duration duration, {
+  required bool Function() active,
+}) =>
+    _phase(name, duration, active);
+
 Future<void> stopBreathingHaptics() async {
   try {
     await _channel.invokeMethod<void>('stop');
@@ -39,6 +50,11 @@ Future<bool> _phase(
   Duration duration,
   bool Function() active,
 ) async {
+  // Expiration : aucune vibration, on relâche.
+  if (name != 'inhale') {
+    await stopBreathingHaptics();
+    return _wait(duration, active);
+  }
   var native = false;
   try {
     native = await _channel.invokeMethod<bool>(
@@ -51,9 +67,7 @@ Future<bool> _phase(
   if (native) {
     return _wait(duration, active);
   }
-  return name == 'inhale'
-      ? _fallbackInhale(duration, active)
-      : _fallbackExhale(duration, active);
+  return _fallbackInhale(duration, active);
 }
 
 /// Attend [duration] en vérifiant régulièrement que l'exercice continue.
@@ -92,36 +106,6 @@ Future<bool> _fallbackInhale(Duration duration, bool Function() active) async {
     final gap = (total * 2 * (1 - progress) / ticks).round().clamp(60, total);
     await Future.delayed(Duration(milliseconds: gap));
     elapsed += gap;
-  }
-  return _wait(
-      Duration(milliseconds: (total - elapsed).clamp(0, total)), active);
-}
-
-/// Sans moteur haptique : des chocs de plus en plus espacés et doux.
-Future<bool> _fallbackExhale(Duration duration, bool Function() active) async {
-  const ticks = 8;
-  final total = duration.inMilliseconds;
-  var elapsed = 0;
-  for (var i = 0; i < ticks; i++) {
-    if (!active()) {
-      return false;
-    }
-    final progress = i / (ticks - 1);
-    if (progress < 0.25) {
-      HapticFeedback.mediumImpact();
-    } else if (progress < 0.6) {
-      HapticFeedback.lightImpact();
-    } else {
-      HapticFeedback.selectionClick();
-    }
-    final gap = (total * 2 * (0.3 + progress) / (ticks * 1.6))
-        .round()
-        .clamp(120, total);
-    await Future.delayed(Duration(milliseconds: gap));
-    elapsed += gap;
-    if (elapsed >= total) {
-      break;
-    }
   }
   return _wait(
       Duration(milliseconds: (total - elapsed).clamp(0, total)), active);

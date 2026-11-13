@@ -14,6 +14,18 @@ String? _loggedInUid;
 bool _isConfigured = false;
 
 Offerings? get offerings => _offerings;
+
+/// Offre RevenueCat des paywalls de 2026 (annuel 59,99 €, hebdomadaire,
+/// offre réduite avec essai). Les versions déjà publiées gardent l'offre
+/// courante et ses prix. Tant que l'offre 2026 n'a pas d'annuel sur ce store
+/// (produits App Store pas encore créés), l'offre courante.
+const kPaywallOffering = 'paywall_2026';
+
+Offering? get paywallOffering {
+  final offering = _offerings?.getOffering(kPaywallOffering);
+  return offering?.annual != null ? offering : _offerings?.current;
+}
+
 CustomerInfo? get customerInfo => _customerInfo;
 bool get isConfigured => _isConfigured;
 
@@ -80,7 +92,7 @@ Future<bool> purchasePackage(String package) async {
     return false;
   }
   try {
-    final revenueCatPackage = offerings?.current?.getPackage(package);
+    final revenueCatPackage = paywallOffering?.getPackage(package);
     if (revenueCatPackage == null) {
       return false;
     }
@@ -152,6 +164,55 @@ Future loadOfferings() async {
     _offerings = await Purchases.getOfferings();
   } on PlatformException catch (e) {
     print("Error loading offerings info: $e");
+  }
+  await _loadTrialEligibility();
+}
+
+/// L'utilisateur a eu Premium (essai ou abonnement) et ne l'a plus.
+bool get premiumLapsed {
+  final info = _customerInfo?.entitlements.all['accespremium'];
+  return info != null &&
+      !info.isActive &&
+      !activeEntitlementIds.contains('accespremium');
+}
+
+/// Le dernier Premium de l'utilisateur était un essai gratuit.
+bool get lapsedFromTrial =>
+    _customerInfo?.entitlements.all['accespremium']?.periodType ==
+    PeriodType.trial;
+
+/// Produits dont l'utilisateur a déjà utilisé l'essai gratuit (iPhone).
+/// Sur iPhone, l'essai fait partie du produit même si l'utilisateur n'y a
+/// plus droit ; sur Android, Google Play ne renvoie que les offres
+/// auxquelles il a droit.
+Set<String> _trialIneligible = {};
+
+/// L'essai gratuit de [product] est proposé à cet utilisateur.
+bool trialAvailable(StoreProduct product) =>
+    !_trialIneligible.contains(product.identifier);
+
+Future<void> _loadTrialEligibility() async {
+  if (kIsWeb || !Platform.isIOS) {
+    return;
+  }
+  final ids = [
+    for (final package in paywallOffering?.availablePackages ?? <Package>[])
+      package.storeProduct.identifier,
+  ];
+  if (ids.isEmpty) {
+    return;
+  }
+  try {
+    final eligibility =
+        await Purchases.checkTrialOrIntroductoryPriceEligibility(ids);
+    _trialIneligible = {
+      for (final entry in eligibility.entries)
+        if (entry.value.status ==
+            IntroEligibilityStatus.introEligibilityStatusIneligible)
+          entry.key,
+    };
+  } on PlatformException catch (e) {
+    print("Error loading trial eligibility: $e");
   }
 }
 

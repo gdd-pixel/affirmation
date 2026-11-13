@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phil'O Tableau de bord</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Données : firebase/functions/dashboard.js (fonction getDashboard). */
+  :root {
+    --bg: #FBF7F5;
+    --surface: #FFFFFF;
+    --ink: #2B292A;
+    --ink-2: #6B6567;
+    --ink-3: #9A9395;
+    --line: #EDE6E3;
+    --track: #F4EEEC;
+    --mark: #E8325C;
+    --accent: #FF3D69;
+    --accent-ink: #FFFFFF;
+    --warn: #B4540A;
+    --warn-bg: #FFF1E3;
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #171516;
+      --surface: #211F20;
+      --ink: #F5F0EE;
+      --ink-2: #BDB5B7;
+      --ink-3: #8C8486;
+      --line: #353133;
+      --track: #2C292A;
+      --mark: #FF3D69;
+      --warn: #F3A866;
+      --warn-bg: #3A2A1C;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #171516;
+    --surface: #211F20;
+    --ink: #F5F0EE;
+    --ink-2: #BDB5B7;
+    --ink-3: #8C8486;
+    --line: #353133;
+    --track: #2C292A;
+    --mark: #FF3D69;
+    --warn: #F3A866;
+    --warn-bg: #3A2A1C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 14px/1.45 Poppins, system-ui, sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; font-weight: 700; margin: 0; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 18px; font-weight: 600; margin: 40px 0 4px; }
+  h3 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+  .hint { color: var(--ink-2); font-size: 13px; margin: 0 0 16px; }
+  .muted { color: var(--ink-3); }
+  button {
+    font: inherit; font-weight: 500; cursor: pointer; border: 0;
+    border-radius: 999px; padding: 9px 18px;
+  }
+  .primary { background: var(--accent); color: var(--accent-ink); }
+  .ghost { background: transparent; color: var(--ink-2); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  header .actions { display: flex; gap: 8px; align-items: center; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 16px; margin: 20px 0 6px; }
+  .seg { display: inline-flex; background: var(--track); border-radius: 999px; padding: 3px; }
+  .seg button { padding: 6px 14px; color: var(--ink-2); background: transparent; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+  .tile { background: var(--surface); border-radius: var(--radius); padding: 14px 16px; }
+  .tile .label { color: var(--ink-2); font-size: 12px; }
+  .tile .value { font-size: 28px; font-weight: 600; line-height: 1.2; margin-top: 4px; }
+  .tile .sub { color: var(--ink-3); font-size: 12px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border-radius: var(--radius); padding: 18px; min-width: 0; }
+  .card > .hint { margin-bottom: 12px; }
+
+  .bars { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(48px, 1.6fr) auto; gap: 6px 10px; align-items: center; }
+  .bars .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bars .name small { color: var(--ink-3); }
+  .bars .track { height: 14px; display: flex; align-items: stretch; }
+  .bars .fill { background: var(--mark); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bars .num { font-size: 13px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bars .num small { color: var(--ink-3); margin-left: 6px; }
+  .bars .row { display: contents; }
+  .bars .row:hover .name, .bars .row:hover .num { color: var(--accent); }
+  .drop { color: var(--warn); font-weight: 600; }
+
+  .alert { background: var(--warn-bg); color: var(--ink); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; }
+  .alert b { color: var(--warn); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--ink-2); font-weight: 500; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); }
+  th:not(:first-child), td:not(:first-child) { text-align: right; }
+  .scroll { overflow-x: auto; }
+
+  #tooltip {
+    position: fixed; pointer-events: none; z-index: 10; display: none;
+    background: var(--ink); color: var(--bg); border-radius: 10px;
+    padding: 8px 12px; font-size: 12px; max-width: 260px;
+  }
+
+  #login { min-height: 80vh; display: grid; place-items: center; text-align: center; }
+  #login .box { max-width: 360px; }
+  #login p { color: var(--ink-2); }
+  .error { color: var(--warn); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="tooltip" role="tooltip"></div>
+
+<section id="login" class="wrap">
+  <div class="box">
+    <h1>Phil<span>'</span>O</h1>
+    <p>Tableau de bord privé.<br>Connecte-toi avec ton compte Google administrateur.</p>
+    <button class="primary" id="signIn">Se connecter avec Google</button>
+    <p class="error" id="loginError"></p>
+  </div>
+</section>
+
+<main id="app" class="wrap" hidden>
+  <header>
+    <div>
+      <h1>Phil<span>'</span>O · Tableau de bord</h1>
+      <div class="muted" id="generated"></div>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="refresh">Recalculer maintenant</button>
+      <button class="ghost" id="signOut">Se déconnecter</button>
+    </div>
+  </header>
+
+  <div class="filters">
+    <div class="seg" data-filter="platform">
+      <button data-value="all">Tous</button>
+      <button data-value="ios">iPhone</button>
+      <button data-value="android">Android</button>
+    </div>
+    <div class="seg" data-filter="period">
+      <button data-value="7">7 jours</button>
+      <button data-value="30">30 jours</button>
+      <button data-value="all">Depuis le début</button>
+    </div>
+  </div>
+  <p class="hint" id="scope"></p>
+
+  <div class="tiles" id="tiles"></div>
+
+  <h2>1. Onboarding</h2>
+  <p class="hint">Combien d'utilisateurs atteignent chaque étape, en % de ceux qui ont commencé. Les personnes qui quittent dès le carrousel d'accueil n'ont pas encore de compte : elles ne sont pas comptées.</p>
+  <div class="grid">
+    <div class="card" style="grid-column: 1 / -1">
+      <div id="dropAlert"></div>
+      <div class="bars" id="funnel"></div>
+    </div>
+    <div class="card">
+      <h3>Introduction animée</h3>
+      <p class="hint">Regardée jusqu'au bout ou passée, et à quelle scène.</p>
+      <div class="bars" id="intro"></div>
+    </div>
+    <div class="card">
+      <h3>Âge</h3>
+      <p class="hint">Réponse à « Tu as quel âge ? », en % des utilisateurs qui ont répondu.</p>
+      <div class="bars" id="age"></div>
+    </div>
+    <div class="card">
+      <h3>Ressenti après la respiration</h3>
+      <p class="hint">Réponse à « Comment te sens-tu après cette expérience ? », en % des utilisateurs qui ont répondu.</p>
+      <div class="bars" id="afterBreathing"></div>
+    </div>
+  </div>
+
+  <h2>2. Paywall et essai gratuit</h2>
+  <p class="hint">Parmi les utilisateurs qui ont vu le paywall.</p>
+  <div class="grid">
+    <div class="card"><h3>Parcours</h3><p class="hint">En % des utilisateurs qui ont vu le paywall.</p><div class="bars" id="paywall"></div></div>
+    <div class="card"><h3>Points de friction</h3><p class="hint">Nombre d'utilisateurs concernés.</p><div class="bars" id="paywallIssues"></div></div>
+  </div>
+
+  <h3 style="margin-top:28px">Comportement sur le paywall</h3>
+  <p class="hint">Chaque action, en nombre d'utilisateurs qui l'ont faite au moins une fois (% de ceux qui ont vu le paywall, sauf mention). Survolez une barre pour le nombre total de fois. Suivi détaillé depuis la version 1.7.0.</p>
+  <div class="grid">
+    <div class="card"><h3>Page du paywall</h3><p class="hint">La page qui défile, avant tout écran d'achat.</p><div class="bars" id="pwPage"></div></div>
+    <div class="card"><h3>Écran des abonnements</h3><p class="hint">« Commencer mon parcours ». En % de ceux qui l'ont ouvert.</p><div class="bars" id="pwPlans"></div></div>
+    <div class="card"><h3>Offre spéciale</h3><p class="hint">« Profiter de l'offre » et la pop-up « Dernière chance ». En % de ceux qui ont vu le paywall.</p><div class="bars" id="pwOffer"></div></div>
+    <div class="card"><h3>Achats par formule</h3><p class="hint">Clic sur le bouton d'achat, puis résultat. En % des clics sur la formule.</p><div class="bars" id="pwPlansResult"></div></div>
+    <div class="card"><h3>Achats par origine</h3><p class="hint">Écran d'où vient l'essai ou l'abonnement. En % des achats.</p><div class="bars" id="pwSources"></div></div>
+    <div class="card"><h3>Paywall dans l'app</h3><p class="hint">Après l'onboarding : « Ton essai est terminé » (Premium perdu) ou écran des abonnements (catégories, thèmes, notification). En % de ceux qui l'ont vu.</p><div class="bars" id="pwInApp"></div></div>
+  </div>
+
+  <h2>3. Rétention</h2>
+  <p class="hint">Revenu le lendemain (J1) ou dans les 7 jours (S1). Seuls les utilisateurs dont cette période est terminée sont comptés.</p>
+  <div class="grid">
+    <div class="card"><h3>Jours actifs la première semaine</h3><p class="hint">Utilisateurs dont la première semaine est terminée.</p><div class="bars" id="activeDays"></div></div>
+    <div class="card" style="grid-column: 1 / -1">
+      <h3>Cohortes par semaine d'arrivée</h3>
+      <p class="hint">Toutes plateformes. Semaine qui commence le lundi indiqué.</p>
+      <div class="scroll"><table id="cohorts"></table></div>
+    </div>
+  </div>
+
+  <h2>4. Missions et usage</h2>
+  <p class="hint">En % des utilisateurs qui ont terminé l'onboarding.</p>
+  <div class="grid">
+    <div class="card"><h3>Missions du premier jour</h3><p class="hint">Utilisateurs qui ont fait chaque mission le jour 1.</p><div class="bars" id="day1"></div></div>
+    <div class="card"><h3>Widget</h3><p class="hint">Du tutoriel à l'installation.</p><div class="bars" id="widget"></div></div>
+    <div class="card"><h3>Missions accomplies (total)</h3><p class="hint">Nombre de fois où chaque mission a été accomplie.</p><div class="bars" id="byMission"></div></div>
+    <div class="card" style="grid-column: 1 / -1">
+      <h3>Actions dans l'app</h3>
+      <p class="hint">Utilisateurs qui l'ont fait au moins une fois, total, et moyenne parmi eux.</p>
+      <div class="scroll"><table id="content"></table></div>
+    </div>
+  </div>
+
+  <h2>5. Avis des utilisateurs</h2>
+  <p class="hint">Pop-up « Est-ce que tu aimes Phil'O ? » : après une mission, à partir du 3e jour d'usage, ou depuis « Donner mon avis » dans le Profil.</p>
+  <div class="grid">
+    <div class="card"><h3>Réponses</h3><p class="hint">En % des utilisateurs à qui la question a été posée.</p><div class="bars" id="feedback"></div></div>
+    <div class="card" style="grid-column: 1 / -1">
+      <h3>Ce qui ne leur plaît pas</h3>
+      <p class="hint">Les 50 messages les plus récents.</p>
+      <div class="scroll"><table id="comments"></table></div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+  const STEP_LABELS = {
+    welcome: "Carrousel d'accueil", discoverySource: "Comment as-tu connu Phil'O ?",
+    gender: "Genre", firstName: "Prénom", age: "Âge", relationship: "Situation relationnelle",
+    job: "Situation professionnelle", religion: "Religion", zodiac: "Signe astrologique",
+    greeting: "Bienvenue, <prénom>", stuck: "Impression de ne pas avancer",
+    stuckFeeling: "Ce que tu ressens", triedToChange: "Déjà essayé d'évoluer ?",
+    methods: "Méthodes utilisées", methodsOutcome: "Ce qu'il s'est passé",
+    worries: "Ce que tu traverses", dailyFeeling: "Comment te sentir chaque jour",
+    priority: "Priorité", understood: "C'est très clair", comparison: "Avec ou sans Phil'O",
+    howToUse: "Comment utiliser Phil'O", breathing: "Exercice de respiration",
+    afterBreathing: "Après la respiration", progressChart: "Graphique 30 jours",
+    topics: "Sujets", theme: "Thème", notificationSettings: "Réglages des notifications",
+    notificationPermission: "Autorisation des notifications", streakDay1: "Jour 1",
+    goals: "Objectifs", determination: "Détermination", study: "Statistique d'étude",
+    plan: "Préparation du plan", encouragement: "Allez <prénom>",
+    dailyAffirmations: "Affirmations quotidiennes", commitment: "Engagement",
+    socialProof: "Preuve sociale", offer: "7 jours gratuits", trialReminder: "Rappel avant la fin",
+    paywall: "Paywall", afterPurchase: "Après l'achat", limitedAccess: "Accès limité",
+  };
+  const MISSIONS = {
+    breathing: "Exercice de respiration", manifestations: "Écrire 3 manifestations",
+    widget: "Installer le widget", likes: "Liker 5 affirmations",
+    gratitude: "Écrire une gratitude", selfAffirmation: "Écrire son affirmation",
+    readAffirmations: "Lire 10 affirmations", lesson: "Lire une leçon",
+    practice: "Créer une intention", categories: "Choisir une catégorie",
+    theme: "Changer de thème", favorites: "Relire 3 favoris",
+  };
+  // Réponses de l'onboarding (lib/inscription/inscription_widget.dart,
+  // `_ageAnswer` et `_afterBreathingAnswer`), dans l'ordre des écrans.
+  const AGES = { "13-24": "13 - 24 ans", "25-34": "25 - 34 ans", "35-49": "35 - 49 ans", "50+": "50 ans et +" };
+  const FEELINGS = { calm: "Apaisé", surprised: "Surpris", energized: "Énergisé", sceptical: "Sceptique" };
+  // Paquets RevenueCat (lib/components/onboarding_paywall.dart).
+  const PACKAGES = { $rc_annual: "Annuel", $rc_weekly: "Hebdomadaire", promo: "Annuel en offre réduite" };
+  const DAY1 = ["breathing", "manifestations", "widget", "likes"];
+  const CONTENT = {
+    affirmationsRead: "Affirmations lues", likes: "Likes", favoritesRead: "Favoris relus",
+    journalTotal: "Écrits du journal (manifestations)", intentions: "Intentions créées",
+    lessonsRead: "Leçons lues", breathingStarted: "Respirations commencées",
+    breathingCompleted: "Respirations terminées", categoryChanges: "Changements de catégorie",
+    themeChanges: "Changements de thème",
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const nf = new Intl.NumberFormat("fr-FR");
+  const pct = (part, total) => (total ? Math.round((100 * part) / total) : null);
+  const fmtPct = (v) => (v == null ? "–" : `${nf.format(v)} %`);
+
+  let data = null;
+  const filters = { platform: "all", period: "30" };
+  try { Object.assign(filters, JSON.parse(localStorage.getItem("philo_dashboard_filters") || "{}")); } catch (_) {}
+
+  // Barres horizontales : [{name, value, base, note}] ; base = 100 %.
+  function bars(el, rows, { showPct = true } = {}) {
+    const max = Math.max(1, ...rows.map((r) => r.value));
+    el.innerHTML = rows.length ? rows.map((r, i) => {
+      const share = pct(r.value, r.base);
+      const width = (100 * r.value) / max;
+      return `<div class="row" data-tip="${i}">
+        <div class="name" title="${esc(r.name)}">${r.label ?? esc(r.name)}</div>
+        <div class="track"><div class="fill" style="width:${width}%"></div></div>
+        <div class="num">${nf.format(r.value)}${showPct && share != null ? `<small>${share} %</small>` : ""}${r.note ?? ""}</div>
+      </div>`;
+    }).join("") : `<p class="muted">Pas encore de données.</p>`;
+    el.querySelectorAll(".row").forEach((row) => {
+      const r = rows[+row.dataset.tip];
+      const share = pct(r.value, r.base);
+      const text = `<b>${esc(r.name)}</b><br>${nf.format(r.value)} ${r.unit ?? "utilisateurs"}` +
+        (share != null && showPct ? ` · ${share} %` : "") + (r.tip ? `<br>${r.tip}` : "");
+      row.querySelectorAll("div").forEach((cell) => {
+        cell.addEventListener("mousemove", (e) => tip(e, text));
+        cell.addEventListener("mouseleave", hideTip);
+      });
+    });
+  }
+  function tip(e, html) {
+    const t = $("tooltip");
+    t.innerHTML = html;
+    t.style.display = "block";
+    const x = Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 8);
+    t.style.left = `${x}px`;
+    t.style.top = `${e.clientY + 14}px`;
+  }
+  function hideTip() { $("tooltip").style.display = "none"; }
+
+  function tile(label, value, sub) {
+    return `<div class="tile"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
+  }
+
+  // Les étapes sont enregistrées « NN_nom » ; leur numéro change quand on
+  // ajoute un écran, on les regroupe donc par nom.
+  function stepRows(steps) {
+    const byName = {};
+    for (const [key, count] of Object.entries(steps || {})) {
+      const index = parseInt(key, 10);
+      const name = key.slice(key.indexOf("_") + 1);
+      const row = (byName[name] ??= { name, index, count: 0 });
+      row.count += count;
+      row.index = Math.max(row.index, index);
+    }
+    return Object.values(byName).sort((a, b) => a.index - b.index);
+  }
+
+  function render() {
+    if (!data) return;
+    for (const seg of document.querySelectorAll(".seg")) {
+      for (const b of seg.querySelectorAll("button")) {
+        b.setAttribute("aria-pressed", b.dataset.value === filters[seg.dataset.filter]);
+      }
+    }
+    const s = data.segments[`${filters.platform}_${filters.period}`];
+    const date = new Date(data.generatedAt);
+    $("generated").textContent = `Calculé le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} à ${date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+    const periodText = filters.period === "all" ? "depuis le début" : `arrivés ces ${filters.period} derniers jours`;
+    $("scope").textContent = `${nf.format(s.users)} utilisateurs ${periodText}. ${data.testersExcluded} compte(s) de test exclu(s).`;
+
+    const steps = stepRows(s.onboarding.steps);
+    const started = steps.length ? Math.max(...steps.map((r) => r.count)) : s.users;
+    const onboarded = s.onboarding.completed;
+    const r = s.retention;
+
+    $("tiles").innerHTML = [
+      tile("Nouveaux utilisateurs", nf.format(s.users), periodText),
+      tile("Onboarding terminé", fmtPct(pct(onboarded, started)), `${nf.format(onboarded)} sur ${nf.format(started)}`),
+      tile("Essai démarré", fmtPct(pct(s.paywall.trialStarted, s.paywall.viewed)), `${nf.format(s.paywall.trialStarted)} sur ${nf.format(s.paywall.viewed)} paywalls vus`),
+      tile("Retour J1", fmtPct(pct(r.day1.returned, r.day1.eligible)), `${nf.format(r.day1.returned)} sur ${nf.format(r.day1.eligible)}`),
+      tile("Retour dans la semaine", fmtPct(pct(r.week1.returned, r.week1.eligible)), `${nf.format(r.week1.returned)} sur ${nf.format(r.week1.eligible)}`),
+      tile("Widget installé", fmtPct(pct(s.widget.installed, Math.max(onboarded, s.widget.installed))), `${nf.format(s.widget.installed)} utilisateurs`),
+    ].join("");
+
+    // Onboarding : entonnoir et plus grosses pertes.
+    const funnel = steps.map((row, i) => {
+      const lost = i > 0 ? steps[i - 1].count - row.count : 0;
+      return { ...row, lost, lostPct: i > 0 ? pct(lost, steps[i - 1].count) : 0 };
+    });
+    const worst = funnel.filter((row) => row.lost > 0).sort((a, b) => b.lost - a.lost).slice(0, 3);
+    $("dropAlert").innerHTML = worst.length
+      ? `<div class="alert">⚠ <b>Plus grosses pertes :</b> ${worst.map((w) => `${esc(STEP_LABELS[w.name] ?? w.name)} (−${w.lost}, ${w.lostPct} %)`).join(" · ")}</div>`
+      : "";
+    const worstNames = new Set(worst.map((w) => w.name));
+    bars($("funnel"), funnel.map((row) => ({
+      name: STEP_LABELS[row.name] ?? row.name,
+      label: `<small>${row.index}</small> ${esc(STEP_LABELS[row.name] ?? row.name)}`,
+      value: row.count,
+      base: started,
+      note: worstNames.has(row.name) ? ` <span class="drop">⚠ −${row.lostPct} %</span>` : "",
+      tip: row.lost > 0 ? `${row.lost} utilisateurs perdus depuis l'étape précédente (${row.lostPct} %)` : "",
+    })));
+
+    const intro = s.onboarding.intro;
+    const introBase = intro.completed + intro.skipped;
+    bars($("intro"), [
+      { name: "Regardée jusqu'au bout", value: intro.completed, base: introBase },
+      { name: "Passée", value: intro.skipped, base: introBase },
+      ...Object.entries(intro.skippedAt).sort((a, b) => b[1] - a[1]).map(([scene, n]) => ({
+        name: `Passée à la scène « ${scene} »`, label: `<small>↳</small> scène « ${esc(scene)} »`, value: n, base: introBase,
+      })),
+    ].filter((row) => introBase));
+
+    // Réponses : toujours toutes les options, dans l'ordre de l'écran.
+    const answers = s.onboarding.answers ?? {};
+    for (const [id, labels] of [["age", AGES], ["afterBreathing", FEELINGS]]) {
+      const counts = answers[id] ?? {};
+      const base = Object.values(counts).reduce((a, b) => a + b, 0);
+      bars($(id), Object.entries(labels).map(([key, name]) => ({
+        name, value: counts[key] ?? 0, base,
+      })).filter(() => base));
+    }
+
+    // Paywall.
+    const p = s.paywall;
+    bars($("paywall"), [
+      { name: "Paywall vu", value: p.viewed, base: p.viewed },
+      { name: "Écran des abonnements ouvert", value: p.plansViewed ?? 0, base: p.viewed },
+      { name: "Offre réduite ouverte", value: p.offerViewed ?? 0, base: p.viewed },
+      { name: "Pop-up « Dernière chance » vue", value: p.lastChanceViewed ?? 0, base: p.viewed },
+      { name: "Dernière chance acceptée", value: p.lastChanceAccepted ?? 0, base: p.lastChanceViewed },
+      { name: "Clic sur un bouton d'achat", value: p.ctaTapped, base: p.viewed },
+      { name: "Essai démarré ou abonnement acheté", value: p.trialStarted, base: p.viewed },
+      ...Object.entries(p.packages ?? {}).sort((a, b) => b[1] - a[1]).map(([pkg, n]) => ({
+        name: PACKAGES[pkg] ?? pkg, label: `<small>↳</small> ${esc(PACKAGES[pkg] ?? pkg)}`, value: n, base: p.viewed,
+      })),
+    ].filter(() => p.viewed));
+    bars($("paywallIssues"), [
+      { name: "Achat annulé ou échoué", value: p.cancelledOrFailed, base: p.viewed },
+      { name: "Offre indisponible", value: p.offerUnavailable, base: p.viewed },
+      { name: "Clic sur « Restaurer »", value: p.restoreTapped, base: p.viewed },
+      { name: "Achat restauré", value: p.restored, base: p.viewed },
+    ].filter(() => p.viewed));
+
+    // Comportement détaillé sur le paywall (stats.paywall.*).
+    const ev = (path) => p.events?.[path] ?? 0;
+    const times = (path) => p.eventTotals?.[path] ?? 0;
+    const evRow = (name, path, base, extra = {}) => ({
+      name, value: ev(path), base, tip: `${nf.format(times(path))} fois au total`, ...extra,
+    });
+    const sub = (name) => `<small>↳</small> ${esc(name)}`;
+    const seen = p.viewed;
+    bars($("pwPage"), [
+      { name: "Paywall vu", value: seen, base: seen },
+      evRow("A défilé jusqu'en bas", "scrolledToEnd", seen),
+      evRow("A basculé « Sans / Avec Phil'O »", "comparisonToggles", seen),
+      evRow("Clic « Commencer mon parcours »", "startTaps", seen),
+      evRow("Clic « Profiter de l'offre » (carte du haut)", "offerCardTaps.top", seen),
+      evRow("Clic « Profiter de l'offre » (carte du bas)", "offerCardTaps.bottom", seen),
+      evRow("A vu l'offre expirer", "offerExpired", seen),
+      evRow("Clic CGU", "termsTaps", seen),
+      evRow("Clic Confidentialité", "privacyTaps", seen),
+      evRow("Clic Restaurer", "restoreTaps", seen),
+    ].filter(() => seen));
+    const plansSeen = ev("plansViews");
+    bars($("pwPlans"), [
+      evRow("Écran des abonnements ouvert", "plansViews", plansSeen),
+      evRow("A choisi l'hebdomadaire", "planSelected.weekly", plansSeen),
+      evRow("Est revenu à l'annuel", "planSelected.annual", plansSeen),
+      evRow("Clic sur le bouton d'achat", "purchase.tapsFrom.plans", plansSeen),
+      evRow("A fermé l'écran (croix)", "plansClosed", plansSeen),
+    ].filter(() => plansSeen));
+    const lastChance = ev("lastChanceViews");
+    bars($("pwOffer"), [
+      evRow("Offre spéciale ouverte", "offerViews", seen),
+      evRow("depuis la carte du haut", "offerOpenedFrom.cardTop", seen, { label: sub("depuis la carte du haut") }),
+      evRow("depuis la carte du bas", "offerOpenedFrom.cardBottom", seen, { label: sub("depuis la carte du bas") }),
+      evRow("depuis la dernière chance", "offerOpenedFrom.lastChance", seen, { label: sub("depuis la dernière chance") }),
+      evRow("Clic « Essayer gratuitement » / « Profiter de l'offre »", "purchase.taps.promo", seen),
+      evRow("A fermé l'offre (croix)", "offerClosed", seen),
+      evRow("L'offre a expiré pendant qu'il la regardait", "offerExpiredOnScreen", seen),
+      evRow("Pop-up « Dernière chance » vue", "lastChanceViews", seen),
+      evRow("« Revoir l'offre »", "lastChanceAccepted", lastChance, { label: sub("« Revoir l'offre » (% des pop-ups)") }),
+      evRow("« Non merci »", "lastChanceDeclined", lastChance, { label: sub("« Non merci » (% des pop-ups)") }),
+    ].filter(() => seen));
+    const PLAN_NAMES = { annual: "Annuel (59,99 €)", weekly: "Hebdomadaire (8,99 €)", promo: "Offre spéciale (39,99 € + essai)" };
+    bars($("pwPlansResult"), Object.entries(PLAN_NAMES).flatMap(([key, name]) => {
+      const taps = ev(`purchase.taps.${key}`);
+      return taps ? [
+        evRow(`${name} : clic d'achat`, `purchase.taps.${key}`, taps),
+        evRow("acheté / essai démarré", `purchase.done.${key}`, taps, { label: sub("acheté / essai démarré") }),
+        evRow("annulé ou échoué", `purchase.cancelled.${key}`, taps, { label: sub("annulé ou échoué") }),
+        evRow("indisponible", `purchase.unavailable.${key}`, taps, { label: sub("offre indisponible") }),
+      ] : [];
+    }));
+    const SOURCES = { plans: "Écran des abonnements", cardTop: "Offre spéciale (carte du haut)", cardBottom: "Offre spéciale (carte du bas)", lastChance: "Offre spéciale (dernière chance)" };
+    const sources = p.sources ?? {};
+    const bought = Object.values(sources).reduce((a, b) => a + b, 0);
+    bars($("pwSources"), Object.entries(sources).sort((a, b) => b[1] - a[1]).map(([key, n]) => ({
+      name: SOURCES[key] ?? key, value: n, base: bought,
+    })));
+
+    const FROM = { appOpen: "à l'ouverture de l'app", resume: "au retour dans l'app", categories: "depuis les catégories", themes: "depuis les thèmes", push: "depuis une notification" };
+    const inAppRows = [];
+    for (const [screen, title] of [["lapsed", "« Ton essai est terminé »"], ["plans", "Écran des abonnements"]]) {
+      const views = ev(`inApp.${screen}.views`);
+      if (!views) continue;
+      inAppRows.push(evRow(`${title} vu`, `inApp.${screen}.views`, views));
+      for (const [key, name] of Object.entries(FROM)) {
+        if (ev(`inApp.${screen}.from.${key}`)) inAppRows.push(evRow(name, `inApp.${screen}.from.${key}`, views, { label: sub(name) }));
+      }
+      for (const [key, name] of Object.entries(PLAN_NAMES)) {
+        if (!ev(`inApp.${screen}.purchase.taps.${key}`)) continue;
+        inAppRows.push(evRow(`${name} : clic d'achat`, `inApp.${screen}.purchase.taps.${key}`, views, { label: sub(`${name} : clic d'achat`) }));
+        inAppRows.push(evRow(`${name} : acheté`, `inApp.${screen}.purchase.done.${key}`, views, { label: sub(`${name} : acheté`) }));
+      }
+      if (ev(`inApp.${screen}.closed`)) inAppRows.push(evRow("fermé (croix)", `inApp.${screen}.closed`, views, { label: sub("fermé (croix)") }));
+    }
+    bars($("pwInApp"), inAppRows);
+
+    // Rétention.
+    const days = r.firstWeekDays;
+    const daysBase = days.reduce((a, b) => a + b, 0);
+    bars($("activeDays"), days.map((n, i) => ({
+      name: `${i + 1} jour${i ? "s" : ""} sur 7`, value: n, base: daysBase,
+    })).filter(() => daysBase));
+    const opensAvg = r.week1.eligible ? (r.firstWeekOpens / r.week1.eligible).toFixed(1).replace(".", ",") : "–";
+    $("activeDays").insertAdjacentHTML("beforeend", daysBase ? `<p class="hint" style="grid-column:1/-1;margin:8px 0 0">En moyenne ${opensAvg} ouvertures de l'app la première semaine.</p>` : "");
+
+    $("cohorts").innerHTML = `<tr><th>Semaine du</th><th>Utilisateurs</th><th>Onboarding terminé</th><th>Essai démarré</th><th>Retour J1</th><th>Retour S1</th><th>Widget</th></tr>` +
+      (data.cohorts.length ? data.cohorts.map((c) => `<tr>
+        <td>${new Date(c.week).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</td>
+        <td>${nf.format(c.users)}</td><td>${fmtPct(c.onboardingCompleted)}</td><td>${fmtPct(c.trialStarted)}</td>
+        <td>${fmtPct(c.day1)}</td><td>${fmtPct(c.week1)}</td><td>${fmtPct(c.widgetInstalled)}</td></tr>`).join("")
+        : `<tr><td colspan="7" class="muted">Pas encore de données.</td></tr>`);
+
+    // Missions et usage.
+    const m = s.missions;
+    bars($("day1"), DAY1.map((name) => ({ name: MISSIONS[name], value: m.day1[name] ?? 0, base: onboarded })).filter(() => onboarded));
+    $("day1").insertAdjacentHTML("beforeend", onboarded ? `<p class="hint" style="grid-column:1/-1;margin:8px 0 0">${pct(m.users, onboarded)} % ont fait au moins une mission ; ${pct(m.goalReachedUsers, onboarded)} % ont atteint l'objectif d'une journée.</p>` : "");
+    bars($("byMission"), Object.entries(m.byMission).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({
+      name: MISSIONS[name] ?? name, value: n, unit: "fois",
+    })), { showPct: false });
+    const w = s.widget;
+    bars($("widget"), [
+      { name: "Tutoriel vu", value: w.tutorialViewed, base: onboarded },
+      { name: "Bouton « Ajouter le widget » (Android)", value: w.pinTapped, base: onboarded },
+      { name: "Widget installé", value: w.installed, base: onboarded },
+    ].filter(() => onboarded));
+
+    $("content").innerHTML = `<tr><th>Action</th><th>Utilisateurs</th><th>%</th><th>Total</th><th>Moyenne</th></tr>` +
+      Object.entries(CONTENT).map(([key, label]) => {
+        const c = s.content[key] ?? { users: 0, total: 0 };
+        return `<tr><td>${label}</td><td>${nf.format(c.users)}</td><td>${fmtPct(pct(c.users, onboarded))}</td>
+          <td>${nf.format(c.total)}</td><td>${c.users ? (c.total / c.users).toFixed(1).replace(".", ",") : "–"}</td></tr>`;
+      }).join("");
+
+    // Avis.
+    const f = s.feedback ?? { asked: 0, yes: 0, no: 0, laterOnly: 0, comments: [] };
+    bars($("feedback"), [
+      { name: "Oui, j'adore", value: f.yes, base: f.asked },
+      { name: "Pas vraiment", value: f.no, base: f.asked },
+      { name: "Pas encore répondu (fermée)", value: f.laterOnly, base: f.asked },
+    ].filter(() => f.asked));
+    const platformName = { ios: "iPhone", android: "Android" };
+    $("comments").innerHTML = `<tr><th>Message</th><th>Date</th><th>Téléphone</th></tr>` +
+      (f.comments.length ? f.comments.map((c) => `<tr>
+        <td style="white-space:pre-wrap;max-width:640px">${esc(c.text)}</td>
+        <td style="white-space:nowrap">${c.at ? new Date(c.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "–"}</td>
+        <td>${platformName[c.platform] ?? "–"}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="muted">Aucun message pour l'instant.</td></tr>`);
+  }
+
+  for (const seg of document.querySelectorAll(".seg")) {
+    seg.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      filters[seg.dataset.filter] = b.dataset.value;
+      try { localStorage.setItem("philo_dashboard_filters", JSON.stringify(filters)); } catch (_) {}
+      render();
+    });
+  }
+
+  function show(loggedIn) {
+    $("login").hidden = loggedIn;
+    $("app").hidden = !loggedIn;
+  }
+
+  // Aperçu local avec des données d'exemple (jamais en ligne).
+  if (window.DASHBOARD_DEMO) {
+    data = window.DASHBOARD_DEMO;
+    show(true);
+    render();
+  } else {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } =
+      await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js");
+
+    // Même projet que l'app (lib/backend/firebase/firebase_config.dart).
+    const app = initializeApp({
+      apiKey: "AIzaSyAme5Sp9FptdAfELbyKwVrZNYuTiV3_3sk",
+      authDomain: "affirmation-lguktd.firebaseapp.com",
+      projectId: "affirmation-lguktd",
+      storageBucket: "affirmation-lguktd.firebasestorage.app",
+      messagingSenderId: "446630269981",
+      appId: "1:446630269981:web:b9e54edfc4ec67b49f62f4",
+    });
+    const auth = getAuth(app);
+    const getDashboard = httpsCallable(getFunctions(app), "getDashboard", { timeout: 300000 });
+
+    async function load(refresh = false) {
+      $("refresh").disabled = true;
+      $("refresh").textContent = refresh ? "Calcul en cours…" : "Chargement…";
+      try {
+        data = (await getDashboard({ refresh })).data;
+        show(true);
+        render();
+      } catch (e) {
+        show(false);
+        $("loginError").textContent = e.code === "functions/permission-denied"
+          ? "Ce compte n'a pas accès au tableau de bord."
+          : `Erreur : ${e.message}`;
+      } finally {
+        $("refresh").disabled = false;
+        $("refresh").textContent = "Recalculer maintenant";
+      }
+    }
+
+    $("signIn").addEventListener("click", async () => {
+      $("loginError").textContent = "";
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (e) {
+        $("loginError").textContent = `Connexion impossible : ${e.message}`;
+      }
+    });
+    $("signOut").addEventListener("click", () => signOut(auth));
+    $("refresh").addEventListener("click", () => load(true));
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        load();
+      } else {
+        data = null;
+        show(false);
+      }
+    });
+  }
+</script>
+</body>
+</html>

@@ -35,6 +35,7 @@ Future<int> syncFavoriteAffirmationsToWidget() async {
       await HomeWidget.updateWidget(
         name: 'AffirmationWidget',
         iOSName: 'AffirmationWidget',
+        androidName: 'AffirmationWidgetProvider',
       );
 
       return 0;
@@ -94,6 +95,7 @@ Future<int> syncFavoriteAffirmationsToWidget() async {
     await HomeWidget.updateWidget(
       name: 'AffirmationWidget',
       iOSName: 'AffirmationWidget',
+      androidName: 'AffirmationWidgetProvider',
     );
 
     return uniqueTexts.length;

@@ -35,6 +35,22 @@ class MyaffirmationRecord extends FirestoreRecord {
   String get tags => _tags ?? '';
   bool hasTags() => _tags != null;
 
+  // "kind" field : type d'écrit du journal (manifestation, affirmation,
+  // gratitude). Absent sur les anciennes manifestations.
+  String? _kind;
+  String get kind => _kind ?? '';
+  bool hasKind() => _kind != null;
+
+  // "title" field.
+  String? _title;
+  String get title => _title ?? '';
+  bool hasTitle() => _title != null;
+
+  // "favorite" field.
+  bool? _favorite;
+  bool get favorite => _favorite ?? false;
+  bool hasFavorite() => _favorite != null;
+
   DocumentReference get parentReference => reference.parent.parent!;
 
   void _initializeFields() {
@@ -42,6 +58,9 @@ class MyaffirmationRecord extends FirestoreRecord {
     _createdAt = snapshotData['createdAt'] as DateTime?;
     _text = snapshotData['text'] as String?;
     _tags = snapshotData['tags'] as String?;
+    _kind = snapshotData['kind'] as String?;
+    _title = snapshotData['title'] as String?;
+    _favorite = snapshotData['favorite'] as bool?;
   }
 
   static Query<Map<String, dynamic>> collection([DocumentReference? parent]) =>
@@ -88,6 +107,9 @@ Map<String, dynamic> createMyaffirmationRecordData({
   DateTime? createdAt,
   String? text,
   String? tags,
+  String? kind,
+  String? title,
+  bool? favorite,
 }) {
   final firestoreData = mapToFirestore(
     <String, dynamic>{
@@ -95,6 +117,9 @@ Map<String, dynamic> createMyaffirmationRecordData({
       'createdAt': createdAt,
       'text': text,
       'tags': tags,
+      'kind': kind,
+      'title': title,
+      'favorite': favorite,
     }.withoutNulls,
   );
 
@@ -110,12 +135,22 @@ class MyaffirmationRecordDocumentEquality
     return e1?.affirmationref == e2?.affirmationref &&
         e1?.createdAt == e2?.createdAt &&
         e1?.text == e2?.text &&
-        e1?.tags == e2?.tags;
+        e1?.tags == e2?.tags &&
+        e1?.kind == e2?.kind &&
+        e1?.title == e2?.title &&
+        e1?.favorite == e2?.favorite;
   }
 
   @override
-  int hash(MyaffirmationRecord? e) => const ListEquality()
-      .hash([e?.affirmationref, e?.createdAt, e?.text, e?.tags]);
+  int hash(MyaffirmationRecord? e) => const ListEquality().hash([
+        e?.affirmationref,
+        e?.createdAt,
+        e?.text,
+        e?.tags,
+        e?.kind,
+        e?.title,
+        e?.favorite
+      ]);
 
   @override
   bool isValidKey(Object? o) => o is MyaffirmationRecord;

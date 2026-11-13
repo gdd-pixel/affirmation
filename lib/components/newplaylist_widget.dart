@@ -1,8 +1,8 @@
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
-import '/flutter_flow/flutter_flow_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'newplaylist_model.dart';
@@ -57,50 +57,28 @@ class _NewplaylistWidgetState extends State<NewplaylistWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+          borderSide: BorderSide(color: color, width: 2.0),
+          borderRadius: BorderRadius.circular(16.0),
+        );
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.transparent,
       ),
       child: Container(
         width: 320.0,
-        decoration: BoxDecoration(
-          color: FlutterFlowTheme.of(context).secondaryBackground,
-          boxShadow: [
-            BoxShadow(
-              blurRadius: 24.0,
-              color: Color(0x1A000000),
-              offset: Offset(
-                0.0,
-                8.0,
-              ),
-              spreadRadius: 0.0,
-            )
-          ],
-          borderRadius: BorderRadius.circular(16.0),
-        ),
+        decoration: philCardDecoration(),
         child: Padding(
           padding: EdgeInsetsDirectional.fromSTEB(24.0, 24.0, 24.0, 24.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'New Playlist',
+                'New Playlist'.toUpperCase(),
                 textAlign: TextAlign.center,
-                style: FlutterFlowTheme.of(context).headlineSmall.override(
-                      font: GoogleFonts.interTight(
-                        fontWeight: FlutterFlowTheme.of(context)
-                            .headlineSmall
-                            .fontWeight,
-                        fontStyle: FlutterFlowTheme.of(context)
-                            .headlineSmall
-                            .fontStyle,
-                      ),
-                      letterSpacing: 0.0,
-                      fontWeight:
-                          FlutterFlowTheme.of(context).headlineSmall.fontWeight,
-                      fontStyle:
-                          FlutterFlowTheme.of(context).headlineSmall.fontStyle,
-                    ),
+                style: philTitleStyle(context, fontSize: 20.0),
               ),
               Column(
                 mainAxisSize: MainAxisSize.min,
@@ -111,75 +89,24 @@ class _NewplaylistWidgetState extends State<NewplaylistWidget> {
                     autofocus: false,
                     textInputAction: TextInputAction.next,
                     obscureText: false,
+                    cursorColor: theme.action,
                     decoration: InputDecoration(
                       hintText: 'Playlist name…',
-                      hintStyle:
-                          FlutterFlowTheme.of(context).bodyMedium.override(
-                                font: GoogleFonts.poppins(
-                                  fontWeight: FlutterFlowTheme.of(context)
-                                      .bodyMedium
-                                      .fontWeight,
-                                  fontStyle: FlutterFlowTheme.of(context)
-                                      .bodyMedium
-                                      .fontStyle,
-                                ),
-                                letterSpacing: 0.0,
-                                fontWeight: FlutterFlowTheme.of(context)
-                                    .bodyMedium
-                                    .fontWeight,
-                                fontStyle: FlutterFlowTheme.of(context)
-                                    .bodyMedium
-                                    .fontStyle,
-                              ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(
-                          color: FlutterFlowTheme.of(context).alternate,
-                          width: 1.0,
-                        ),
-                        borderRadius: BorderRadius.circular(12.0),
+                      hintStyle: GoogleFonts.poppins(
+                        color: kPhilInactive,
+                        fontSize: 14.0,
+                        fontWeight: FontWeight.w500,
                       ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Color(0x00000000),
-                          width: 1.0,
-                        ),
-                        borderRadius: BorderRadius.circular(12.0),
-                      ),
-                      errorBorder: OutlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Color(0x00000000),
-                          width: 1.0,
-                        ),
-                        borderRadius: BorderRadius.circular(12.0),
-                      ),
-                      focusedErrorBorder: OutlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Color(0x00000000),
-                          width: 1.0,
-                        ),
-                        borderRadius: BorderRadius.circular(12.0),
-                      ),
+                      enabledBorder: border(kPhilSoftPink),
+                      focusedBorder: border(theme.action),
+                      errorBorder: border(theme.error),
+                      focusedErrorBorder: border(theme.error),
                       filled: true,
-                      fillColor: FlutterFlowTheme.of(context).primaryBackground,
+                      fillColor: theme.primary,
                       contentPadding: EdgeInsetsDirectional.fromSTEB(
                           16.0, 16.0, 16.0, 16.0),
                     ),
-                    style: FlutterFlowTheme.of(context).bodyMedium.override(
-                          font: GoogleFonts.poppins(
-                            fontWeight: FlutterFlowTheme.of(context)
-                                .bodyMedium
-                                .fontWeight,
-                            fontStyle: FlutterFlowTheme.of(context)
-                                .bodyMedium
-                                .fontStyle,
-                          ),
-                          letterSpacing: 0.0,
-                          fontWeight: FlutterFlowTheme.of(context)
-                              .bodyMedium
-                              .fontWeight,
-                          fontStyle:
-                              FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                        ),
+                    style: philBodyStyle(context),
                     minLines: 1,
                     validator:
                         _model.textControllerValidator.asValidator(context),
@@ -191,93 +118,66 @@ class _NewplaylistWidgetState extends State<NewplaylistWidget> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                    child: FFButtonWidget(
-                      onPressed: () {
+                    child: _DialogButton(
+                      label: 'Cancel',
+                      primary: false,
+                      onTap: () {
                         print('Button pressed ...');
                       },
-                      text: 'Cancel',
-                      options: FFButtonOptions(
-                        height: 48.0,
-                        padding: EdgeInsets.all(8.0),
-                        iconPadding:
-                            EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
-                        color: FlutterFlowTheme.of(context).secondaryBackground,
-                        textStyle: FlutterFlowTheme.of(context)
-                            .titleSmall
-                            .override(
-                              font: GoogleFonts.interTight(
-                                fontWeight: FlutterFlowTheme.of(context)
-                                    .titleSmall
-                                    .fontWeight,
-                                fontStyle: FlutterFlowTheme.of(context)
-                                    .titleSmall
-                                    .fontStyle,
-                              ),
-                              color: FlutterFlowTheme.of(context).secondaryText,
-                              letterSpacing: 0.0,
-                              fontWeight: FlutterFlowTheme.of(context)
-                                  .titleSmall
-                                  .fontWeight,
-                              fontStyle: FlutterFlowTheme.of(context)
-                                  .titleSmall
-                                  .fontStyle,
-                            ),
-                        elevation: 0.0,
-                        borderSide: BorderSide(
-                          color: FlutterFlowTheme.of(context).alternate,
-                          width: 1.0,
-                        ),
-                        borderRadius: BorderRadius.circular(12.0),
-                      ),
                     ),
                   ),
                   Expanded(
-                    child: FFButtonWidget(
-                      onPressed: () async {
+                    child: _DialogButton(
+                      label: 'Create',
+                      onTap: () async {
                         await PlaylistsRecord.createDoc(currentUserReference!)
                             .set(createPlaylistsRecordData(
                           name: _model.textController.text,
                         ));
                         Navigator.pop(context);
                       },
-                      text: 'Create',
-                      options: FFButtonOptions(
-                        height: 48.0,
-                        padding: EdgeInsets.all(8.0),
-                        iconPadding:
-                            EdgeInsetsDirectional.fromSTEB(0.0, 0.0, 0.0, 0.0),
-                        color: FlutterFlowTheme.of(context).primary,
-                        textStyle:
-                            FlutterFlowTheme.of(context).titleSmall.override(
-                                  font: GoogleFonts.interTight(
-                                    fontWeight: FlutterFlowTheme.of(context)
-                                        .titleSmall
-                                        .fontWeight,
-                                    fontStyle: FlutterFlowTheme.of(context)
-                                        .titleSmall
-                                        .fontStyle,
-                                  ),
-                                  color: Colors.white,
-                                  letterSpacing: 0.0,
-                                  fontWeight: FlutterFlowTheme.of(context)
-                                      .titleSmall
-                                      .fontWeight,
-                                  fontStyle: FlutterFlowTheme.of(context)
-                                      .titleSmall
-                                      .fontStyle,
-                                ),
-                        elevation: 0.0,
-                        borderSide: BorderSide(
-                          color: Colors.transparent,
-                          width: 1.0,
-                        ),
-                        borderRadius: BorderRadius.circular(12.0),
-                      ),
                     ),
                   ),
                 ].divide(SizedBox(width: 12.0)),
               ),
             ].divide(SizedBox(height: 20.0)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton en pilule : rose plein (action) ou rose pâle (secondaire).
+class _DialogButton extends StatelessWidget {
+  const _DialogButton({
+    required this.label,
+    required this.onTap,
+    this.primary = true,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: kPhilButtonHeight,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: primary ? theme.action : kPhilSoftPink,
+          borderRadius: BorderRadius.circular(kPhilButtonRadius),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.poppins(
+            color: primary ? Colors.white : theme.action,
+            fontSize: 15.0,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

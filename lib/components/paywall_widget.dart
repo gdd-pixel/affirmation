@@ -1,6 +1,7 @@
 import '/backend/grammatical_gender.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/custom_functions.dart' as functions;
@@ -127,33 +128,13 @@ class _PaywallWidgetState extends State<PaywallWidget> {
                                     highlightColor: Colors.transparent,
                                     onTap: () async {
                                       var confirmDialogResponse =
-                                          await showDialog<bool>(
-                                                context: context,
-                                                builder: (alertDialogContext) {
-                                                  return AlertDialog(
-                                                    title: Text(accord(
-                                                        'Es-tu sûr·e ?')),
-                                                    content: Text(
-                                                        'Tes préférences seront ignorées si tu continues en accès limité gratuit.'),
-                                                    actions: [
-                                                      TextButton(
-                                                        onPressed: () =>
-                                                            Navigator.pop(
-                                                                alertDialogContext,
-                                                                false),
-                                                        child: Text('Retour'),
-                                                      ),
-                                                      TextButton(
-                                                        onPressed: () =>
-                                                            Navigator.pop(
-                                                                alertDialogContext,
-                                                                true),
-                                                        child: Text('Oui'),
-                                                      ),
-                                                    ],
-                                                  );
-                                                },
-                                              ) ??
+                                          await showPhilConfirmDialog(context,
+                                                  title:
+                                                      accord('Es-tu sûr·e ?'),
+                                                  message:
+                                                      'Tes préférences seront ignorées si tu continues en accès limité gratuit.',
+                                                  cancelLabel: 'Retour',
+                                                  confirmLabel: 'Oui') ??
                                               false;
                                       if (confirmDialogResponse) {
                                         Navigator.pop(context);
@@ -839,10 +820,11 @@ class _PaywallWidgetState extends State<PaywallWidget> {
                           },
                           child: Container(
                             width: MediaQuery.sizeOf(context).width * 0.7,
-                            height: 50.0,
+                            height: kPhilButtonHeight,
                             decoration: BoxDecoration(
                               color: FlutterFlowTheme.of(context).success,
-                              borderRadius: BorderRadius.circular(100.0),
+                              borderRadius:
+                                  BorderRadius.circular(kPhilButtonRadius),
                             ),
                             child: Align(
                               alignment: AlignmentDirectional(0.0, 0.0),

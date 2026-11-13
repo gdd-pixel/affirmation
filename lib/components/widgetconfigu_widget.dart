@@ -1,5 +1,6 @@
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_radio_button.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -52,55 +53,16 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
         child: Column(
           mainAxisSize: MainAxisSize.max,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.max,
-              children: [
-                InkWell(
-                  splashColor: Colors.transparent,
-                  focusColor: Colors.transparent,
-                  hoverColor: Colors.transparent,
-                  highlightColor: Colors.transparent,
-                  onTap: () async {
-                    Navigator.pop(context);
-                  },
-                  child: Icon(
-                    Icons.arrow_back,
-                    color: FlutterFlowTheme.of(context).primaryText,
-                    size: 24.0,
-                  ),
-                ),
-                Container(
-                  decoration: BoxDecoration(),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.max,
-                    children: [
-                      Text(
-                        'Widgets',
-                        style: FlutterFlowTheme.of(context).bodyMedium.override(
-                              font: GoogleFonts.poppins(
-                                fontWeight: FontWeight.w600,
-                                fontStyle: FlutterFlowTheme.of(context)
-                                    .bodyMedium
-                                    .fontStyle,
-                              ),
-                              color: FlutterFlowTheme.of(context).secondary,
-                              fontSize: 20.0,
-                              letterSpacing: 0.0,
-                              fontWeight: FontWeight.w600,
-                              fontStyle: FlutterFlowTheme.of(context)
-                                  .bodyMedium
-                                  .fontStyle,
-                            ),
-                      ),
-                      Icon(
-                        Icons.now_widgets,
-                        color: FlutterFlowTheme.of(context).secondary,
-                        size: 24.0,
-                      ),
-                    ].divide(SizedBox(width: 8.0)),
-                  ),
-                ),
-              ].divide(SizedBox(width: 16.0)),
+            PhilPageHeader(
+              title: 'Widgets',
+              onBack: () async {
+                Navigator.pop(context);
+              },
+              trailing: Icon(
+                Icons.now_widgets,
+                color: FlutterFlowTheme.of(context).action,
+                size: 24.0,
+              ),
             ),
             Expanded(
               child: Container(
@@ -138,15 +100,17 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                         .bodyMedium
                                         .override(
                                           font: GoogleFonts.poppins(
-                                            fontWeight: FontWeight.w600,
+                                            fontWeight: FontWeight.w800,
                                             fontStyle:
                                                 FlutterFlowTheme.of(context)
                                                     .bodyMedium
                                                     .fontStyle,
                                           ),
+                                          color: FlutterFlowTheme.of(context)
+                                              .secondary,
                                           fontSize: 18.0,
                                           letterSpacing: 0.0,
-                                          fontWeight: FontWeight.w600,
+                                          fontWeight: FontWeight.w800,
                                           fontStyle:
                                               FlutterFlowTheme.of(context)
                                                   .bodyMedium
@@ -156,23 +120,14 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                 ],
                               ),
                             ),
-                            Material(
-                              color: Colors.transparent,
-                              elevation: 2.0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16.0),
-                              ),
+                            Padding(
+                              // Place pour l'ombre de la carte.
+                              padding: EdgeInsetsDirectional.fromSTEB(
+                                  0.0, 0.0, 7.0, 7.0),
                               child: Container(
                                 width: double.infinity,
                                 height: 120.0,
-                                decoration: BoxDecoration(
-                                  color: FlutterFlowTheme.of(context).secondary,
-                                  borderRadius: BorderRadius.circular(16.0),
-                                  border: Border.all(
-                                    color:
-                                        FlutterFlowTheme.of(context).secondary,
-                                  ),
-                                ),
+                                decoration: philCardDecoration(),
                                 child: Align(
                                   alignment: AlignmentDirectional(0.0, 0.0),
                                   child: Text(
@@ -188,7 +143,7 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                     .fontStyle,
                                           ),
                                           color: FlutterFlowTheme.of(context)
-                                              .primary,
+                                              .secondary,
                                           fontSize: 18.0,
                                           letterSpacing: 0.0,
                                           fontWeight: FontWeight.bold,
@@ -218,18 +173,16 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                     .bodyMedium
                                     .override(
                                       font: GoogleFonts.poppins(
-                                        fontWeight: FlutterFlowTheme.of(context)
-                                            .bodyMedium
-                                            .fontWeight,
+                                        fontWeight: FontWeight.w700,
                                         fontStyle: FlutterFlowTheme.of(context)
                                             .bodyMedium
                                             .fontStyle,
                                       ),
-                                      fontSize: 20.0,
+                                      color:
+                                          FlutterFlowTheme.of(context).action,
+                                      fontSize: 16.0,
                                       letterSpacing: 0.0,
-                                      fontWeight: FlutterFlowTheme.of(context)
-                                          .bodyMedium
-                                          .fontWeight,
+                                      fontWeight: FontWeight.w700,
                                       fontStyle: FlutterFlowTheme.of(context)
                                           .bodyMedium
                                           .fontStyle,
@@ -250,24 +203,22 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                               child: Container(
                                 decoration: BoxDecoration(),
                                 child: Text(
-                                  'Réglages affichage widget',
+                                  'Réglages affichage widget'.toUpperCase(),
                                   style: FlutterFlowTheme.of(context)
                                       .bodyMedium
                                       .override(
                                         font: GoogleFonts.poppins(
-                                          fontWeight:
-                                              FlutterFlowTheme.of(context)
-                                                  .bodyMedium
-                                                  .fontWeight,
+                                          fontWeight: FontWeight.w800,
                                           fontStyle:
                                               FlutterFlowTheme.of(context)
                                                   .bodyMedium
                                                   .fontStyle,
                                         ),
+                                        color: FlutterFlowTheme.of(context)
+                                            .secondary,
+                                        fontSize: 15.0,
                                         letterSpacing: 0.0,
-                                        fontWeight: FlutterFlowTheme.of(context)
-                                            .bodyMedium
-                                            .fontWeight,
+                                        fontWeight: FontWeight.w800,
                                         fontStyle: FlutterFlowTheme.of(context)
                                             .bodyMedium
                                             .fontStyle,
@@ -276,14 +227,11 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                               ),
                             ),
                             Container(
-                              decoration: BoxDecoration(
-                                color: FlutterFlowTheme.of(context)
-                                    .secondaryBackground,
-                                borderRadius: BorderRadius.circular(16.0),
-                              ),
+                              width: double.infinity,
+                              decoration: philCardDecoration(),
                               child: Padding(
                                 padding: EdgeInsetsDirectional.fromSTEB(
-                                    8.0, 16.0, 8.0, 16.0),
+                                    16.0, 16.0, 16.0, 16.0),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.max,
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,21 +242,16 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                           .bodyMedium
                                           .override(
                                             font: GoogleFonts.poppins(
-                                              fontWeight:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .fontWeight,
+                                              fontWeight: FontWeight.w700,
                                               fontStyle:
                                                   FlutterFlowTheme.of(context)
                                                       .bodyMedium
                                                       .fontStyle,
                                             ),
-                                            fontSize: 16.0,
+                                            color: kPhilSubtitle,
+                                            fontSize: 14.0,
                                             letterSpacing: 0.0,
-                                            fontWeight:
-                                                FlutterFlowTheme.of(context)
-                                                    .bodyMedium
-                                                    .fontWeight,
+                                            fontWeight: FontWeight.w700,
                                             fontStyle:
                                                 FlutterFlowTheme.of(context)
                                                     .bodyMedium
@@ -345,10 +288,11 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                     SnackBar(
                                                       content: Text(
                                                         'changement ok !',
-                                                        style: TextStyle(
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .primary,
+                                                        style:
+                                                            GoogleFonts.poppins(
+                                                          color: Colors.white,
+                                                          fontWeight:
+                                                              FontWeight.w600,
                                                         ),
                                                       ),
                                                       duration: Duration(
@@ -356,7 +300,7 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                       backgroundColor:
                                                           FlutterFlowTheme.of(
                                                                   context)
-                                                              .secondary,
+                                                              .action,
                                                     ),
                                                   );
                                                 } else if (_model
@@ -374,10 +318,11 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                     SnackBar(
                                                       content: Text(
                                                         'changement ok !',
-                                                        style: TextStyle(
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .primary,
+                                                        style:
+                                                            GoogleFonts.poppins(
+                                                          color: Colors.white,
+                                                          fontWeight:
+                                                              FontWeight.w600,
                                                         ),
                                                       ),
                                                       duration: Duration(
@@ -385,7 +330,7 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                       backgroundColor:
                                                           FlutterFlowTheme.of(
                                                                   context)
-                                                              .secondary,
+                                                              .action,
                                                     ),
                                                   );
                                                 } else if (_model
@@ -403,10 +348,11 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                     SnackBar(
                                                       content: Text(
                                                         'changement ok !',
-                                                        style: TextStyle(
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .primary,
+                                                        style:
+                                                            GoogleFonts.poppins(
+                                                          color: Colors.white,
+                                                          fontWeight:
+                                                              FontWeight.w600,
                                                         ),
                                                       ),
                                                       duration: Duration(
@@ -414,7 +360,7 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                       backgroundColor:
                                                           FlutterFlowTheme.of(
                                                                   context)
-                                                              .secondary,
+                                                              .action,
                                                     ),
                                                   );
                                                 } else if (_model
@@ -433,10 +379,11 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                     SnackBar(
                                                       content: Text(
                                                         'changement ok !',
-                                                        style: TextStyle(
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .primary,
+                                                        style:
+                                                            GoogleFonts.poppins(
+                                                          color: Colors.white,
+                                                          fontWeight:
+                                                              FontWeight.w600,
                                                         ),
                                                       ),
                                                       duration: Duration(
@@ -444,7 +391,7 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                       backgroundColor:
                                                           FlutterFlowTheme.of(
                                                                   context)
-                                                              .secondary,
+                                                              .action,
                                                     ),
                                                   );
                                                 }
@@ -476,34 +423,37 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                                 }
                                               }()),
                                               optionHeight: 40.0,
-                                              textStyle:
-                                                  FlutterFlowTheme.of(context)
-                                                      .labelMedium
-                                                      .override(
-                                                        font: GoogleFonts.inter(
-                                                          fontWeight:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .labelMedium
-                                                                  .fontWeight,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .labelMedium
-                                                                  .fontStyle,
-                                                        ),
-                                                        letterSpacing: 0.0,
-                                                        fontWeight:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .labelMedium
-                                                                .fontWeight,
-                                                        fontStyle:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .labelMedium
-                                                                .fontStyle,
-                                                      ),
+                                              textStyle: FlutterFlowTheme.of(
+                                                      context)
+                                                  .labelMedium
+                                                  .override(
+                                                    font: GoogleFonts.poppins(
+                                                      fontWeight:
+                                                          FlutterFlowTheme.of(
+                                                                  context)
+                                                              .labelMedium
+                                                              .fontWeight,
+                                                      fontStyle:
+                                                          FlutterFlowTheme.of(
+                                                                  context)
+                                                              .labelMedium
+                                                              .fontStyle,
+                                                    ),
+                                                    color: FlutterFlowTheme.of(
+                                                            context)
+                                                        .secondary,
+                                                    letterSpacing: 0.0,
+                                                    fontWeight:
+                                                        FlutterFlowTheme.of(
+                                                                context)
+                                                            .labelMedium
+                                                            .fontWeight,
+                                                    fontStyle:
+                                                        FlutterFlowTheme.of(
+                                                                context)
+                                                            .labelMedium
+                                                            .fontStyle,
+                                                  ),
                                               selectedTextStyle:
                                                   FlutterFlowTheme.of(context)
                                                       .bodyMedium
@@ -536,10 +486,9 @@ class _WidgetconfiguWidgetState extends State<WidgetconfiguWidget> {
                                               direction: Axis.vertical,
                                               radioButtonColor:
                                                   FlutterFlowTheme.of(context)
-                                                      .secondary,
+                                                      .action,
                                               inactiveRadioButtonColor:
-                                                  FlutterFlowTheme.of(context)
-                                                      .secondaryText,
+                                                  kPhilInactive,
                                               toggleable: false,
                                               horizontalAlignment:
                                                   WrapAlignment.start,

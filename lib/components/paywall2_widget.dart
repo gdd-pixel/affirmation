@@ -4,6 +4,7 @@ import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/revenue_cat_util.dart' as revenue_cat;
 import 'package:auto_size_text/auto_size_text.dart';
+import '/components/phil_style.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'paywall2_model.dart';
@@ -506,10 +507,10 @@ class _Paywall2WidgetState extends State<Paywall2Widget> {
                     },
                     child: Container(
                       width: MediaQuery.sizeOf(context).width * 0.7,
-                      height: 50.0,
+                      height: kPhilButtonHeight,
                       decoration: BoxDecoration(
                         color: Color(0xFFBC987A),
-                        borderRadius: BorderRadius.circular(100.0),
+                        borderRadius: BorderRadius.circular(kPhilButtonRadius),
                       ),
                       alignment: AlignmentDirectional(0.0, 0.0),
                       child: Text(

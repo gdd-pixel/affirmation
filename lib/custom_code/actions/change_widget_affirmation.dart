@@ -121,6 +121,7 @@ Future<String> changeWidgetAffirmation() async {
     await HomeWidget.updateWidget(
       name: 'AffirmationWidget',
       iOSName: 'AffirmationWidget',
+      androidName: 'AffirmationWidgetProvider',
     );
 
     // ------------------------------------------------------------

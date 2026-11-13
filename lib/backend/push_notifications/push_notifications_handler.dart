@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'serialization_util.dart';
 import '../../flutter_flow/flutter_flow_util.dart';
+import '/components/splash_image.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-
 
 final _handledMessageIds = <String?>{};
 
@@ -78,15 +78,8 @@ class _PushNotificationsHandlerState extends State<PushNotificationsHandler> {
   }
 
   @override
-  Widget build(BuildContext context) => _loading
-      ? Container(
-          color: Colors.transparent,
-          child: Image.asset(
-            'assets/images/#fff1ef_(1).gif',
-            fit: BoxFit.cover,
-          ),
-        )
-      : widget.child;
+  Widget build(BuildContext context) =>
+      _loading ? const SplashImage() : widget.child;
 }
 
 class ParameterData {

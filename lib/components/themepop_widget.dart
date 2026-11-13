@@ -1,13 +1,17 @@
+import '/components/onboarding_paywall.dart' show showPremiumPaywall;
+import '/backend/user_stats.dart';
+import '/backend/daily_missions.dart';
+import '/components/daily_missions_ui.dart';
+import '/custom_code/phil_haptics.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/components/app_themes.dart';
-import '/components/paypaycompo_widget.dart';
+import '/components/phil_style.dart';
 import '/components/theme_grid.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/revenue_cat_util.dart' as revenue_cat;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'themepop_model.dart';
 export 'themepop_model.dart';
@@ -52,27 +56,22 @@ class _ThemepopWidgetState extends State<ThemepopWidget> {
 
   Future<void> _select(PhilTheme theme) async {
     if (!theme.free && !_isPremium) {
-      await showModalBottomSheet(
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        enableDrag: false,
-        context: context,
-        builder: (context) => Padding(
-          padding: MediaQuery.viewInsetsOf(context),
-          child: PaypaycompoWidget(),
-        ),
-      );
+      await showPremiumPaywall(context, from: 'themes');
       if (mounted) {
         setState(() {});
       }
       return;
     }
-    HapticFeedback.selectionClick();
+    PhilHaptics.selectionClick();
     setState(() => _model.themeselec = theme.id);
     await currentUserReference!.update(createUsersRecordData(
       currentheme: theme.id,
       darkmode: theme.isDark,
     ));
+    UserStats.increment('content.themeChanges');
+    if (mounted) {
+      await recordMission(context, DailyMission.theme);
+    }
   }
 
   @override
@@ -86,22 +85,25 @@ class _ThemepopWidgetState extends State<ThemepopWidget> {
       final selected = _family == family;
       return GestureDetector(
         onTap: () {
-          HapticFeedback.selectionClick();
           setState(() => _family = family);
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           decoration: BoxDecoration(
-            color: selected ? app.secondary : Colors.white,
+            color: selected ? app.action : Colors.white,
             borderRadius: BorderRadius.circular(100.0),
+            border: Border.all(
+              color: selected ? app.action : kPhilSoftPink,
+              width: 1.5,
+            ),
           ),
           child: Text(
             label,
             style: GoogleFonts.poppins(
               color: selected ? Colors.white : app.secondary,
               fontSize: 13.0,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
         ),
@@ -121,35 +123,19 @@ class _ThemepopWidgetState extends State<ThemepopWidget> {
             width: 40.0,
             height: 4.0,
             decoration: BoxDecoration(
-              color: app.secondary.withValues(alpha: 0.25),
+              color: kPhilCardShadow.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(100.0),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20.0, 14.0, 8.0, 0.0),
-            child: Row(
-              children: [
-                const SizedBox(width: 40.0),
-                Expanded(
-                  child: Text(
-                    'Sélectionner un thème',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'Motter Corpus',
-                      color: app.secondary,
-                      fontSize: 18.0,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close_rounded,
-                      color: app.secondary, size: 24.0),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(20.0, 14.0, 20.0, 0.0),
+            child: PhilPageHeader(
+              title: 'Sélectionner un thème',
+              onBack: () => Navigator.pop(context),
+              closeIcon: true,
             ),
           ),
-          const SizedBox(height: 12.0),
+          const SizedBox(height: 18.0),
           SizedBox(
             height: 38.0,
             child: ListView(

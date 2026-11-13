@@ -1,0 +1,317 @@
+import 'dart:async';
+
+import '/backend/backend.dart';
+import '/backend/user_stats.dart';
+import '/components/phil_style.dart';
+import '/components/sad_phil.dart';
+import '/components/waving_mascot.dart';
+import '/custom_code/actions/index.dart' as actions;
+import '/custom_code/phil_haptics.dart';
+import '/flutter_flow/flutter_flow_theme.dart';
+import '/flutter_flow/flutter_flow_util.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Pop-up « Est-ce que tu aimes Phil'O ? ».
+///
+/// - Oui : sur iPhone, fenêtre de note de l'App Store ; sur Android, un
+///   simple merci (Google interdit de poser une question avant de demander
+///   une note : la note Android est demandée dans l'onboarding).
+/// - Non : on demande ce qui ne plaît pas.
+///
+/// Réponses dans Firestore, `users/{uid}.stats.feedback` (voir
+/// user_stats.dart), affichées dans le tableau de bord.
+///
+/// Apparition (voir [maybeAskFeedback]) : jamais pendant l'onboarding,
+/// seulement juste après une mission accomplie, à partir du 3e jour où
+/// l'utilisateur accomplit une mission, et :
+/// - plus jamais après « Oui » ;
+/// - pas avant 90 jours après « Non » ;
+/// - pas avant 14 jours si la pop-up a été fermée sans répondre ;
+/// - 3 fois au plus en tout.
+abstract final class FeedbackPrompt {
+  static const _daysKey = 'feedback_mission_days';
+  static const _askedKey = 'feedback_asked_count';
+  static const _nextKey = 'feedback_next_ask';
+  static const _doneKey = 'feedback_done';
+
+  static const _minMissionDays = 3;
+  static const _maxAsks = 3;
+  static const _afterLater = Duration(days: 14);
+  static const _afterNo = Duration(days: 90);
+
+  /// Une mission vient d'être accomplie : ouvre la pop-up si c'est le bon
+  /// moment.
+  static Future<void> maybeAsk(BuildContext context) async {
+    final SharedPreferences prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
+    } catch (_) {
+      return;
+    }
+    final now = DateTime.now();
+    final today = '${now.year}-${now.month}-${now.day}';
+    final days = prefs.getStringList(_daysKey) ?? [];
+    if (!days.contains(today)) {
+      days.add(today);
+      await prefs.setStringList(
+          _daysKey, days.skip(days.length - _minMissionDays).toList());
+    }
+    final next = DateTime.tryParse(prefs.getString(_nextKey) ?? '');
+    if (days.length < _minMissionDays ||
+        (prefs.getBool(_doneKey) ?? false) ||
+        (prefs.getInt(_askedKey) ?? 0) >= _maxAsks ||
+        (next != null && now.isBefore(next))) {
+      return;
+    }
+    await prefs.setInt(_askedKey, (prefs.getInt(_askedKey) ?? 0) + 1);
+    // En attendant la réponse : pop-up fermée = « plus tard ».
+    await prefs.setString(_nextKey, now.add(_afterLater).toIso8601String());
+    if (context.mounted) {
+      await show(context, source: 'auto');
+    }
+  }
+
+  /// Ouvre la pop-up ([source] : `auto` après une mission, `profile`
+  /// depuis « Donner mon avis »).
+  static Future<void> show(BuildContext context,
+      {required String source}) async {
+    UserStats.increment('feedback.asks');
+    unawaited(UserStats.set({
+      'feedback.lastAskedAt': FieldValue.serverTimestamp(),
+      'feedback.lastSource': source,
+    }));
+    final answer = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => const _FeedbackSheet(),
+    );
+    if (answer == null) {
+      UserStats.increment('feedback.later');
+    }
+  }
+
+  static Future<void> _answered(String answer) async {
+    UserStats.increment('feedback.$answer');
+    unawaited(UserStats.set({
+      'feedback.answer': answer,
+      'feedback.answeredAt': FieldValue.serverTimestamp(),
+    }));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (answer == 'yes') {
+        await prefs.setBool(_doneKey, true);
+      } else {
+        await prefs.setString(
+            _nextKey, DateTime.now().add(_afterNo).toIso8601String());
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> _sendComment(String text) => UserStats.set({
+        'feedback.comments': FieldValue.arrayUnion([
+          {'text': text, 'at': Timestamp.now()},
+        ]),
+      });
+}
+
+enum _Stage { ask, thanks, form, sent }
+
+class _FeedbackSheet extends StatefulWidget {
+  const _FeedbackSheet();
+
+  @override
+  State<_FeedbackSheet> createState() => _FeedbackSheetState();
+}
+
+class _FeedbackSheetState extends State<_FeedbackSheet> {
+  var _stage = _Stage.ask;
+  String? _answer;
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _yes() async {
+    PhilHaptics.celebrate();
+    _answer = 'yes';
+    unawaited(FeedbackPrompt._answered('yes'));
+    if (isAndroid) {
+      setState(() => _stage = _Stage.thanks);
+      return;
+    }
+    Navigator.pop(context, 'yes');
+    await actions.showInAppReview();
+  }
+
+  void _no() {
+    _answer = 'no';
+    unawaited(FeedbackPrompt._answered('no'));
+    setState(() => _stage = _Stage.form);
+  }
+
+  void _send() {
+    final text = _text.text.trim();
+    if (text.isEmpty) {
+      return;
+    }
+    unawaited(FeedbackPrompt._sendComment(text));
+    FocusScope.of(context).unfocus();
+    setState(() => _stage = _Stage.sent);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    return Padding(
+      padding: MediaQuery.viewInsetsOf(context),
+      child: Container(
+        decoration: BoxDecoration(
+          color: theme.primary,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28.0)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24.0, 12.0, 24.0, 16.0),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 46.0,
+                      height: 5.0,
+                      decoration: BoxDecoration(
+                        color: kPhilSoftPink,
+                        borderRadius: BorderRadius.circular(10.0),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16.0),
+                  ...switch (_stage) {
+                    _Stage.ask => _ask(),
+                    _Stage.thanks => _thanks(
+                        'Merci, ça nous fait super plaisir !',
+                        'Continue comme ça, on est fiers de toi.'),
+                    _Stage.form => _form(),
+                    _Stage.sent => _thanks('Merci pour ton retour !',
+                        'On lit chaque message pour améliorer Phil\'O.'),
+                  },
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _ask() => [
+        const Center(child: WavingMascot(width: 170.0)),
+        const SizedBox(height: 8.0),
+        Text(
+          'Est-ce que tu aimes Phil\'O ?',
+          textAlign: TextAlign.center,
+          style: philTitleStyle(context, fontSize: 21.0),
+        ),
+        const SizedBox(height: 22.0),
+        PhilButton(label: 'Oui, j\'adore', onTap: _yes),
+        const SizedBox(height: 10.0),
+        _secondaryButton('Pas vraiment', _no),
+      ];
+
+  List<Widget> _form() => [
+        const Center(child: SadPhil(width: 150.0)),
+        const SizedBox(height: 12.0),
+        Text(
+          'Qu\'est-ce qui ne te plaît pas ?',
+          textAlign: TextAlign.center,
+          style: philTitleStyle(context, fontSize: 19.0),
+        ),
+        const SizedBox(height: 6.0),
+        Text(
+          'Dis-nous tout, même les petits détails : on lit chaque message.',
+          textAlign: TextAlign.center,
+          style: philSubtitleStyle(),
+        ),
+        const SizedBox(height: 14.0),
+        TextField(
+          controller: _text,
+          autofocus: true,
+          minLines: 4,
+          maxLines: 8,
+          maxLength: 1000,
+          textCapitalization: TextCapitalization.sentences,
+          cursorColor: FlutterFlowTheme.of(context).action,
+          onChanged: (_) => setState(() {}),
+          style: philBodyStyle(context, fontSize: 15.0),
+          decoration: InputDecoration(
+            hintText: 'Ce qui t\'a déçu, ce qui manque…',
+            hintStyle: GoogleFonts.poppins(
+              color: kPhilInactive,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500,
+            ),
+            counterText: '',
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18.0),
+              borderSide: const BorderSide(color: kPhilSoftPink, width: 1.5),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18.0),
+              borderSide: BorderSide(
+                  color: FlutterFlowTheme.of(context).action, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12.0),
+        PhilButton(
+          label: 'Envoyer',
+          enabled: _text.text.trim().isNotEmpty,
+          onTap: _send,
+        ),
+        const SizedBox(height: 4.0),
+        _secondaryButton('Plus tard', () => Navigator.pop(context, _answer)),
+      ];
+
+  List<Widget> _thanks(String title, String message) => [
+        Center(
+          child: Image.asset('assets/images/Untitled_design_(63).png',
+              width: 170.0, height: 170.0),
+        ),
+        const SizedBox(height: 8.0),
+        Text(title,
+            textAlign: TextAlign.center,
+            style: philTitleStyle(context, fontSize: 20.0)),
+        const SizedBox(height: 6.0),
+        Text(message, textAlign: TextAlign.center, style: philSubtitleStyle()),
+        const SizedBox(height: 22.0),
+        PhilButton(
+            label: 'Fermer', onTap: () => Navigator.pop(context, _answer)),
+      ];
+
+  Widget _secondaryButton(String label, VoidCallback onTap) => TextButton(
+        onPressed: onTap,
+        child: Text(
+          label,
+          style: GoogleFonts.poppins(
+            color: kPhilSubtitle,
+            fontSize: 15.0,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+}

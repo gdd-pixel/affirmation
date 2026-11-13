@@ -21,9 +21,9 @@ import CoreHaptics
 /// Vibrations de l'exercice de respiration (canal `philo/breath_haptics`,
 /// côté Dart : lib/custom_code/breath_haptics.dart).
 ///
-/// Une vibration continue, discrète, dont l'intensité suit le souffle, et
-/// par-dessus des chocs ponctuels qui se resserrent pendant l'inspiration
-/// (une jauge qui se remplit) puis s'espacent pendant l'expiration.
+/// Inspiration : une vibration continue, discrète, dont l'intensité suit le
+/// souffle, et par-dessus des chocs ponctuels qui se resserrent (une jauge
+/// qui se remplit). L'expiration est silencieuse.
 final class BreathHaptics {
   private var engine: CHHapticEngine?
   private var players: [CHHapticAdvancedPatternPlayer] = []
@@ -41,8 +41,12 @@ final class BreathHaptics {
       switch call.method {
       case "inhale":
         result(self.play { try self.inhalePatterns(seconds) })
-      case "exhale":
-        result(self.play { try self.exhalePatterns(seconds) })
+      case "talk":
+        let intensity = (arguments?["intensity"] as? Double) ?? 0.6
+        result(self.talk(seconds: seconds, intensity: intensity))
+      case "pattern":
+        let events = (arguments?["events"] as? [[String: Double]]) ?? []
+        result(self.playPattern(events))
       case "stop":
         self.stop()
         result(nil)
@@ -65,6 +69,70 @@ final class BreathHaptics {
       for player in players {
         try player.start(atTime: CHHapticTimeImmediate)
       }
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /// Petite vibration continue quand Phil' parle (une par syllabe). Joue à
+  /// côté des motifs de respiration, sans les arrêter.
+  private func talk(seconds: Double, intensity: Double) -> Bool {
+    guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
+      return false
+    }
+    do {
+      let engine = try startedEngine()
+      let event = CHHapticEvent(
+        eventType: .hapticContinuous,
+        parameters: [
+          CHHapticEventParameter(
+            parameterID: .hapticIntensity, value: Float(intensity)),
+          CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.3),
+        ],
+        relativeTime: 0,
+        duration: seconds)
+      let player = try engine.makePlayer(
+        with: try CHHapticPattern(events: [event], parameters: []))
+      try player.start(atTime: CHHapticTimeImmediate)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /// Motif libre envoyé par l'app (`PhilHaptics`) : chaque événement a un
+  /// début `time`, une durée `duration` (0 = choc bref), une intensité et un
+  /// mordant (`sharpness`). Joue à côté des motifs de respiration.
+  private func playPattern(_ events: [[String: Double]]) -> Bool {
+    guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
+      !events.isEmpty
+    else {
+      return false
+    }
+    do {
+      let engine = try startedEngine()
+      let hapticEvents = events.map { event -> CHHapticEvent in
+        let duration = event["duration"] ?? 0
+        let parameters = [
+          CHHapticEventParameter(
+            parameterID: .hapticIntensity,
+            value: Float(event["intensity"] ?? 0.6)),
+          CHHapticEventParameter(
+            parameterID: .hapticSharpness,
+            value: Float(event["sharpness"] ?? 0.3)),
+        ]
+        return duration > 0
+          ? CHHapticEvent(
+            eventType: .hapticContinuous, parameters: parameters,
+            relativeTime: event["time"] ?? 0, duration: duration)
+          : CHHapticEvent(
+            eventType: .hapticTransient, parameters: parameters,
+            relativeTime: event["time"] ?? 0)
+      }
+      let player = try engine.makePlayer(
+        with: try CHHapticPattern(events: hapticEvents, parameters: []))
+      try player.start(atTime: CHHapticTimeImmediate)
       return true
     } catch {
       return false
@@ -159,37 +227,6 @@ final class BreathHaptics {
     return [
       try CHHapticPattern(events: [swell], parameterCurves: [intensity]),
       try CHHapticPattern(events: filling + [full], parameters: []),
-    ]
-  }
-
-  /// Expiration : l'inverse. Le fond continu s'éteint lentement, et les
-  /// chocs faiblissent.
-  private func exhalePatterns(_ seconds: Double) throws -> [CHHapticPattern] {
-    let release = CHHapticEvent(
-      eventType: .hapticContinuous,
-      parameters: [
-        CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.1),
-      ],
-      relativeTime: 0,
-      duration: seconds)
-    // 9 chocs qui suivent le cercle (le dernier vers 4,7 s pour 6 s).
-    let emptying = ticks(
-      count: 9,
-      seconds: seconds,
-      strength: { Float(1.0 - 0.5 * $0) })
-    let intensity = CHHapticParameterCurve(
-      parameterID: .hapticIntensityControl,
-      controlPoints: [
-        .init(relativeTime: 0, value: 0.6),
-        .init(relativeTime: seconds * 0.3, value: 0.4),
-        .init(relativeTime: seconds * 0.7, value: 0.15),
-        .init(relativeTime: seconds, value: 0.0),
-      ],
-      relativeTime: 0)
-    return [
-      try CHHapticPattern(events: [release], parameterCurves: [intensity]),
-      try CHHapticPattern(events: emptying, parameters: []),
     ]
   }
 }

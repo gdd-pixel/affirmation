@@ -334,16 +334,16 @@ struct AffirmationWidgetEntryView: View {
             return .caption
 
         case .accessoryCircular:
-            return .caption2
-
-        case .accessoryRectangular:
             return .caption
 
+        case .accessoryRectangular:
+            return .system(size: 15)
+
         case .systemMedium:
-            return .title3
+            return .title2
 
         default:
-            return .headline
+            return .title3
         }
     }
 

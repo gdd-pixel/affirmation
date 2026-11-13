@@ -12,7 +12,7 @@ const kThemeFamilyLabels = {
 };
 
 /// Police des affirmations d'un thème.
-enum ThemeFont { motter, lilita, abril, bellota }
+enum ThemeFont { motter, lilita, abril, bellota, poppins }
 
 /// Thème de la page principale : fond, couleur et police des affirmations.
 ///
@@ -96,6 +96,14 @@ class PhilTheme {
           fontSize: fontSize + 1.0,
           fontWeight: FontWeight.w900,
         );
+      // Police de l'app (thème de base « Crème »).
+      case ThemeFont.poppins:
+        return GoogleFonts.poppins(
+          color: textColor,
+          fontSize: fontSize + 1.0,
+          fontWeight: FontWeight.w700,
+          height: 1.3,
+        );
       case ThemeFont.motter:
         return TextStyle(
           fontFamily: 'Motter Corpus',
@@ -108,7 +116,8 @@ class PhilTheme {
 }
 
 const _brown = Color(0xFF473026);
-const _cream = Color(0xFFFFF1EF);
+const _cream = Color(0xFFFDF9F8);
+const _ink = Color(0xFF2B292A);
 const _white = Color(0xFFFFFFFF);
 const _plum = Color(0xFF370924);
 const _forest = Color(0xFF14301D);
@@ -120,8 +129,10 @@ const kPhilThemes = <PhilTheme>[
     id: 'base1',
     name: 'Crème',
     families: {ThemeFamily.minimal},
+    // Mêmes fond, couleur de texte et police que le reste de l'app.
     color: _cream,
-    textColor: _brown,
+    textColor: _ink,
+    font: ThemeFont.poppins,
     free: true,
   ),
   PhilTheme(

@@ -211,3 +211,8 @@ exports.onUserDeleted = functions.auth.user().onDelete(async (user) => {
   let userRef = firestore.doc("users/" + user.uid);
   await firestore.collection("users").doc(user.uid).delete();
 });
+
+// Tableau de bord (voir dashboard.js).
+const dashboard = require("./dashboard");
+exports.buildDashboard = dashboard.buildDashboard;
+exports.getDashboard = dashboard.getDashboard;

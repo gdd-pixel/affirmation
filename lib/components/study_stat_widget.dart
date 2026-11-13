@@ -1,3 +1,4 @@
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -15,8 +16,10 @@ class StudyStatWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strong = FlutterFlowTheme.of(context).secondary;
-    final muted = strong.withValues(alpha: 0.75);
+    final theme = FlutterFlowTheme.of(context);
+    // Graphique et mots en gras : couleur de l'app.
+    final strong = theme.action;
+    final muted = theme.secondary.withValues(alpha: 0.75);
 
     TextStyle textStyle(Color color, FontWeight weight) => GoogleFonts.poppins(
           color: color,
@@ -46,7 +49,7 @@ class StudyStatWidget extends StatelessWidget {
               lineWidth: 11.0,
               circularStrokeCap: CircularStrokeCap.round,
               progressColor: strong,
-              backgroundColor: const Color(0xFFEBDAD3),
+              backgroundColor: kPhilSoftPink,
               center: Text(
                 '${(value * 100).round()}%',
                 style: GoogleFonts.poppins(

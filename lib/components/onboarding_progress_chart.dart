@@ -70,6 +70,7 @@ class _OnboardingProgressChartState extends State<OnboardingProgressChart>
                 painter: _ProgressChartPainter(
                   progress: Curves.easeInOut.transform(_controller.value),
                   ink: theme.secondary,
+                  accent: theme.action,
                   muted: const Color(0xFFD8CBC8),
                   labelStyle: GoogleFonts.poppins(
                     color: theme.secondary,
@@ -128,6 +129,7 @@ class _ProgressChartPainter extends CustomPainter {
   const _ProgressChartPainter({
     required this.progress,
     required this.ink,
+    required this.accent,
     required this.muted,
     required this.labelStyle,
     required this.axisStyle,
@@ -136,6 +138,9 @@ class _ProgressChartPainter extends CustomPainter {
   /// Part du graphique dévoilée, de gauche à droite (0 à 1).
   final double progress;
   final Color ink;
+
+  /// Courbe « avec Phil'O » : couleur de l'app.
+  final Color accent;
   final Color muted;
   final TextStyle labelStyle;
   final TextStyle axisStyle;
@@ -187,7 +192,10 @@ class _ProgressChartPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [ink.withValues(alpha: 0.22), ink.withValues(alpha: 0.0)],
+          colors: [
+            accent.withValues(alpha: 0.25),
+            accent.withValues(alpha: 0.0)
+          ],
         ).createShader(chart),
     );
 
@@ -196,7 +204,7 @@ class _ProgressChartPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 4.0;
     canvas.drawPath(withoutPath, stroke..color = muted);
-    canvas.drawPath(withPath, stroke..color = ink);
+    canvas.drawPath(withPath, stroke..color = accent);
     canvas.restore();
 
     // Jalons : apparaissent quand la courbe les atteint.
@@ -221,7 +229,7 @@ class _ProgressChartPainter extends CustomPainter {
       if (last) {
         _paintBadge(canvas, point, reached);
       } else {
-        canvas.drawCircle(point, 8.0 * reached, Paint()..color = ink);
+        canvas.drawCircle(point, 8.0 * reached, Paint()..color = accent);
         canvas.drawCircle(point, 4.0 * reached, Paint()..color = Colors.white);
       }
 

@@ -254,6 +254,7 @@ Future<String> syncWidgetContent() async {
     await HomeWidget.updateWidget(
       name: 'AffirmationWidget',
       iOSName: 'AffirmationWidget',
+      androidName: 'AffirmationWidgetProvider',
     );
 
     // Exemple de résultat :
@@ -295,6 +296,12 @@ Future<List<String>> _loadSubcollectionTexts({
     }
 
     final Map<String, dynamic> data = rawData;
+
+    // Les gratitudes du journal ne sont pas des affirmations : pas sur le
+    // widget.
+    if (data['kind'] == 'gratitude') {
+      continue;
+    }
 
     // Première possibilité :
     // le texte est directement enregistré dans le document.

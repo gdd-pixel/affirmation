@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import '/custom_code/phil_haptics.dart';
 import '/backend/notification_settings.dart';
 import '/components/affirmation_source.dart';
+import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/permissions_util.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'notifpage_model.dart';
@@ -97,7 +98,7 @@ class _NotifpageWidgetState extends State<NotifpageWidget>
   /// Applique une modification et l'enregistre peu après (plusieurs appuis
   /// rapides sur « + » ne déclenchent qu'un enregistrement).
   void _update(NotificationSettings settings) {
-    HapticFeedback.selectionClick();
+    PhilHaptics.selectionClick();
     setState(() => _settings = settings);
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 700), () {
@@ -115,43 +116,18 @@ class _NotifpageWidgetState extends State<NotifpageWidget>
       body: SafeArea(
         child: settings == null
             ? Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(theme.secondary),
+                child: CircularProgressIndicator.adaptive(
+                  valueColor: AlwaysStoppedAnimation<Color>(theme.action),
                 ),
               )
             : ListView(
-                padding: const EdgeInsets.fromLTRB(20.0, 8.0, 20.0, 32.0),
+                padding: const EdgeInsets.fromLTRB(24.0, 12.0, 24.0, 32.0),
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => context.safePop(),
-                      style: TextButton.styleFrom(
-                        foregroundColor: theme.secondary,
-                        padding: EdgeInsets.zero,
-                      ),
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                          size: 18.0),
-                      label: Text(
-                        'Profil',
-                        style: GoogleFonts.poppins(
-                          color: theme.secondary,
-                          fontSize: 16.0,
-                        ),
-                      ),
-                    ),
+                  PhilPageHeader(
+                    title: 'Notifications',
+                    onBack: () => context.safePop(),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(0.0, 6.0, 0.0, 18.0),
-                    child: Text(
-                      'Notifications',
-                      style: TextStyle(
-                        fontFamily: 'Motter Corpus',
-                        color: theme.secondary,
-                        fontSize: 24.0,
-                      ),
-                    ),
-                  ),
+                  const SizedBox(height: 22.0),
                   if (_systemAllowed == false && settings.enabled) ...[
                     _SystemPermissionBanner(onAllow: _allowInSystem),
                     const SizedBox(height: 14.0),
@@ -174,7 +150,7 @@ class _NotifpageWidgetState extends State<NotifpageWidget>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(height: 14.0),
+                          const SizedBox(height: 18.0),
                           _SettingsCard(
                             children: [
                               _StepperRow(
@@ -193,7 +169,7 @@ class _NotifpageWidgetState extends State<NotifpageWidget>
                               ),
                             ],
                           ),
-                          const SizedBox(height: 14.0),
+                          const SizedBox(height: 18.0),
                           _SettingsCard(
                             children: [
                               // Pas d'une heure ; l'heure de début reste avant
@@ -210,8 +186,7 @@ class _NotifpageWidgetState extends State<NotifpageWidget>
                                         start: settings.start + 60))
                                     : null,
                               ),
-                              const Divider(
-                                  height: 1.0, color: Color(0xFFF0E6E3)),
+                              const Divider(height: 1.0, color: kPhilSoftPink),
                               _StepperRow(
                                 label: 'Heure de fin',
                                 value: formatMinutesOfDay(settings.end),
@@ -228,19 +203,18 @@ class _NotifpageWidgetState extends State<NotifpageWidget>
                           ),
                           const SizedBox(height: 28.0),
                           Text(
-                            'Choisis le contenu de tes notifications',
+                            'Choisis le contenu de tes notifications'
+                                .toUpperCase(),
                             style: GoogleFonts.poppins(
                               color: theme.secondary,
                               fontSize: 15.0,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
+                          const SizedBox(height: 4.0),
                           Text(
                             'Sélectionne la source des affirmations à afficher',
-                            style: GoogleFonts.poppins(
-                              color: theme.secondaryText,
-                              fontSize: 11.0,
-                            ),
+                            style: philSubtitleStyle(fontSize: 12.0),
                           ),
                           const SizedBox(height: 14.0),
                           for (final source in kAffirmationSources)
@@ -271,12 +245,9 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return PhilCard(
       padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 4.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.0),
-      ),
+      shadowOffset: 5.0,
       child: Column(children: children),
     );
   }
@@ -306,13 +277,14 @@ class _SwitchRow extends StatelessWidget {
               style: GoogleFonts.poppins(
                 color: theme.secondary,
                 fontSize: 16.0,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
           Switch.adaptive(
             value: value,
             onChanged: onChanged,
-            activeTrackColor: theme.secondary,
+            activeTrackColor: theme.action,
           ),
         ],
       ),
@@ -347,8 +319,11 @@ class _StepperRow extends StatelessWidget {
               width: 30.0,
               height: 30.0,
               decoration: BoxDecoration(
-                color: theme.secondary,
-                borderRadius: BorderRadius.circular(6.0),
+                color: theme.action,
+                shape: BoxShape.circle,
+                boxShadow: const [
+                  BoxShadow(color: kPhilActionShadow, offset: Offset(0.0, 2.0)),
+                ],
               ),
               child: Icon(icon, color: Colors.white, size: 20.0),
             ),
@@ -365,6 +340,7 @@ class _StepperRow extends StatelessWidget {
               style: GoogleFonts.poppins(
                 color: theme.secondary,
                 fontSize: 16.0,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -377,7 +353,7 @@ class _StepperRow extends StatelessWidget {
               style: GoogleFonts.poppins(
                 color: theme.secondary,
                 fontSize: 15.0,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -400,12 +376,12 @@ class _SystemPermissionBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFE8DC),
-        borderRadius: BorderRadius.circular(16.0),
+        color: kPhilSoftPink,
+        borderRadius: BorderRadius.circular(22.0),
       ),
       child: Row(
         children: [
-          Icon(Icons.notifications_off_rounded, color: theme.secondary),
+          Icon(Icons.notifications_off_rounded, color: theme.action),
           const SizedBox(width: 12.0),
           Expanded(
             child: Text(
@@ -414,6 +390,7 @@ class _SystemPermissionBanner extends StatelessWidget {
               style: GoogleFonts.poppins(
                 color: theme.secondary,
                 fontSize: 12.0,
+                fontWeight: FontWeight.w600,
                 height: 1.4,
               ),
             ),
@@ -422,7 +399,7 @@ class _SystemPermissionBanner extends StatelessWidget {
           TextButton(
             onPressed: onAllow,
             style: TextButton.styleFrom(
-              backgroundColor: theme.secondary,
+              backgroundColor: theme.action,
               foregroundColor: Colors.white,
               shape: const StadiumBorder(),
             ),
@@ -430,7 +407,7 @@ class _SystemPermissionBanner extends StatelessWidget {
               'Activer',
               style: GoogleFonts.poppins(
                 fontSize: 12.0,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),

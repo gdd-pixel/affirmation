@@ -1,17 +1,20 @@
+import '/custom_code/phil_haptics.dart';
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
+import '/backend/delete_account.dart';
+import '/components/feedback_prompt.dart';
 import '/components/hold_to_trigger.dart';
+import '/components/onboarding_paywall.dart'
+    show buildPremiumPaywall, showPaywallScreen;
 import '/components/streak_week.dart';
-import '/components/paywall_widget.dart';
+import '/components/phil_style.dart';
 import '/components/themepop_widget.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/tester_mode.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/index.dart';
-import 'package:auto_size_text/auto_size_text.dart';
+import '/inscription/intro_story.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'avantsettings_model.dart';
 export 'avantsettings_model.dart';
@@ -67,7 +70,6 @@ class _AvantsettingsWidgetState extends State<AvantsettingsWidget> {
   }
 
   Future<void> _openThemes() async {
-    HapticFeedback.heavyImpact();
     await showModalBottomSheet(
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -90,37 +92,73 @@ class _AvantsettingsWidgetState extends State<AvantsettingsWidget> {
     router.goNamed(InscriptionWidget.routeName);
   }
 
+  /// « Supprimer mon compte » : après confirmation, efface les données et le
+  /// compte, puis revient à l'accueil de l'onboarding.
+  Future<void> _deleteAccount() async {
+    PhilHaptics.mediumImpact();
+    final confirmed = await showPhilConfirmDialog(
+      context,
+      title: 'Supprimer ton compte ?',
+      message: 'Tes favoris, tes affirmations, ta série et tes préférences '
+          'seront définitivement supprimés. Cette action est irréversible.\n\n'
+          'Ton abonnement n\'est pas résilié automatiquement : gère-le dans '
+          '${isiOS ? 'les réglages de ton compte Apple' : 'Google Play'}.',
+      confirmLabel: 'Supprimer',
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    final router = GoRouter.of(context);
+    router.prepareAuthEvent();
+    final result = await deleteAccount();
+    if (!mounted) {
+      return;
+    }
+    if (result == DeleteAccountResult.deleted) {
+      Navigator.pop(context);
+      router.goNamed(InscriptionWidget.routeName);
+      return;
+    }
+    await showPhilConfirmDialog(
+      context,
+      title: 'Suppression impossible',
+      message: result == DeleteAccountResult.needsSignIn
+          ? 'Pour ta sécurité, reconnecte-toi à ton compte puis réessaie.'
+          : 'Vérifie ta connexion internet et réessaie.',
+      confirmLabel: 'OK',
+      cancelLabel: 'Fermer',
+    );
+  }
+
   /// Geste secret (appui de 3 s sur « Votre série ») : rejoue l'onboarding
   /// depuis le début, avec le même compte.
   Future<void> _replayOnboarding() async {
-    HapticFeedback.heavyImpact();
+    PhilHaptics.heavyImpact();
     final router = GoRouter.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Revoir l\'introduction ?'),
-        content: const Text(
-          'Tu vas reparcourir les écrans de bienvenue de Phil\'O depuis le '
-          'début. Tes favoris, ta série et ton abonnement sont conservés.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Recommencer'),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await showPhilConfirmDialog(context,
+        title: 'Revoir l\'introduction ?',
+        message:
+            'Tu vas reparcourir les écrans de bienvenue de Phil\'O depuis le début. Tes favoris, ta série et ton abonnement sont conservés.',
+        confirmLabel: 'Recommencer');
     if (confirmed != true || !mounted) {
       return;
     }
     Navigator.pop(context);
     InscriptionWidget.replayRequested = true;
     router.goNamed(InscriptionWidget.routeName);
+  }
+
+  /// Test : ouvre l'introduction animée d'avant l'onboarding ; « Commencer »
+  /// la referme.
+  void _openIntroStory() {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.push(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (context) =>
+          PhilIntroStory(onStart: () => Navigator.of(context).pop()),
+    ));
   }
 
   void _openNotifications() {
@@ -133,791 +171,297 @@ class _AvantsettingsWidgetState extends State<AvantsettingsWidget> {
     context.pushNamed(PratiqueWidget.routeName);
   }
 
-  /// Ligne de la section « Paramètres ».
+  /// Ligne de la section « Paramètres » : carte blanche à ombre rose.
   Widget _settingsRow({
     required IconData icon,
     required String label,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      splashColor: Colors.transparent,
-      focusColor: Colors.transparent,
-      hoverColor: Colors.transparent,
-      highlightColor: Colors.transparent,
+    final theme = FlutterFlowTheme.of(context);
+    return PhilCard(
       onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        height: 56.0,
-        padding: const EdgeInsets.all(16.0),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: const [
-            BoxShadow(
-              blurRadius: 4.0,
-              color: Color(0x1A000000),
-              offset: Offset(0.0, 1.0),
+      radius: 18.0,
+      shadowOffset: 0.0,
+      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
+      child: Row(
+        children: [
+          Container(
+            width: 36.0,
+            height: 36.0,
+            decoration: const BoxDecoration(
+              color: kPhilSoftPink,
+              shape: BoxShape.circle,
             ),
-          ],
-          borderRadius: BorderRadius.circular(16.0),
-        ),
-        child: Row(
-          children: [
-            Icon(icon,
-                color: FlutterFlowTheme.of(context).secondary, size: 24.0),
-            const SizedBox(width: 16.0),
-            Expanded(
-              child: Text(
-                label,
-                style: GoogleFonts.raleway(color: const Color(0xFF14181B)),
-              ),
+            child: Icon(icon, color: theme.action, size: 20.0),
+          ),
+          const SizedBox(width: 14.0),
+          Expanded(
+            child: Text(
+              label,
+              style: philBodyStyle(context, fontWeight: FontWeight.w600),
             ),
-            const Icon(Icons.chevron_right,
-                color: Color(0xFF57636C), size: 24.0),
-          ],
-        ),
+          ),
+          const Icon(Icons.chevron_right_rounded,
+              color: kPhilInactive, size: 24.0),
+        ],
       ),
     );
   }
 
+  /// Carte « Votre série » : nombre de jours et semaine en cours.
+  Widget _streakCard() {
+    final theme = FlutterFlowTheme.of(context);
+    return PhilCard(
+      shadowOffset: 0.0,
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            splashColor: Colors.transparent,
+            focusColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            onTap: () async {
+              context.pushNamed(NotifpageWidget.routeName);
+            },
+            // Un appui long n'ouvre pas la page (voir le geste ci-dessous).
+            onLongPress: () {},
+            // Geste secret : 3 s pour revoir l'onboarding.
+            child: HoldToTrigger(
+              onTrigger: _replayOnboarding,
+              child: Text(
+                'Votre série '.toUpperCase(),
+                style: philTitleStyle(context, fontSize: 15.0),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14.0),
+          Row(
+            children: [
+              InkWell(
+                splashColor: Colors.transparent,
+                focusColor: Colors.transparent,
+                hoverColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                onTap: () async {
+                  context.pushNamed(InscriptionWidget.routeName);
+                },
+                child: Container(
+                  width: 72.0,
+                  height: 72.0,
+                  decoration: BoxDecoration(
+                    color: theme.action,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AuthUserStreamWidget(
+                        builder: (context) => InkWell(
+                          splashColor: Colors.transparent,
+                          focusColor: Colors.transparent,
+                          hoverColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          onTap: () async {
+                            context.pushNamed(NotifpageWidget.routeName);
+                          },
+                          child: Text(
+                            valueOrDefault<String>(
+                              valueOrDefault(
+                                      currentUserDocument?.currentstreak, 0)
+                                  .toString(),
+                              '1',
+                            ),
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 25.0,
+                              fontWeight: FontWeight.w800,
+                              height: 1.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                      AuthUserStreamWidget(
+                        builder: (context) => Text(
+                          valueOrDefault<String>(
+                            valueOrDefault(
+                                        currentUserDocument?.currentstreak, 0) >
+                                    1
+                                ? 'jours'
+                                : 'jour',
+                            'jour',
+                          ),
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14.0),
+              // Les 7 jours de la semaine en cours.
+              const Expanded(child: StreakWeek()),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Petit titre de section (« PARAMÈTRES »).
+  Widget _sectionTitle(String label) => Text(
+        label,
+        style: philTitleStyle(context, fontSize: 14.0),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final theme = FlutterFlowTheme.of(context);
+    // La feuille modale retire la marge du haut de MediaQuery : on reprend
+    // celle de l'écran pour passer sous l'heure et la Dynamic Island.
+    final topInset = MediaQueryData.fromView(View.of(context)).padding.top;
+
     return Container(
-      decoration: BoxDecoration(),
-      child: Stack(
-        children: [
-          StreamBuilder<UsersRecord>(
-            stream: UsersRecord.getDocument(currentUserReference!),
-            builder: (context, snapshot) {
-              // Customize what your widget looks like when it's loading.
-              if (!snapshot.hasData) {
-                return Center(
-                  child: SizedBox(
-                    width: 50.0,
-                    height: 50.0,
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        FlutterFlowTheme.of(context).primary,
-                      ),
-                    ),
-                  ),
-                );
-              }
+      color: theme.primary,
+      child: StreamBuilder<UsersRecord>(
+        stream: UsersRecord.getDocument(currentUserReference!),
+        builder: (context, snapshot) {
+          // Chargement du compte.
+          if (!snapshot.hasData) {
+            return Center(
+              child: SizedBox(
+                width: 50.0,
+                height: 50.0,
+                child: CircularProgressIndicator.adaptive(
+                  valueColor: AlwaysStoppedAnimation<Color>(theme.action),
+                ),
+              ),
+            );
+          }
 
-              final pageViewUsersRecord = snapshot.data!;
-
-              return Container(
-                width: double.infinity,
-                child: PageView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  controller: _model.pageViewController ??=
-                      PageController(initialPage: 0),
-                  scrollDirection: Axis.horizontal,
+          return PageView(
+            physics: const NeverScrollableScrollPhysics(),
+            controller: _model.pageViewController ??=
+                PageController(initialPage: 0),
+            scrollDirection: Axis.horizontal,
+            children: [
+              SingleChildScrollView(
+                primary: false,
+                padding: EdgeInsets.fromLTRB(24.0, topInset + 12.0, 24.0, 40.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: double.infinity,
-                      height: double.infinity,
-                      decoration: BoxDecoration(
-                        color: FlutterFlowTheme.of(context).secondaryBackground,
+                    PhilPageHeader(
+                      title: 'Profil',
+                      onBack: () => Navigator.pop(context),
+                      closeIcon: true,
+                    ),
+                    const SizedBox(height: 24.0),
+                    _streakCard(),
+                    const SizedBox(height: 30.0),
+                    _sectionTitle('PARAMÈTRES'),
+                    const SizedBox(height: 14.0),
+                    ...[
+                      _settingsRow(
+                        icon: Icons.notifications_rounded,
+                        label: 'Notifications',
+                        onTap: _openNotifications,
                       ),
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                            24.0, 64.0, 24.0, 0.0),
-                        child: SingleChildScrollView(
-                          primary: false,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.max,
-                                children: [
-                                  InkWell(
-                                    splashColor: Colors.transparent,
-                                    focusColor: Colors.transparent,
-                                    hoverColor: Colors.transparent,
-                                    highlightColor: Colors.transparent,
-                                    onTap: () async {
-                                      Navigator.pop(context);
-                                    },
-                                    child: Icon(
-                                      Icons.close,
-                                      color: FlutterFlowTheme.of(context)
-                                          .secondary,
-                                      size: 30.0,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              InkWell(
-                                splashColor: Colors.transparent,
-                                focusColor: Colors.transparent,
-                                hoverColor: Colors.transparent,
-                                highlightColor: Colors.transparent,
-                                onTap: () async {
-                                  Navigator.pop(context);
-                                  await showModalBottomSheet(
-                                    isScrollControlled: true,
-                                    backgroundColor: Colors.transparent,
-                                    enableDrag: false,
-                                    context: context,
-                                    builder: (context) {
-                                      return Padding(
-                                        padding:
-                                            MediaQuery.viewInsetsOf(context),
-                                        child: PaywallWidget(),
-                                      );
-                                    },
-                                  ).then((value) => safeSetState(() {}));
-
-                                  logFirebaseEvent('buyInterest');
-                                },
-                                child: Container(
-                                  width: double.infinity,
-                                  decoration: BoxDecoration(
-                                    color:
-                                        FlutterFlowTheme.of(context).secondary,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        blurRadius: 12.0,
-                                        color: Color(0x33000000),
-                                        offset: Offset(
-                                          0.0,
-                                          4.0,
-                                        ),
-                                        spreadRadius: 0.0,
-                                      )
-                                    ],
-                                    borderRadius: BorderRadius.circular(24.0),
-                                  ),
-                                  child: Padding(
-                                    padding: EdgeInsetsDirectional.fromSTEB(
-                                        24.0, 24.0, 24.0, 24.0),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Row(
-                                          mainAxisSize: MainAxisSize.max,
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.max,
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  AutoSizeText(
-                                                    'Essayez premium gratuitement',
-                                                    maxLines: 1,
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .titleMedium
-                                                        .override(
-                                                          fontFamily:
-                                                              'Motter Corpus',
-                                                          color: Colors.white,
-                                                          fontSize: 20.0,
-                                                          letterSpacing: 0.0,
-                                                          fontWeight:
-                                                              FontWeight.normal,
-                                                        ),
-                                                  ),
-                                                  Text(
-                                                    'Toutes les catégories, affirmations, et thèmes et sans publicités !',
-                                                    style: FlutterFlowTheme.of(
-                                                            context)
-                                                        .bodyMedium
-                                                        .override(
-                                                          font: GoogleFonts
-                                                              .raleway(
-                                                            fontWeight:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontWeight,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                          color:
-                                                              Color(0xCCFFFFFF),
-                                                          fontSize: 12.0,
-                                                          letterSpacing: 0.0,
-                                                          fontWeight:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontWeight,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontStyle,
-                                                        ),
-                                                  ),
-                                                ].divide(SizedBox(height: 8.0)),
-                                              ),
-                                            ),
-                                            Container(
-                                              width: 35.0,
-                                              height: 35.0,
-                                              decoration: BoxDecoration(
-                                                color: Color(0x33FFF1EF),
-                                                image: DecorationImage(
-                                                  fit: BoxFit.contain,
-                                                  image: Image.network(
-                                                    '',
-                                                  ).image,
-                                                ),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: Align(
-                                                alignment: AlignmentDirectional(
-                                                    0.0, 0.0),
-                                                child: FaIcon(
-                                                  FontAwesomeIcons.crown,
-                                                  color: FlutterFlowTheme.of(
-                                                          context)
-                                                      .primaryBackground,
-                                                  size: 20.0,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ].divide(SizedBox(height: 16.0)),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      blurRadius: 8.0,
-                                      color: Color(0x1A7C6CF2),
-                                      offset: Offset(
-                                        0.0,
-                                        2.0,
-                                      ),
-                                      spreadRadius: 0.0,
-                                    )
-                                  ],
-                                  borderRadius: BorderRadius.circular(24.0),
-                                ),
-                                child: Padding(
-                                  padding: EdgeInsetsDirectional.fromSTEB(
-                                      12.0, 12.0, 12.0, 12.0),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Row(
-                                        mainAxisSize: MainAxisSize.max,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          InkWell(
-                                            splashColor: Colors.transparent,
-                                            focusColor: Colors.transparent,
-                                            hoverColor: Colors.transparent,
-                                            highlightColor: Colors.transparent,
-                                            onTap: () async {
-                                              context.pushNamed(
-                                                  NotifpageWidget.routeName);
-                                            },
-                                            // Un appui long n'ouvre pas la
-                                            // page (voir le geste ci-dessous).
-                                            onLongPress: () {},
-                                            // Geste secret : 3 s pour revoir
-                                            // l'onboarding.
-                                            child: HoldToTrigger(
-                                              onTrigger: _replayOnboarding,
-                                              child: Text(
-                                                'Votre série ',
-                                                style:
-                                                    FlutterFlowTheme.of(context)
-                                                        .titleMedium
-                                                        .override(
-                                                          font: GoogleFonts
-                                                              .interTight(
-                                                            fontWeight:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .titleMedium
-                                                                    .fontWeight,
-                                                            fontStyle:
-                                                                FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .titleMedium
-                                                                    .fontStyle,
-                                                          ),
-                                                          color: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .secondary,
-                                                          letterSpacing: 0.0,
-                                                          fontWeight:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .titleMedium
-                                                                  .fontWeight,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .titleMedium
-                                                                  .fontStyle,
-                                                        ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      Row(
-                                        mainAxisSize: MainAxisSize.max,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.start,
-                                        children: [
-                                          InkWell(
-                                            splashColor: Colors.transparent,
-                                            focusColor: Colors.transparent,
-                                            hoverColor: Colors.transparent,
-                                            highlightColor: Colors.transparent,
-                                            onTap: () async {
-                                              context.pushNamed(
-                                                  InscriptionWidget.routeName);
-                                            },
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                color: Color(0xFFDFAF9F),
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        100.0),
-                                                shape: BoxShape.rectangle,
-                                              ),
-                                              child: Padding(
-                                                padding: EdgeInsetsDirectional
-                                                    .fromSTEB(
-                                                        16.0, 16.0, 16.0, 16.0),
-                                                child: Column(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.center,
-                                                  children: [
-                                                    AuthUserStreamWidget(
-                                                      builder: (context) =>
-                                                          InkWell(
-                                                        splashColor:
-                                                            Colors.transparent,
-                                                        focusColor:
-                                                            Colors.transparent,
-                                                        hoverColor:
-                                                            Colors.transparent,
-                                                        highlightColor:
-                                                            Colors.transparent,
-                                                        onTap: () async {
-                                                          context.pushNamed(
-                                                              NotifpageWidget
-                                                                  .routeName);
-                                                        },
-                                                        child: Text(
-                                                          valueOrDefault<
-                                                              String>(
-                                                            valueOrDefault(
-                                                                    currentUserDocument
-                                                                        ?.currentstreak,
-                                                                    0)
-                                                                .toString(),
-                                                            '1',
-                                                          ),
-                                                          style: FlutterFlowTheme
-                                                                  .of(context)
-                                                              .displaySmall
-                                                              .override(
-                                                                font: GoogleFonts
-                                                                    .interTight(
-                                                                  fontWeight: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .displaySmall
-                                                                      .fontWeight,
-                                                                  fontStyle: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .displaySmall
-                                                                      .fontStyle,
-                                                                ),
-                                                                color: Colors
-                                                                    .white,
-                                                                fontSize: 25.0,
-                                                                letterSpacing:
-                                                                    0.0,
-                                                                fontWeight: FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .displaySmall
-                                                                    .fontWeight,
-                                                                fontStyle: FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .displaySmall
-                                                                    .fontStyle,
-                                                              ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    AuthUserStreamWidget(
-                                                      builder: (context) =>
-                                                          Text(
-                                                        valueOrDefault<String>(
-                                                          valueOrDefault(
-                                                                      currentUserDocument
-                                                                          ?.currentstreak,
-                                                                      0) >
-                                                                  1
-                                                              ? 'jours'
-                                                              : 'jour',
-                                                          'jour',
-                                                        ),
-                                                        style:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .labelSmall
-                                                                .override(
-                                                                  font:
-                                                                      GoogleFonts
-                                                                          .inter(
-                                                                    fontWeight: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .labelSmall
-                                                                        .fontWeight,
-                                                                    fontStyle: FlutterFlowTheme.of(
-                                                                            context)
-                                                                        .labelSmall
-                                                                        .fontStyle,
-                                                                  ),
-                                                                  color: Colors
-                                                                      .white,
-                                                                  letterSpacing:
-                                                                      0.0,
-                                                                  fontWeight: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .labelSmall
-                                                                      .fontWeight,
-                                                                  fontStyle: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .labelSmall
-                                                                      .fontStyle,
-                                                                ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          Expanded(
-                                            child: Container(
-                                              width: double.infinity,
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(16.0),
-                                              ),
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.center,
-                                                children: [
-                                                  // Les 7 jours de la semaine en cours.
-                                                  const StreakWeek(),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ].divide(SizedBox(width: 12.0)),
-                                      ),
-                                    ].divide(SizedBox(height: 16.0)),
-                                  ),
-                                ),
-                              ),
-                              Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'PARAMÈTRES',
-                                    style: FlutterFlowTheme.of(context)
-                                        .labelMedium
-                                        .override(
-                                          font: GoogleFonts.inter(
-                                            fontWeight:
-                                                FlutterFlowTheme.of(context)
-                                                    .labelMedium
-                                                    .fontWeight,
-                                            fontStyle:
-                                                FlutterFlowTheme.of(context)
-                                                    .labelMedium
-                                                    .fontStyle,
-                                          ),
-                                          color: Color(0xFF57636C),
-                                          letterSpacing: 0.0,
-                                          fontWeight:
-                                              FlutterFlowTheme.of(context)
-                                                  .labelMedium
-                                                  .fontWeight,
-                                          fontStyle:
-                                              FlutterFlowTheme.of(context)
-                                                  .labelMedium
-                                                  .fontStyle,
-                                        ),
-                                  ),
-                                  Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _settingsRow(
-                                        icon: Icons.notifications_rounded,
-                                        label: 'Notifications',
-                                        onTap: _openNotifications,
-                                      ),
-                                      _settingsRow(
-                                        icon: Icons.format_paint_rounded,
-                                        label: 'Thèmes',
-                                        onTap: _openThemes,
-                                      ),
-                                      _settingsRow(
-                                        icon: Icons.spa_rounded,
-                                        label: 'Pratique du jour',
-                                        onTap: _openPractice,
-                                      ),
-                                      if (kTesterTools)
-                                        _settingsRow(
-                                          icon: Icons.replay_rounded,
-                                          label:
-                                              'Rejouer l\'introduction (test)',
-                                          onTap: () => Navigator.pop(
-                                              context, kReplayIntroResult),
-                                        ),
-                                      if (kTesterTools)
-                                        _settingsRow(
-                                          icon: Icons.restart_alt_rounded,
-                                          label:
-                                              'Recommencer l\'onboarding (test)',
-                                          onTap: _restartOnboarding,
-                                        ),
-                                      InkWell(
-                                        splashColor: Colors.transparent,
-                                        focusColor: Colors.transparent,
-                                        hoverColor: Colors.transparent,
-                                        highlightColor: Colors.transparent,
-                                        onTap: () async {
-                                          if (isiOS) {
-                                            await launchURL(
-                                                'https://storage.googleapis.com/flutterflow-io-6f20.appspot.com/projects/affirmation-lguktd/assets/a4zk250wyub8/_Conditions_G%C3%A9n%C3%A9rales_d%E2%80%99Utilisation_-_PhilO_Apple_(CGU)_(1).pdf');
-                                          } else {
-                                            await launchURL(
-                                                'https://storage.googleapis.com/flutterflow-io-6f20.appspot.com/projects/affirmation-lguktd/assets/rw4o9r6l6ooy/Conditions_G%C3%A9n%C3%A9rales_d%E2%80%99Utilisation_-_PhilO_App_(CGU)_(1).pdf');
-                                          }
-                                        },
-                                        child: Container(
-                                          width: double.infinity,
-                                          height: 56.0,
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            boxShadow: [
-                                              BoxShadow(
-                                                blurRadius: 4.0,
-                                                color: Color(0x1A000000),
-                                                offset: Offset(
-                                                  0.0,
-                                                  1.0,
-                                                ),
-                                                spreadRadius: 0.0,
-                                              )
-                                            ],
-                                            borderRadius:
-                                                BorderRadius.circular(16.0),
-                                          ),
-                                          child: Padding(
-                                            padding:
-                                                EdgeInsetsDirectional.fromSTEB(
-                                                    16.0, 16.0, 16.0, 16.0),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.max,
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment
-                                                      .spaceBetween,
-                                              children: [
-                                                Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.max,
-                                                  children: [
-                                                    Icon(
-                                                      Icons.edit_document,
-                                                      color:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .secondary,
-                                                      size: 24.0,
-                                                    ),
-                                                    Text(
-                                                      'Conditions générales',
-                                                      style:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .bodyMedium
-                                                              .override(
-                                                                font: GoogleFonts
-                                                                    .raleway(
-                                                                  fontWeight: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontWeight,
-                                                                  fontStyle: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                                ),
-                                                                color: Color(
-                                                                    0xFF14181B),
-                                                                letterSpacing:
-                                                                    0.0,
-                                                                fontWeight: FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontWeight,
-                                                                fontStyle: FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                              ),
-                                                    ),
-                                                  ].divide(
-                                                      SizedBox(width: 16.0)),
-                                                ),
-                                                Icon(
-                                                  Icons.chevron_right,
-                                                  color: Color(0xFF57636C),
-                                                  size: 24.0,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      InkWell(
-                                        splashColor: Colors.transparent,
-                                        focusColor: Colors.transparent,
-                                        hoverColor: Colors.transparent,
-                                        highlightColor: Colors.transparent,
-                                        onTap: () async {
-                                          if (isiOS) {
-                                            await launchURL(
-                                                'https://sites.google.com/view/philo-privacy-policy-french-en/home');
-                                          } else {
-                                            await launchURL(
-                                                'https://sites.google.com/view/philo-privacypolicy-french-eng/home');
-                                          }
-                                        },
-                                        child: Container(
-                                          width: double.infinity,
-                                          height: 56.0,
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            boxShadow: [
-                                              BoxShadow(
-                                                blurRadius: 4.0,
-                                                color: Color(0x1A000000),
-                                                offset: Offset(
-                                                  0.0,
-                                                  1.0,
-                                                ),
-                                                spreadRadius: 0.0,
-                                              )
-                                            ],
-                                            borderRadius:
-                                                BorderRadius.circular(16.0),
-                                          ),
-                                          child: Padding(
-                                            padding:
-                                                EdgeInsetsDirectional.fromSTEB(
-                                                    16.0, 16.0, 16.0, 16.0),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.max,
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment
-                                                      .spaceBetween,
-                                              children: [
-                                                Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.max,
-                                                  children: [
-                                                    Icon(
-                                                      Icons.privacy_tip,
-                                                      color:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .secondary,
-                                                      size: 24.0,
-                                                    ),
-                                                    Text(
-                                                      'Politique de confidentialité',
-                                                      style:
-                                                          FlutterFlowTheme.of(
-                                                                  context)
-                                                              .bodyMedium
-                                                              .override(
-                                                                font: GoogleFonts
-                                                                    .raleway(
-                                                                  fontWeight: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontWeight,
-                                                                  fontStyle: FlutterFlowTheme.of(
-                                                                          context)
-                                                                      .bodyMedium
-                                                                      .fontStyle,
-                                                                ),
-                                                                color: Color(
-                                                                    0xFF14181B),
-                                                                letterSpacing:
-                                                                    0.0,
-                                                                fontWeight: FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontWeight,
-                                                                fontStyle: FlutterFlowTheme.of(
-                                                                        context)
-                                                                    .bodyMedium
-                                                                    .fontStyle,
-                                                              ),
-                                                    ),
-                                                  ].divide(
-                                                      SizedBox(width: 16.0)),
-                                                ),
-                                                Icon(
-                                                  Icons.chevron_right,
-                                                  color: Color(0xFF57636C),
-                                                  size: 24.0,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ].divide(SizedBox(height: 8.0)),
-                                  ),
-                                ].divide(SizedBox(height: 16.0)),
-                              ),
-                            ].divide(SizedBox(height: 24.0)),
+                      _settingsRow(
+                        icon: Icons.format_paint_rounded,
+                        label: 'Thèmes',
+                        onTap: _openThemes,
+                      ),
+                      _settingsRow(
+                        icon: Icons.spa_rounded,
+                        label: 'Pratique du jour',
+                        onTap: _openPractice,
+                      ),
+                      _settingsRow(
+                        icon: Icons.chat_bubble_rounded,
+                        label: 'Donner mon avis',
+                        onTap: () =>
+                            FeedbackPrompt.show(context, source: 'profile'),
+                      ),
+                      if (kTesterTools)
+                        _settingsRow(
+                          icon: Icons.movie_rounded,
+                          label: 'Voir l\'introduction animée (test)',
+                          onTap: _openIntroStory,
+                        ),
+                      if (kTesterTools)
+                        _settingsRow(
+                          icon: Icons.replay_rounded,
+                          label: 'Rejouer l\'introduction (test)',
+                          onTap: () =>
+                              Navigator.pop(context, kReplayIntroResult),
+                        ),
+                      if (kTesterTools)
+                        _settingsRow(
+                          icon: Icons.restart_alt_rounded,
+                          label: 'Recommencer l\'onboarding (test)',
+                          onTap: _restartOnboarding,
+                        ),
+                      if (kTesterTools)
+                        _settingsRow(
+                          icon: Icons.hourglass_bottom_rounded,
+                          label: 'Voir « Essai terminé » (test)',
+                          onTap: () => showPaywallScreen(
+                            context,
+                            buildPremiumPaywall(
+                                from: 'tester', forceLapsed: true),
                           ),
+                        ),
+                      _settingsRow(
+                        icon: Icons.edit_document,
+                        label: 'Conditions générales',
+                        onTap: () async {
+                          if (isiOS) {
+                            await launchURL(
+                                'https://storage.googleapis.com/flutterflow-io-6f20.appspot.com/projects/affirmation-lguktd/assets/a4zk250wyub8/_Conditions_G%C3%A9n%C3%A9rales_d%E2%80%99Utilisation_-_PhilO_Apple_(CGU)_(1).pdf');
+                          } else {
+                            await launchURL(
+                                'https://storage.googleapis.com/flutterflow-io-6f20.appspot.com/projects/affirmation-lguktd/assets/rw4o9r6l6ooy/Conditions_G%C3%A9n%C3%A9rales_d%E2%80%99Utilisation_-_PhilO_App_(CGU)_(1).pdf');
+                          }
+                        },
+                      ),
+                      _settingsRow(
+                        icon: Icons.privacy_tip,
+                        label: 'Politique de confidentialité',
+                        onTap: () async {
+                          if (isiOS) {
+                            await launchURL(
+                                'https://sites.google.com/view/philo-privacy-policy-french-en/home');
+                          } else {
+                            await launchURL(
+                                'https://sites.google.com/view/philo-privacypolicy-french-eng/home');
+                          }
+                        },
+                      ),
+                    ].divide(const SizedBox(height: 14.0)),
+                    const SizedBox(height: 28.0),
+                    Center(
+                      child: TextButton(
+                        onPressed: _deleteAccount,
+                        child: Text(
+                          'Supprimer mon compte',
+                          style: philBodyStyle(context,
+                                  fontWeight: FontWeight.w600)
+                              .copyWith(color: const Color(0xFFD93025)),
                         ),
                       ),
                     ),
                   ],
                 ),
-              );
-            },
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
