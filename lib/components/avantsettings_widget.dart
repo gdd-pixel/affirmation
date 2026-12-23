@@ -3,6 +3,7 @@ import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/backend/delete_account.dart';
 import '/components/feedback_prompt.dart';
+import '/custom_code/widget_status.dart';
 import '/components/hold_to_trigger.dart';
 import '/components/onboarding_paywall.dart'
     show buildPremiumPaywall, showPaywallScreen;
@@ -382,6 +383,16 @@ class _AvantsettingsWidgetState extends State<AvantsettingsWidget> {
                         label: 'Pratique du jour',
                         onTap: _openPractice,
                       ),
+                      // Accueil v2 : les widgets n'ont plus d'onglet.
+                      if (hasHomeWidget)
+                        _settingsRow(
+                          icon: Icons.widgets_rounded,
+                          label: 'Widgets',
+                          onTap: () {
+                            Navigator.pop(context);
+                            context.pushNamed(WidgetsPageWidget.routeName);
+                          },
+                        ),
                       _settingsRow(
                         icon: Icons.chat_bubble_rounded,
                         label: 'Donner mon avis',

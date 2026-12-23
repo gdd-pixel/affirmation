@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1199" height="1312" viewBox="0 0 1199 1312">
+<g id="Phil_expressions" fill="#583137" stroke="#583137" stroke-linecap="round" stroke-linejoin="round">
+<g id="reflet_oeil_gauche" fill="#fff"><circle cx="493" cy="390" r="10"/><circle cx="470" cy="428" r="4.5"/></g>
+<g id="reflet_oeil_droit" fill="#fff"><circle cx="733" cy="390" r="10"/><circle cx="710" cy="428" r="4.5"/></g>
+
+<g id="eyes_rire" fill="none" stroke-width="16"><path d="M448 420Q480 378 512 420"/><path d="M688 420Q720 378 752 420"/></g>
+<g id="eyes_fermes" fill="none" stroke-width="14"><path d="M450 400Q480 434 510 400"/><path d="M690 400Q720 434 750 400"/></g>
+<g id="eyes_tristes"><ellipse cx="480" cy="416" rx="26" ry="32"/><ellipse cx="720" cy="416" rx="26" ry="32"/><circle cx="490" cy="404" r="8" fill="#fff" stroke="none"/><circle cx="730" cy="404" r="8" fill="#fff" stroke="none"/><path d="M444 360L508 340" fill="none" stroke-width="12"/><path d="M692 340L756 360" fill="none" stroke-width="12"/></g>
+<g id="eyes_surpris"><ellipse cx="480" cy="404" rx="36" ry="50"/><ellipse cx="720" cy="404" rx="36" ry="50"/><circle cx="495" cy="384" r="13" fill="#fff" stroke="none"/><circle cx="735" cy="384" r="13" fill="#fff" stroke="none"/></g>
+<path id="mouth_neutre" d="M574 487Q600 491 626 487" fill="none" stroke-width="11"/>
+<path id="mouth_joie" d="M560 472Q600 516 640 472" fill="none" stroke-width="12"/>
+<g id="mouth_rire"><path d="M560 468Q600 476 640 468Q634 530 600 530Q566 530 560 468Z" stroke-width="4"/><ellipse cx="600" cy="516" rx="20" ry="10" fill="#E8737A" stroke="none"/></g>
+<path id="mouth_triste" d="M572 502Q600 474 628 502" fill="none" stroke-width="11"/>
+<ellipse id="mouth_surpris" cx="600" cy="494" rx="15" ry="19"/>
+<path id="mouth_fermee" d="M586 486Q600 490 614 486" fill="none" stroke-width="10"/>
+<ellipse id="mouth_souffle" cx="600" cy="494" rx="13" ry="16"/>
+<path id="mouth_tendre" d="M580 478Q600 497 620 478" fill="none" stroke-width="10"/>
+</g>
+</svg>

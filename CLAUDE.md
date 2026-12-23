@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Journal de bord
+
+Au début de chaque session, lire `docs/phil/JOURNAL.md` en entier et traiter la partie « Pour Code » (travail à trois : Antoine décide, « Studio » fait le design et les animations Rive, « Code » code l'app). À la fin de la session, mettre le journal à jour et le pousser sur GitHub.
+
 ## Contexte
 
 PhilO (package `phil_o`) est une application mobile Flutter d'affirmations en français : cartes d'affirmations à swiper, favoris, playlists, catégories/thèmes, streaks, check-ins, paywall. Elle s'appuie sur Firebase, RevenueCat (abonnements), AppsFlyer (attribution) et un widget iOS natif pour l'écran d'accueil.

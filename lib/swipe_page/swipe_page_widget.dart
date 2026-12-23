@@ -13,7 +13,11 @@ import '/components/app_themes.dart';
 import '/components/avantsettings_widget.dart';
 import '/components/category_meta.dart';
 import '/components/category_widget.dart';
-import '/components/daily_goals_home.dart';
+import '/components/daily_goals_home.dart' show kHomeSky;
+import '/components/accueil_v2/daily_goals_home_v2.dart';
+import '/components/accueil_v2/home_chrome_v2.dart';
+import '/components/accueil_v2/home_v2_style.dart'
+    show HomeSticker, homeSticker;
 import '/components/phil_welcome.dart';
 import '/components/daily_missions_ui.dart';
 import '/components/nolikeyet_widget.dart';
@@ -63,7 +67,7 @@ const _kHeaderHeight = 48.0;
 
 /// Onglet affiché : accueil (missions du jour), fil d'affirmations,
 /// catégories, manifestations ou widgets.
-enum _Tab { home, feed, categories, manifest, widgets }
+enum _Tab { home, feed, categories, manifest, widgets, shop }
 
 /// Debug uniquement : rejoue l'introduction de la première visite.
 /// Ex. : flutter run --dart-define=FIRST_VISIT=true
@@ -187,8 +191,10 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     _model = createModel(context, () => SwipePageModel());
     // Temps de l'accueil (pluie, éclaircie, soleil) : herbe autour de la
     // barre de navigation.
-    homeWeather.addListener(_onHomeWeather);
-    homeChromeHidden.addListener(_onHomeWeather);
+    // Décor de l'accueil : couleurs du fond et de la barre de navigation.
+    homeDecor.addListener(_onHomeWeather);
+    unawaited(loadHomeDecor());
+    unawaited(loadShopSeen());
     _accessChecked = SwipePageWidget.onboardingJustFinished ||
         valueOrDefault<bool>(currentUserDocument?.comptefini, false);
     SwipePageWidget.onboardingJustFinished = false;
@@ -323,8 +329,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
 
   @override
   void dispose() {
-    homeWeather.removeListener(_onHomeWeather);
-    homeChromeHidden.removeListener(_onHomeWeather);
+    homeDecor.removeListener(_onHomeWeather);
     philHomeRequests.removeListener(_showHome);
     _lifecycle.dispose();
     _model.dispose();
@@ -775,44 +780,34 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                       curve: Curves.easeOutCubic,
                       child: _FadeIn(
                         visible: navVisible,
-                        // Barre blanche arrondie, la même sur tous les onglets.
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(24.0)),
-                            boxShadow: [
-                              BoxShadow(
-                                  color: Color(0x14000000),
-                                  blurRadius: 12.0,
-                                  offset: Offset(0.0, -2.0)),
-                            ],
-                          ),
-                          padding: EdgeInsets.only(
-                              top: 12.0,
-                              bottom:
-                                  12.0 + MediaQuery.paddingOf(context).bottom),
-                          child: PhilNavBar(
-                            selected: intro
-                                ? null
-                                : switch (tab) {
-                                    _Tab.home => PhilNavDestination.home,
-                                    _Tab.feed =>
-                                      PhilNavDestination.affirmations,
-                                    _Tab.categories =>
-                                      PhilNavDestination.categories,
-                                    _Tab.manifest =>
-                                      PhilNavDestination.manifest,
-                                    _Tab.widgets => PhilNavDestination.widgets,
-                                  },
-                            onHome: () {
-                              _showHome();
-                            },
-                            onAffirmations: () => _showFeed(_Feed.forYou),
-                            onCategories: () => _showTab(_Tab.categories),
-                            onManifest: () => _showTab(_Tab.manifest),
-                            onWidgets: () => _showTab(_Tab.widgets),
-                          ),
+                        // Barre aux couleurs du décor, la même sur tous les
+                        // onglets (accueil v2).
+                        child: HomeNavBar(
+                          decor: homeDecor.value,
+                          selected: intro
+                              ? null
+                              : switch (tab) {
+                                  _Tab.home => HomeNavTab.home,
+                                  _Tab.feed => HomeNavTab.affirmations,
+                                  _Tab.manifest => HomeNavTab.manifest,
+                                  _Tab.shop => HomeNavTab.shop,
+                                  // Plus d'onglet : ouverts par les missions.
+                                  _Tab.categories || _Tab.widgets => null,
+                                },
+                          onTap: (destination) {
+                            switch (destination) {
+                              case HomeNavTab.home:
+                                _showHome();
+                              case HomeNavTab.affirmations:
+                                _showFeed(_Feed.forYou);
+                              case HomeNavTab.manifest:
+                                _showTab(_Tab.manifest);
+                              case HomeNavTab.breathe:
+                                context.pushNamed(PratiqueWidget.routeName);
+                              case HomeNavTab.shop:
+                                _showTab(_Tab.shop);
+                            }
+                          },
                         ),
                       ),
                     ),
@@ -828,8 +823,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                 key: scaffoldKey,
                 backgroundColor: skyOnly
                     ? kHomeSky
-                    : home
-                        ? homeWeather.value.grass
+                    : home || tab == _Tab.shop
+                        ? homeDecor.value.ground
                         : plain
                             ? theme.primary
                             : look.background,
@@ -837,10 +832,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                   duration: const Duration(milliseconds: 400),
                   decoration: skyOnly
                       ? const BoxDecoration(color: kHomeSky)
-                      : home
-                          // Accueil : le paysage défile avec la page
-                          // (DailyGoalsHome) ; l'herbe continue en dessous.
-                          ? BoxDecoration(color: homeWeather.value.grass)
+                      : home || tab == _Tab.shop
+                          // Accueil v2 : le sol du décor.
+                          ? BoxDecoration(color: homeDecor.value.ground)
                           : plain
                               ? BoxDecoration(color: theme.primary)
                               : look.decoration,
@@ -892,7 +886,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                                           .top +
                                                       _kHeaderHeight,
                                               // Place de la barre posée en bas.
-                                              bottomInset: 80.0 +
+                                              bottomInset: 88.0 +
                                                   MediaQuery.paddingOf(context)
                                                       .bottom,
                                               reveal: intro
@@ -905,17 +899,22 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                                   .top,
                                               left: 0.0,
                                               right: 0.0,
-                                              // Caché pendant un changement
-                                              // de temps de l'accueil.
                                               child: _FadeIn(
-                                                visible: topVisible &&
-                                                    !homeChromeHidden.value,
-                                                child: _buildHeader(look,
-                                                    home: true),
+                                                visible: topVisible,
+                                                child: HomeTopBar(
+                                                  streak: valueOrDefault<int>(
+                                                      currentUserDocument
+                                                          ?.currentstreak,
+                                                      0),
+                                                  onSettings: _openSettings,
+                                                ),
                                               ),
                                             ),
                                           ],
                                         )
+                                      : tab == _Tab.shop
+                                          ? HomeShopPage(
+                                              decor: homeDecor.value)
                                       : tab == _Tab.categories
                                           ? const CategoryWidget(embedded: true)
                                           : tab == _Tab.manifest
@@ -966,10 +965,11 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                 // Autres onglets : la barre sous la page.
                                 // Sur l'accueil, elle est posée sur la page
                                 // (plus bas), qui défile dessous.
-                                if (navBar != null && !home) navBar,
+                                if (navBar != null && !home && tab != _Tab.shop)
+                                  navBar,
                               ],
                             ),
-                            if (navBar != null && home)
+                            if (navBar != null && (home || tab == _Tab.shop))
                               Positioned(
                                 left: 0.0,
                                 right: 0.0,
@@ -988,6 +988,14 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
         );
       },
     );
+  }
+
+  Future<void> _openSettings() async {
+    final result = await _openSheet(AvantsettingsWidget());
+    if (result == kReplayIntroResult) {
+      _replayIntro();
+    }
+    safeSetState(() {});
   }
 
   Widget _buildHeader(_ThemeLook look, {bool home = false}) {
@@ -1013,13 +1021,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
 
     final theme = FlutterFlowTheme.of(context);
     final profileButton = GestureDetector(
-      onTap: () async {
-        final result = await _openSheet(AvantsettingsWidget());
-        if (result == kReplayIntroResult) {
-          _replayIntro();
-        }
-        safeSetState(() {});
-      },
+      onTap: _openSettings,
       child: NavRoundButton(
         size: 38.0,
         child: Icon(Icons.person_rounded, color: theme.secondary, size: 22.0),
@@ -1049,7 +1051,28 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                 horizontal: PhilNavBar.horizontalPadding),
             child: Row(
               children: [
-                Spacer(flex: PhilNavBar.columns - 1),
+                // Catégories : plus d'onglet, un bouton en haut du fil.
+                Expanded(
+                  child: Center(
+                    child: Visibility(
+                      visible: !home,
+                      child: Semantics(
+                        button: true,
+                        label: 'Catégories',
+                        child: GestureDetector(
+                          onTap: () => _showTab(_Tab.categories),
+                          child: NavRoundButton(
+                            size: 38.0,
+                            child: HomeSticker(
+                                homeSticker('mission_categories'),
+                                size: 24.0),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Spacer(flex: PhilNavBar.columns - 2),
                 Expanded(child: Center(child: profileButton)),
               ],
             ),
