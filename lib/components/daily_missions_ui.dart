@@ -73,9 +73,11 @@ Future<void> showMissionCompleteSheet(
     isScrollControlled: true,
     builder: (_) => _MissionCompleteSheet(mission: mission),
   );
+  // Première mission : la note du store, seule (jamais avec la pop-up).
+  final reviewAsked = await FeedbackPrompt.maybeRequestStoreReview();
   if (seeEvolution == true) {
     philHomeRequests.value++;
-  } else if (context.mounted) {
+  } else if (!reviewAsked && context.mounted) {
     // Bon moment pour « Est-ce que tu aimes Phil'O ? » (s'il est venu).
     await FeedbackPrompt.maybeAsk(context);
   }

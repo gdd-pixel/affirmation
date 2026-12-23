@@ -42,7 +42,6 @@ import '/custom_code/widget_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:signature/signature.dart';
@@ -6549,7 +6548,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                 mainAxisSize: MainAxisSize.max,
                                                 children: [
                                                   Text(
-                                                    '+ 87% des utilisateurs',
+                                                    'Rejoins la communauté Phil\'O',
                                                     style: FlutterFlowTheme.of(
                                                             context)
                                                         .bodyMedium
@@ -6579,7 +6578,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                         ),
                                                   ),
                                                   Text(
-                                                    'disent avoir repris confiance en eux grâce à Phil\'O',
+                                                    'Beaucoup de personnes utilisent déjà Phil\'O pour reprendre confiance en elles, jour après jour.',
                                                     textAlign: TextAlign.center,
                                                     style: FlutterFlowTheme.of(
                                                             context)
@@ -6617,208 +6616,52 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                       ),
                                     ),
                                   ),
-                                  Container(
-                                    decoration: BoxDecoration(),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.max,
-                                      children: [
-                                        RatingBar.builder(
-                                          onRatingUpdate: (newValue) =>
-                                              safeSetState(() => _model
-                                                  .ratingBarValue2 = newValue),
-                                          itemBuilder: (context, index) => Icon(
-                                            Icons.star_rounded,
-                                            color: FlutterFlowTheme.of(context)
-                                                .secondary,
-                                          ),
-                                          direction: Axis.horizontal,
-                                          initialRating:
-                                              _model.ratingBarValue2 ??= 5.0,
-                                          unratedColor:
-                                              FlutterFlowTheme.of(context)
-                                                  .accent1,
-                                          itemCount: 5,
-                                          itemSize: 30.0,
-                                          glowColor:
-                                              FlutterFlowTheme.of(context)
-                                                  .secondary,
-                                        ),
-                                        Text(
-                                          'Notée 4,8/5',
-                                          style: FlutterFlowTheme.of(context)
-                                              .bodyMedium
-                                              .override(
-                                                font: GoogleFonts.poppins(
-                                                  fontWeight: FontWeight.w600,
-                                                  fontStyle:
-                                                      FlutterFlowTheme.of(
-                                                              context)
-                                                          .bodyMedium
-                                                          .fontStyle,
-                                                ),
-                                                color:
-                                                    FlutterFlowTheme.of(context)
-                                                        .secondary,
-                                                fontSize: 16.0,
-                                                letterSpacing: 0.0,
-                                                fontWeight: FontWeight.w600,
-                                                fontStyle:
-                                                    FlutterFlowTheme.of(context)
-                                                        .bodyMedium
-                                                        .fontStyle,
-                                              ),
-                                        ),
-                                      ].divide(SizedBox(height: 6.0)),
-                                    ),
-                                  ),
+                                  // Ce que propose Phil'O : pas de note ni
+                                  // d'avis inventés (règle Apple 5.6 et règle
+                                  // de l'app).
                                   Padding(
                                     padding: EdgeInsetsDirectional.fromSTEB(
-                                        30.0, 0.0, 30.0, 0.0),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius:
-                                            BorderRadius.circular(12.0),
-                                      ),
-                                      child: Padding(
-                                        padding: EdgeInsetsDirectional.fromSTEB(
-                                            12.0, 12.0, 12.0, 12.0),
-                                        child: Stack(
-                                          alignment:
-                                              AlignmentDirectional(0.0, 0.0),
-                                          children: [
-                                            Text(
-                                              '\"Cette app a changé mon quotidien !\"\nAdèle',
-                                              textAlign: TextAlign.center,
-                                              style:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .override(
-                                                        font:
-                                                            GoogleFonts.poppins(
-                                                          fontWeight:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontWeight,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontStyle,
-                                                        ),
-                                                        letterSpacing: 0.0,
-                                                        fontWeight:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontWeight,
-                                                        fontStyle:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontStyle,
-                                                      ),
-                                            ).animateOnPageLoad(animationsMap[
-                                                'textOnPageLoadAnimation22']!),
-                                            Text(
-                                              '\"Les affirmations que je reçois m\'aide à surmonter les journées difficiles\"\nThomas',
-                                              textAlign: TextAlign.center,
-                                              style:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .override(
-                                                        font:
-                                                            GoogleFonts.poppins(
-                                                          fontWeight:
-                                                              FontWeight.normal,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontStyle,
-                                                        ),
-                                                        letterSpacing: 0.0,
-                                                        fontWeight:
-                                                            FontWeight.normal,
-                                                        fontStyle:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontStyle,
-                                                      ),
-                                            ).animateOnPageLoad(animationsMap[
-                                                'textOnPageLoadAnimation23']!),
-                                            Text(
-                                              '\"J\'ai gagné en sérennité  tous les jours !\"\nEmma',
-                                              textAlign: TextAlign.center,
-                                              style:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .override(
-                                                        font:
-                                                            GoogleFonts.poppins(
-                                                          fontWeight:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontWeight,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontStyle,
-                                                        ),
-                                                        letterSpacing: 0.0,
-                                                        fontWeight:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontWeight,
-                                                        fontStyle:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontStyle,
-                                                      ),
-                                            ).animateOnPageLoad(animationsMap[
-                                                'textOnPageLoadAnimation24']!),
-                                            Text(
-                                              '\"Un changement durable de ma pensée\"\nLucie',
-                                              textAlign: TextAlign.center,
-                                              style:
-                                                  FlutterFlowTheme.of(context)
-                                                      .bodyMedium
-                                                      .override(
-                                                        font:
-                                                            GoogleFonts.poppins(
-                                                          fontWeight:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontWeight,
-                                                          fontStyle:
-                                                              FlutterFlowTheme.of(
-                                                                      context)
-                                                                  .bodyMedium
-                                                                  .fontStyle,
-                                                        ),
-                                                        letterSpacing: 0.0,
-                                                        fontWeight:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontWeight,
-                                                        fontStyle:
-                                                            FlutterFlowTheme.of(
-                                                                    context)
-                                                                .bodyMedium
-                                                                .fontStyle,
-                                                      ),
-                                            ).animateOnPageLoad(animationsMap[
-                                                'textOnPageLoadAnimation25']!),
-                                          ],
-                                        ),
-                                      ),
+                                        40.0, 0.0, 40.0, 0.0),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (final (emoji, text) in const [
+                                          (
+                                            '🌤️',
+                                            'Des affirmations choisies selon ton humeur'
+                                          ),
+                                          (
+                                            '🎯',
+                                            'De petites missions chaque jour'
+                                          ),
+                                          (
+                                            '🧠',
+                                            'Phil\' qui t\'accompagne et grandit avec toi'
+                                          ),
+                                        ])
+                                          Row(
+                                            children: [
+                                              Text(emoji,
+                                                  style: const TextStyle(
+                                                      fontSize: 22.0)),
+                                              const SizedBox(width: 12.0),
+                                              Expanded(
+                                                child: Text(
+                                                  text,
+                                                  style: GoogleFonts.poppins(
+                                                    color: FlutterFlowTheme.of(
+                                                            context)
+                                                        .secondary,
+                                                    fontSize: 15.0,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                      ].divide(SizedBox(height: 14.0)),
                                     ),
                                   ),
                                 ],
@@ -8199,14 +8042,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                                     Duration(milliseconds: 300),
                                                 curve: Curves.ease,
                                               );
-                                              // Juste après l'exercice, la
-                                              // personne vient de vivre un bon
-                                              // moment : c'est là qu'on demande
-                                              // une note : fenêtre de l'App Store
-                                              // sur iPhone (3 fois par an au
-                                              // plus), du Play Store sur Android.
-                                              unawaited(
-                                                  actions.showInAppReview());
+                                              // Pas de demande de note ici :
+                                              // elle vient après la première
+                                              // mission (FeedbackPrompt).
                                               unawaited(
                                                 () async {
                                                   await currentUserReference!

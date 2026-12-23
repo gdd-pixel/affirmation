@@ -3100,6 +3100,8 @@ class _TrialPaywallState extends State<TrialPaywall> {
     final trialDays = product == null ? 7 : _trialDays(product);
     final now = DateTime.now();
     final days = trialDays ?? 7;
+    // Essai déjà utilisé : écran sans aucune mention d'essai.
+    final hasTrial = trialDays != null;
     final links = widget.links;
 
     Widget link(String text, VoidCallback onTap) => GestureDetector(
@@ -3131,7 +3133,9 @@ class _TrialPaywallState extends State<TrialPaywall> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Comment fonctionne l\'essai gratuit ?',
+                        hasTrial
+                            ? 'Comment fonctionne l\'essai gratuit ?'
+                            : 'Débloque tout Phil\'O',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
                           color: ink,
@@ -3159,76 +3163,116 @@ class _TrialPaywallState extends State<TrialPaywall> {
                             ),
                           ],
                         ),
-                        child: Column(
-                          children: [
-                            _TimelineStep(
-                              dot: widget.unlockIcon(
-                                  const _Dot(emoji: '🔓', pulse: true)),
-                              label: 'Aujourd\'hui',
-                              title: 'Tout est débloqué !',
-                              text: 'Affirmations, missions, respiration… '
-                                  'profite de tout gratuitement.',
-                              index: 0,
-                            ),
-                            _TimelineStep(
-                              dot: const _Dot(emoji: '🔔'),
-                              label: _date(
-                                  context, now.add(Duration(days: days - 2))),
-                              title: 'Petit rappel de Phil\'',
-                              text: accord('Tu es prévenu·e 48 h avant la fin '
-                                  'de ton essai.'),
-                              index: 1,
-                              premiumNext: true,
-                            ),
-                            _TimelineStep(
-                              dot: const _Dot(emoji: '⭐', premium: true),
-                              label:
-                                  _date(context, now.add(Duration(days: days))),
-                              title: 'Début de l\'abonnement',
-                              text: accord('Tu es facturé·e $price pour un '
-                                  'an, sauf si tu annules avant.'),
-                              index: 2,
-                              premium: true,
-                              last: true,
-                            ),
-                          ],
-                        ),
+                        child: !hasTrial
+                            // Essai déjà utilisé : aucune mention d'essai,
+                            // seulement ce que débloque l'abonnement.
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (final (emoji, text) in const [
+                                    (
+                                      '📖',
+                                      'Toutes les affirmations et catégories'
+                                    ),
+                                    ('🎯', 'Les missions du jour et ta série'),
+                                    ('🌬️', 'Les exercices de respiration'),
+                                    ('🎨', 'Tous les thèmes et le widget'),
+                                  ])
+                                    Row(
+                                      children: [
+                                        Text(emoji,
+                                            style: const TextStyle(
+                                                fontSize: 22.0)),
+                                        const SizedBox(width: 12.0),
+                                        Expanded(
+                                          child: Text(
+                                            text,
+                                            style: GoogleFonts.poppins(
+                                              color: ink,
+                                              fontSize: 15.0,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ].divide(const SizedBox(height: 14.0)),
+                              )
+                            : Column(
+                                children: [
+                                  _TimelineStep(
+                                    dot: widget.unlockIcon(
+                                        const _Dot(emoji: '🔓', pulse: true)),
+                                    label: 'Aujourd\'hui',
+                                    title: 'Tout est débloqué !',
+                                    text:
+                                        'Affirmations, missions, respiration… '
+                                        'profite de tout gratuitement.',
+                                    index: 0,
+                                  ),
+                                  _TimelineStep(
+                                    dot: const _Dot(emoji: '🔔'),
+                                    label: _date(context,
+                                        now.add(Duration(days: days - 2))),
+                                    title: 'Petit rappel de Phil\'',
+                                    text: accord(
+                                        'Tu es prévenu·e 48 h avant la fin '
+                                        'de ton essai.'),
+                                    index: 1,
+                                    premiumNext: true,
+                                  ),
+                                  _TimelineStep(
+                                    dot: const _Dot(emoji: '⭐', premium: true),
+                                    label: _date(
+                                        context, now.add(Duration(days: days))),
+                                    title: 'Début de l\'abonnement',
+                                    text:
+                                        accord('Tu es facturé·e $price pour un '
+                                            'an, sauf si tu annules avant.'),
+                                    index: 2,
+                                    premium: true,
+                                    last: true,
+                                  ),
+                                ],
+                              ),
                       ),
-                      const SizedBox(height: 16.0),
                       // Rappel avant la fin de l'essai.
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(14.0, 4.0, 8.0, 4.0),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.75),
-                          borderRadius: BorderRadius.circular(18.0),
-                        ),
-                        child: Row(
-                          children: [
-                            const Text('⏰', style: TextStyle(fontSize: 20.0)),
-                            const SizedBox(width: 10.0),
-                            Expanded(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Me rappeler avant la fin de l\'essai',
-                                  maxLines: 1,
-                                  style: GoogleFonts.poppins(
-                                    color: ink,
-                                    fontSize: 14.0,
-                                    fontWeight: FontWeight.w700,
+                      if (hasTrial) const SizedBox(height: 16.0),
+                      if (hasTrial)
+                        Container(
+                          padding:
+                              const EdgeInsets.fromLTRB(14.0, 4.0, 8.0, 4.0),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(18.0),
+                          ),
+                          child: Row(
+                            children: [
+                              const Text('⏰', style: TextStyle(fontSize: 20.0)),
+                              const SizedBox(width: 10.0),
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'Me rappeler avant la fin de l\'essai',
+                                    maxLines: 1,
+                                    style: GoogleFonts.poppins(
+                                      color: ink,
+                                      fontSize: 14.0,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            Switch.adaptive(
-                              value: widget.reminder,
-                              onChanged: widget.onReminderChanged,
-                              activeTrackColor: theme.action,
-                            ),
-                          ],
+                              Switch.adaptive(
+                                value: widget.reminder,
+                                onChanged: widget.onReminderChanged,
+                                activeTrackColor: theme.action,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -3240,9 +3284,9 @@ class _TrialPaywallState extends State<TrialPaywall> {
                 child: Column(
                   children: [
                     Text(
-                      trialDays != null
+                      hasTrial
                           ? '${_trialLabel(trialDays)} gratuits, puis $price/an'
-                          : '$price/an',
+                          : '$price/an, facturé aujourd\'hui',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
                         color: ink,

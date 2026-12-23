@@ -231,9 +231,6 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
         unawaited(recordDailyVisit());
         unawaited(UserStats.appOpened());
         unawaited(_checkWidgetMission());
-        await actions.handlePushNavigation(
-          context,
-        );
         _model.isliked = false;
         safeSetState(() {});
         await actions.syncWidgetContent();

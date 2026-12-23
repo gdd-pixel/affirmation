@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'serialization_util.dart';
 import '../../flutter_flow/flutter_flow_util.dart';
 import '/components/splash_image.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -103,29 +102,11 @@ class ParameterData {
 
 final parametersBuilderMap =
     <String, Future<ParameterData> Function(Map<String, dynamic>)>{
-  'HomePage': ParameterData.none(),
-  'login1': ParameterData.none(),
   'swipePage': ParameterData.none(),
-  'createaccount': ParameterData.none(),
-  'settings': ParameterData.none(),
-  'lol': ParameterData.none(),
-  'listing': ParameterData.none(),
-  'swipePageCat': (data) async => ParameterData(
-        allParams: <String, dynamic>{},
-      ),
-  'partique': ParameterData.none(),
   'inscription': ParameterData.none(),
   'notifpage': ParameterData.none(),
   'pratique': ParameterData.none(),
-  'swipePagecategory': (data) async => ParameterData(
-        allParams: {
-          'catname': getParameter<String>(data, 'catname'),
-        },
-      ),
   'swipePageFav': ParameterData.none(),
-  'pratiqueCopy': ParameterData.none(),
-  'paywallpromo': ParameterData.none(),
-  'inscriptionCopy': ParameterData.none(),
   'swipePageOwn': ParameterData.none(),
 };
 

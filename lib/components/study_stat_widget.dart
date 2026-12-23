@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 
-/// Chiffre d'étude mis en avant pendant l'onboarding : un grand pourcentage
-/// dans un cercle qui se remplit, suivi d'une phrase courte.
+/// Pourquoi les affirmations, pendant l'onboarding : Phil' dans un cercle
+/// qui se remplit, suivi d'une phrase courte. Pas de chiffre : aucun ne
+/// serait sourcé (règle Apple et règle de l'app : pas de statistiques
+/// inventées).
 class StudyStatWidget extends StatelessWidget {
-  const StudyStatWidget({super.key, this.percent = 0.87});
+  const StudyStatWidget({super.key});
 
-  final double percent;
-
-  /// Le cercle et le chiffre atteignent leur valeur finale en 3 s.
+  /// Le cercle se remplit en 3 s.
   static const _fillDuration = Duration(milliseconds: 3000);
 
   @override
@@ -34,13 +34,13 @@ class StudyStatWidget extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
           Text(
-            'D’après des études sur la santé mentale',
+            'Pourquoi les affirmations ?',
             textAlign: TextAlign.center,
             style: textStyle(muted, FontWeight.w400),
           ),
           const SizedBox(height: 56.0),
           TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: percent),
+            tween: Tween(begin: 0.0, end: 1.0),
             duration: _fillDuration,
             curve: Curves.easeOutCubic,
             builder: (context, value, _) => CircularPercentIndicator(
@@ -50,13 +50,10 @@ class StudyStatWidget extends StatelessWidget {
               circularStrokeCap: CircularStrokeCap.round,
               progressColor: strong,
               backgroundColor: kPhilSoftPink,
-              center: Text(
-                '${(value * 100).round()}%',
-                style: GoogleFonts.poppins(
-                  color: strong,
-                  fontSize: 50.0,
-                  fontWeight: FontWeight.w800,
-                ),
+              center: Image.asset(
+                'assets/images/Untitled_design_(63).png',
+                width: 130.0,
+                height: 130.0,
               ),
             ),
           ),
@@ -66,19 +63,18 @@ class StudyStatWidget extends StatelessWidget {
               style: textStyle(muted, FontWeight.w400),
               children: [
                 const TextSpan(
-                  text: 'Des personnes qui pratiquent régulièrement '
-                      'les affirmations\n',
+                  text: 'Les lire et les répéter chaque jour aide à\n',
                 ),
                 TextSpan(
-                  text: 'ressentent moins de stress\n',
+                  text: 'apaiser le stress\n',
                   style: textStyle(strong, FontWeight.w700),
                 ),
-                const TextSpan(text: 'et '),
+                const TextSpan(text: 'et à '),
                 TextSpan(
-                  text: 'reprennent confiance',
+                  text: 'reprendre confiance',
                   style: textStyle(strong, FontWeight.w700),
                 ),
-                const TextSpan(text: ' en eux.'),
+                const TextSpan(text: ' en soi.'),
               ],
             ),
             textAlign: TextAlign.center,

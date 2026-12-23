@@ -1,10 +1,8 @@
-import '/components/onboarding_paywall.dart' show buildPremiumPaywall;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '/backend/schema/enums/enums.dart';
 import '/components/splash_image.dart';
 
 import '/auth/base_auth_user_provider.dart';
@@ -91,29 +89,9 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
               : InscriptionWidget(),
         ),
         FFRoute(
-          name: HomePageWidget.routeName,
-          path: HomePageWidget.routePath,
-          builder: (context, params) => HomePageWidget(),
-        ),
-        FFRoute(
-          name: Login1Widget.routeName,
-          path: Login1Widget.routePath,
-          builder: (context, params) => Login1Widget(),
-        ),
-        FFRoute(
           name: SwipePageWidget.routeName,
           path: SwipePageWidget.routePath,
           builder: (context, params) => SwipePageWidget(),
-        ),
-        FFRoute(
-          name: CreateaccountWidget.routeName,
-          path: CreateaccountWidget.routePath,
-          builder: (context, params) => CreateaccountWidget(),
-        ),
-        FFRoute(
-          name: SettingsWidget.routeName,
-          path: SettingsWidget.routePath,
-          builder: (context, params) => SettingsWidget(),
         ),
         FFRoute(
           name: WidgetsPageWidget.routeName,
@@ -124,31 +102,6 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           name: WidgetTutorialWidget.routeName,
           path: WidgetTutorialWidget.routePath,
           builder: (context, params) => WidgetTutorialWidget(),
-        ),
-        FFRoute(
-          name: LolWidget.routeName,
-          path: LolWidget.routePath,
-          builder: (context, params) => LolWidget(),
-        ),
-        FFRoute(
-          name: ListingWidget.routeName,
-          path: ListingWidget.routePath,
-          builder: (context, params) => ListingWidget(),
-        ),
-        FFRoute(
-          name: SwipePageCatWidget.routeName,
-          path: SwipePageCatWidget.routePath,
-          builder: (context, params) => SwipePageCatWidget(
-            cate: params.getParam<Category>(
-              'cate',
-              ParamType.Enum,
-            ),
-          ),
-        ),
-        FFRoute(
-          name: PartiqueWidget.routeName,
-          path: PartiqueWidget.routePath,
-          builder: (context, params) => PartiqueWidget(),
         ),
         FFRoute(
           name: InscriptionWidget.routeName,
@@ -166,39 +119,9 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           builder: (context, params) => PratiqueWidget(),
         ),
         FFRoute(
-          name: SwipePagecategoryWidget.routeName,
-          path: SwipePagecategoryWidget.routePath,
-          builder: (context, params) => SwipePagecategoryWidget(
-            catname: params.getParam(
-              'catname',
-              ParamType.String,
-            ),
-            cate: params.getParam<Category>(
-              'cate',
-              ParamType.Enum,
-            ),
-          ),
-        ),
-        FFRoute(
           name: SwipePageFavWidget.routeName,
           path: SwipePageFavWidget.routePath,
           builder: (context, params) => SwipePageFavWidget(),
-        ),
-        FFRoute(
-          name: PratiqueCopyWidget.routeName,
-          path: PratiqueCopyWidget.routePath,
-          builder: (context, params) => PratiqueCopyWidget(),
-        ),
-        FFRoute(
-          name: PaywallpromoWidget.routeName,
-          path: PaywallpromoWidget.routePath,
-          // Ancien paywall promo (notifications) : l'écran d'achat actuel.
-          builder: (context, params) => buildPremiumPaywall(from: 'push'),
-        ),
-        FFRoute(
-          name: InscriptionCopyWidget.routeName,
-          path: InscriptionCopyWidget.routePath,
-          builder: (context, params) => InscriptionCopyWidget(),
         ),
         FFRoute(
           name: SwipePageOwnWidget.routeName,

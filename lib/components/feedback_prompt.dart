@@ -8,16 +8,16 @@ import '/components/waving_mascot.dart';
 import '/custom_code/actions/index.dart' as actions;
 import '/custom_code/phil_haptics.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
-import '/flutter_flow/flutter_flow_util.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pop-up « Est-ce que tu aimes Phil'O ? ».
 ///
-/// - Oui : sur iPhone, fenêtre de note de l'App Store ; sur Android, un
-///   simple merci (Google interdit de poser une question avant de demander
-///   une note : la note Android est demandée dans l'onboarding).
+/// - Oui : un simple merci. Apple et Google interdisent de poser une
+///   question avant de demander une note (ce serait trier les avis) : la
+///   note du store est demandée à part, sans question, après la première
+///   mission accomplie ([maybeRequestStoreReview]).
 /// - Non : on demande ce qui ne plaît pas.
 ///
 /// Réponses dans Firestore, `users/{uid}.stats.feedback` (voir
@@ -35,11 +35,31 @@ abstract final class FeedbackPrompt {
   static const _askedKey = 'feedback_asked_count';
   static const _nextKey = 'feedback_next_ask';
   static const _doneKey = 'feedback_done';
+  static const _storeReviewKey = 'store_review_requested';
 
   static const _minMissionDays = 3;
   static const _maxAsks = 3;
   static const _afterLater = Duration(days: 14);
   static const _afterNo = Duration(days: 90);
+
+  /// Première mission accomplie : fenêtre de note officielle de l'App Store
+  /// ou du Play Store, une seule fois, sans question avant. Pas pendant
+  /// l'onboarding : la personne a d'abord utilisé l'app. `true` si elle a
+  /// été demandée maintenant.
+  static Future<bool> maybeRequestStoreReview() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_storeReviewKey) ?? false) {
+        return false;
+      }
+      await prefs.setBool(_storeReviewKey, true);
+    } catch (_) {
+      return false;
+    }
+    UserStats.increment('feedback.storeReviewRequests');
+    await actions.showInAppReview();
+    return true;
+  }
 
   /// Une mission vient d'être accomplie : ouvre la pop-up si c'est le bon
   /// moment.
@@ -137,16 +157,11 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
     super.dispose();
   }
 
-  Future<void> _yes() async {
+  void _yes() {
     PhilHaptics.celebrate();
     _answer = 'yes';
     unawaited(FeedbackPrompt._answered('yes'));
-    if (isAndroid) {
-      setState(() => _stage = _Stage.thanks);
-      return;
-    }
-    Navigator.pop(context, 'yes');
-    await actions.showInAppReview();
+    setState(() => _stage = _Stage.thanks);
   }
 
   void _no() {
