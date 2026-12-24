@@ -93,6 +93,7 @@ Future<void> main() async {
   // Lecture : LIEU=collines MODE=auto|jour|nuit HOUR=10
   final hour = int.parse(_env('HOUR', '10'));
   final now = DateTime.now();
+  // ignore: invalid_use_of_visible_for_testing_member
   LectureTheme.clock = () => DateTime(now.year, now.month, now.day, hour);
   await LectureTheme.instance.load();
   // ignore: invalid_use_of_visible_for_testing_member

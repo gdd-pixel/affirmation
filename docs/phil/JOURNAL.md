@@ -165,6 +165,9 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] Confirmer les choix de la section 9 de la fiche : décor affiché, pièces, onglets, bouton plus.
 - [ ] Boutique : un achat par couleur, ou un achat débloque les six ? En attendant, un achat par couleur.
 - [ ] Thèmes : confirmer qu'on ne propose plus les anciens (photos, dégradés, Crème, Cacao). En attendant, ils sont cachés, pas supprimés.
+- [ ] Tester la branche `ecrans-v2` sur le téléphone : boutique (acheter, porter, installer un meuble), lecture (glisser, aimer, double toucher, Pour toi / Favoris), Profil > Thèmes (Auto / Jour / Nuit, aperçu d'un lieu premium), Catégories (cocher, décocher, faire défiler).
+- [ ] Lecture : le bandeau « mission du jour » en haut du fil n'est plus affiché (absent des captures). Les missions comptent toujours. Le garder caché ?
+- [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
 
