@@ -1,3 +1,4 @@
+import '/boutique/boutique_page.dart' show openBoutique;
 import '/components/onboarding_paywall.dart' show enforceLapsedPaywall;
 import '/backend/user_stats.dart';
 import '/components/splash_image.dart';
@@ -805,7 +806,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                               case HomeNavTab.breathe:
                                 context.pushNamed(PratiqueWidget.routeName);
                               case HomeNavTab.shop:
-                                _showTab(_Tab.shop);
+                                // Boutique en plein écran, sans la barre.
+                                unawaited(openBoutique(context));
                             }
                           },
                         ),

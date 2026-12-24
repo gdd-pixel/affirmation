@@ -50,7 +50,8 @@ enum HomeDecor {
   /// « Humeur de Phil' », titre des missions et signe plus.
   final Color text;
 
-  String get image => '$kHomeV2Dir/decors/$name.png';
+  /// Décor de 390 × 914, posé à y = −70 : il couvre la barre d'état.
+  String get image => '$kHomeV2Dir/decors/${name}_haut.png';
 
   /// Barre d'état claire sur les décors sombres.
   bool get darkTop => this == foret || this == camp;

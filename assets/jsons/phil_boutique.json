@@ -1,0 +1,1428 @@
+{
+ "note": "Positions et ordre des calques : voir docs/phil/boutique/FICHE.md",
+ "vetements": [
+  {
+   "id": "bonnet",
+   "nom": "Bonnet",
+   "emplacement": "tete",
+   "prix": 45,
+   "couleurs": [
+    {
+     "id": "orange",
+     "nom": "Orange",
+     "calques": {
+      "tete": "bonnet_orange_tete.webp"
+     },
+     "vignette": "bonnet_orange.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "tete": "bonnet_rouge_tete.webp"
+     },
+     "vignette": "bonnet_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "tete": "bonnet_bleu_tete.webp"
+     },
+     "vignette": "bonnet_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "calques": {
+      "tete": "bonnet_vert_tete.webp"
+     },
+     "vignette": "bonnet_vert.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "tete": "bonnet_rose_tete.webp"
+     },
+     "vignette": "bonnet_rose.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "tete": "bonnet_violet_tete.webp"
+     },
+     "vignette": "bonnet_violet.webp"
+    }
+   ]
+  },
+  {
+   "id": "pull",
+   "nom": "Pull rayé",
+   "emplacement": "corps",
+   "prix": 120,
+   "couleurs": [
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "corps": "pull_rouge_corps.webp",
+      "manche_gauche": "pull_rouge_manche_gauche.webp",
+      "manche_droite": "pull_rouge_manche_droite.webp"
+     },
+     "vignette": "pull_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "corps": "pull_bleu_corps.webp",
+      "manche_gauche": "pull_bleu_manche_gauche.webp",
+      "manche_droite": "pull_bleu_manche_droite.webp"
+     },
+     "vignette": "pull_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "calques": {
+      "corps": "pull_vert_corps.webp",
+      "manche_gauche": "pull_vert_manche_gauche.webp",
+      "manche_droite": "pull_vert_manche_droite.webp"
+     },
+     "vignette": "pull_vert.webp"
+    },
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "calques": {
+      "corps": "pull_jaune_corps.webp",
+      "manche_gauche": "pull_jaune_manche_gauche.webp",
+      "manche_droite": "pull_jaune_manche_droite.webp"
+     },
+     "vignette": "pull_jaune.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "corps": "pull_rose_corps.webp",
+      "manche_gauche": "pull_rose_manche_gauche.webp",
+      "manche_droite": "pull_rose_manche_droite.webp"
+     },
+     "vignette": "pull_rose.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "corps": "pull_violet_corps.webp",
+      "manche_gauche": "pull_violet_manche_gauche.webp",
+      "manche_droite": "pull_violet_manche_droite.webp"
+     },
+     "vignette": "pull_violet.webp"
+    }
+   ]
+  },
+  {
+   "id": "papi",
+   "nom": "Nœud pap’",
+   "emplacement": "cou",
+   "prix": 30,
+   "couleurs": [
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "cou": "papi_rouge_cou.webp"
+     },
+     "vignette": "papi_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "cou": "papi_bleu_cou.webp"
+     },
+     "vignette": "papi_bleu.webp"
+    },
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "calques": {
+      "cou": "papi_jaune_cou.webp"
+     },
+     "vignette": "papi_jaune.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "calques": {
+      "cou": "papi_vert_cou.webp"
+     },
+     "vignette": "papi_vert.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "cou": "papi_rose_cou.webp"
+     },
+     "vignette": "papi_rose.webp"
+    },
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "calques": {
+      "cou": "papi_noir_cou.webp"
+     },
+     "vignette": "papi_noir.webp"
+    }
+   ]
+  },
+  {
+   "id": "rondes",
+   "nom": "Lunettes",
+   "emplacement": "visage",
+   "prix": 60,
+   "couleurs": [
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "calques": {
+      "visage": "rondes_jaune_visage.webp"
+     },
+     "vignette": "rondes_jaune.webp"
+    },
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "calques": {
+      "visage": "rondes_noir_visage.webp"
+     },
+     "vignette": "rondes_noir.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "visage": "rondes_rouge_visage.webp"
+     },
+     "vignette": "rondes_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "visage": "rondes_bleu_visage.webp"
+     },
+     "vignette": "rondes_bleu.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "visage": "rondes_rose_visage.webp"
+     },
+     "vignette": "rondes_rose.webp"
+    },
+    {
+     "id": "bois",
+     "nom": "Bois",
+     "calques": {
+      "visage": "rondes_bois_visage.webp"
+     },
+     "vignette": "rondes_bois.webp"
+    }
+   ]
+  },
+  {
+   "id": "paille",
+   "nom": "Chapeau",
+   "emplacement": "tete",
+   "prix": 70,
+   "couleurs": [
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "tete": "paille_rouge_tete.webp"
+     },
+     "vignette": "paille_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "tete": "paille_bleu_tete.webp"
+     },
+     "vignette": "paille_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "calques": {
+      "tete": "paille_vert_tete.webp"
+     },
+     "vignette": "paille_vert.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "tete": "paille_rose_tete.webp"
+     },
+     "vignette": "paille_rose.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "tete": "paille_violet_tete.webp"
+     },
+     "vignette": "paille_violet.webp"
+    },
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "calques": {
+      "tete": "paille_noir_tete.webp"
+     },
+     "vignette": "paille_noir.webp"
+    }
+   ]
+  },
+  {
+   "id": "salo",
+   "nom": "Salopette",
+   "emplacement": "corps",
+   "prix": 150,
+   "couleurs": [
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "jambes": "salo_bleu_jambes.webp",
+      "corps": "salo_bleu_corps.webp"
+     },
+     "vignette": "salo_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "calques": {
+      "jambes": "salo_vert_jambes.webp",
+      "corps": "salo_vert_corps.webp"
+     },
+     "vignette": "salo_vert.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "jambes": "salo_rose_jambes.webp",
+      "corps": "salo_rose_corps.webp"
+     },
+     "vignette": "salo_rose.webp"
+    },
+    {
+     "id": "orange",
+     "nom": "Orange",
+     "calques": {
+      "jambes": "salo_orange_jambes.webp",
+      "corps": "salo_orange_corps.webp"
+     },
+     "vignette": "salo_orange.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "jambes": "salo_violet_jambes.webp",
+      "corps": "salo_violet_corps.webp"
+     },
+     "vignette": "salo_violet.webp"
+    },
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "calques": {
+      "jambes": "salo_noir_jambes.webp",
+      "corps": "salo_noir_corps.webp"
+     },
+     "vignette": "salo_noir.webp"
+    }
+   ]
+  },
+  {
+   "id": "echar",
+   "nom": "Écharpe",
+   "emplacement": "cou",
+   "prix": 55,
+   "couleurs": [
+    {
+     "id": "turq",
+     "nom": "Turquoise",
+     "calques": {
+      "cou": "echar_turq_cou.webp"
+     },
+     "vignette": "echar_turq.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "cou": "echar_rouge_cou.webp"
+     },
+     "vignette": "echar_rouge.webp"
+    },
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "calques": {
+      "cou": "echar_jaune_cou.webp"
+     },
+     "vignette": "echar_jaune.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "cou": "echar_violet_cou.webp"
+     },
+     "vignette": "echar_violet.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "cou": "echar_rose_cou.webp"
+     },
+     "vignette": "echar_rose.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "cou": "echar_bleu_cou.webp"
+     },
+     "vignette": "echar_bleu.webp"
+    }
+   ]
+  },
+  {
+   "id": "soleil",
+   "nom": "Lunettes noires",
+   "emplacement": "visage",
+   "prix": 80,
+   "couleurs": [
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "calques": {
+      "visage": "soleil_noir_visage.webp"
+     },
+     "vignette": "soleil_noir.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "visage": "soleil_rouge_visage.webp"
+     },
+     "vignette": "soleil_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "visage": "soleil_bleu_visage.webp"
+     },
+     "vignette": "soleil_bleu.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "visage": "soleil_rose_visage.webp"
+     },
+     "vignette": "soleil_rose.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "calques": {
+      "visage": "soleil_vert_visage.webp"
+     },
+     "vignette": "soleil_vert.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "visage": "soleil_violet_visage.webp"
+     },
+     "vignette": "soleil_violet.webp"
+    }
+   ]
+  },
+  {
+   "id": "fleur",
+   "nom": "Fleur",
+   "emplacement": "tete",
+   "prix": 25,
+   "couleurs": [
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "tete": "fleur_rose_tete.webp"
+     },
+     "vignette": "fleur_rose.webp"
+    },
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "calques": {
+      "tete": "fleur_jaune_tete.webp"
+     },
+     "vignette": "fleur_jaune.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "tete": "fleur_rouge_tete.webp"
+     },
+     "vignette": "fleur_rouge.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "tete": "fleur_violet_tete.webp"
+     },
+     "vignette": "fleur_violet.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "tete": "fleur_bleu_tete.webp"
+     },
+     "vignette": "fleur_bleu.webp"
+    },
+    {
+     "id": "creme",
+     "nom": "Crème",
+     "calques": {
+      "tete": "fleur_creme_tete.webp"
+     },
+     "vignette": "fleur_creme.webp"
+    }
+   ]
+  },
+  {
+   "id": "cire",
+   "nom": "Ciré jaune",
+   "emplacement": "corps",
+   "prix": 160,
+   "couleurs": [
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "calques": {
+      "corps": "cire_jaune_corps.webp",
+      "manche_gauche": "cire_jaune_manche_gauche.webp",
+      "manche_droite": "cire_jaune_manche_droite.webp",
+      "col": "cire_jaune_col.webp"
+     },
+     "vignette": "cire_jaune.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "corps": "cire_rouge_corps.webp",
+      "manche_gauche": "cire_rouge_manche_gauche.webp",
+      "manche_droite": "cire_rouge_manche_droite.webp",
+      "col": "cire_rouge_col.webp"
+     },
+     "vignette": "cire_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "corps": "cire_bleu_corps.webp",
+      "manche_gauche": "cire_bleu_manche_gauche.webp",
+      "manche_droite": "cire_bleu_manche_droite.webp",
+      "col": "cire_bleu_col.webp"
+     },
+     "vignette": "cire_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "calques": {
+      "corps": "cire_vert_corps.webp",
+      "manche_gauche": "cire_vert_manche_gauche.webp",
+      "manche_droite": "cire_vert_manche_droite.webp",
+      "col": "cire_vert_col.webp"
+     },
+     "vignette": "cire_vert.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "corps": "cire_rose_corps.webp",
+      "manche_gauche": "cire_rose_manche_gauche.webp",
+      "manche_droite": "cire_rose_manche_droite.webp",
+      "col": "cire_rose_col.webp"
+     },
+     "vignette": "cire_rose.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "corps": "cire_violet_corps.webp",
+      "manche_gauche": "cire_violet_manche_gauche.webp",
+      "manche_droite": "cire_violet_manche_droite.webp",
+      "col": "cire_violet_col.webp"
+     },
+     "vignette": "cire_violet.webp"
+    }
+   ]
+  },
+  {
+   "id": "cape",
+   "nom": "Cape",
+   "emplacement": "corps",
+   "prix": 200,
+   "couleurs": [
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "calques": {
+      "dos": "cape_rouge_dos.webp",
+      "col": "cape_rouge_col.webp"
+     },
+     "vignette": "cape_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "dos": "cape_bleu_dos.webp",
+      "col": "cape_bleu_col.webp"
+     },
+     "vignette": "cape_bleu.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "dos": "cape_violet_dos.webp",
+      "col": "cape_violet_col.webp"
+     },
+     "vignette": "cape_violet.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "calques": {
+      "dos": "cape_vert_dos.webp",
+      "col": "cape_vert_col.webp"
+     },
+     "vignette": "cape_vert.webp"
+    },
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "calques": {
+      "dos": "cape_noir_dos.webp",
+      "col": "cape_noir_col.webp"
+     },
+     "vignette": "cape_noir.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "dos": "cape_rose_dos.webp",
+      "col": "cape_rose_col.webp"
+     },
+     "vignette": "cape_rose.webp"
+    }
+   ]
+  },
+  {
+   "id": "cour",
+   "nom": "Couronne",
+   "emplacement": "tete",
+   "prix": 300,
+   "couleurs": [
+    {
+     "id": "or",
+     "nom": "Or",
+     "calques": {
+      "tete": "cour_or_tete.webp"
+     },
+     "vignette": "cour_or.webp"
+    },
+    {
+     "id": "argent",
+     "nom": "Argent",
+     "calques": {
+      "tete": "cour_argent_tete.webp"
+     },
+     "vignette": "cour_argent.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "calques": {
+      "tete": "cour_rose_tete.webp"
+     },
+     "vignette": "cour_rose.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "calques": {
+      "tete": "cour_bleu_tete.webp"
+     },
+     "vignette": "cour_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "calques": {
+      "tete": "cour_vert_tete.webp"
+     },
+     "vignette": "cour_vert.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "calques": {
+      "tete": "cour_violet_tete.webp"
+     },
+     "vignette": "cour_violet.webp"
+    }
+   ]
+  }
+ ],
+ "tenues": [
+  {
+   "id": "hiver",
+   "nom": "Grand froid",
+   "prix": 190,
+   "couleurs": [
+    {
+     "vignette": "tenue_hiver_1.webp",
+     "pieces": {
+      "pull": "rouge",
+      "echar": "turq",
+      "bonnet": "orange"
+     }
+    },
+    {
+     "vignette": "tenue_hiver_2.webp",
+     "pieces": {
+      "pull": "bleu",
+      "echar": "rouge",
+      "bonnet": "rouge"
+     }
+    },
+    {
+     "vignette": "tenue_hiver_3.webp",
+     "pieces": {
+      "pull": "vert",
+      "echar": "jaune",
+      "bonnet": "bleu"
+     }
+    },
+    {
+     "vignette": "tenue_hiver_4.webp",
+     "pieces": {
+      "pull": "jaune",
+      "echar": "violet",
+      "bonnet": "vert"
+     }
+    },
+    {
+     "vignette": "tenue_hiver_5.webp",
+     "pieces": {
+      "pull": "rose",
+      "echar": "rose",
+      "bonnet": "rose"
+     }
+    },
+    {
+     "vignette": "tenue_hiver_6.webp",
+     "pieces": {
+      "pull": "violet",
+      "echar": "bleu",
+      "bonnet": "violet"
+     }
+    }
+   ]
+  },
+  {
+   "id": "vacances",
+   "nom": "Vacances",
+   "prix": 250,
+   "couleurs": [
+    {
+     "vignette": "tenue_vacances_1.webp",
+     "pieces": {
+      "salo": "bleu",
+      "soleil": "noir",
+      "paille": "rouge"
+     }
+    },
+    {
+     "vignette": "tenue_vacances_2.webp",
+     "pieces": {
+      "salo": "vert",
+      "soleil": "rouge",
+      "paille": "bleu"
+     }
+    },
+    {
+     "vignette": "tenue_vacances_3.webp",
+     "pieces": {
+      "salo": "rose",
+      "soleil": "bleu",
+      "paille": "vert"
+     }
+    },
+    {
+     "vignette": "tenue_vacances_4.webp",
+     "pieces": {
+      "salo": "orange",
+      "soleil": "rose",
+      "paille": "rose"
+     }
+    },
+    {
+     "vignette": "tenue_vacances_5.webp",
+     "pieces": {
+      "salo": "violet",
+      "soleil": "vert",
+      "paille": "violet"
+     }
+    },
+    {
+     "vignette": "tenue_vacances_6.webp",
+     "pieces": {
+      "salo": "noir",
+      "soleil": "violet",
+      "paille": "noir"
+     }
+    }
+   ]
+  },
+  {
+   "id": "heros",
+   "nom": "Super Phil’",
+   "prix": 240,
+   "couleurs": [
+    {
+     "vignette": "tenue_heros_1.webp",
+     "pieces": {
+      "cape": "rouge",
+      "soleil": "noir"
+     }
+    },
+    {
+     "vignette": "tenue_heros_2.webp",
+     "pieces": {
+      "cape": "bleu",
+      "soleil": "rouge"
+     }
+    },
+    {
+     "vignette": "tenue_heros_3.webp",
+     "pieces": {
+      "cape": "violet",
+      "soleil": "bleu"
+     }
+    },
+    {
+     "vignette": "tenue_heros_4.webp",
+     "pieces": {
+      "cape": "vert",
+      "soleil": "rose"
+     }
+    },
+    {
+     "vignette": "tenue_heros_5.webp",
+     "pieces": {
+      "cape": "noir",
+      "soleil": "vert"
+     }
+    },
+    {
+     "vignette": "tenue_heros_6.webp",
+     "pieces": {
+      "cape": "rose",
+      "soleil": "violet"
+     }
+    }
+   ]
+  }
+ ],
+ "meubles": [
+  {
+   "id": "litnuit",
+   "nom": "Lit étoilé",
+   "emplacement": "lit",
+   "prix": 220,
+   "rect": [
+    270.0,
+    268.0,
+    120.0,
+    154.0
+   ],
+   "couleurs": [
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "litnuit_bleu.webp",
+     "vignette": "litnuit_bleu.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "image": "litnuit_rouge.webp",
+     "vignette": "litnuit_rouge.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "image": "litnuit_vert.webp",
+     "vignette": "litnuit_vert.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "image": "litnuit_rose.webp",
+     "vignette": "litnuit_rose.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "image": "litnuit_violet.webp",
+     "vignette": "litnuit_violet.webp"
+    },
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "image": "litnuit_jaune.webp",
+     "vignette": "litnuit_jaune.webp"
+    }
+   ]
+  },
+  {
+   "id": "monstera",
+   "nom": "Monstera",
+   "emplacement": "coin",
+   "prix": 110,
+   "rect": [
+    0.0,
+    167.33,
+    129.0,
+    245.67
+   ],
+   "couleurs": [
+    {
+     "id": "corail",
+     "nom": "Corail",
+     "image": "monstera_corail.webp",
+     "vignette": "monstera_corail.webp"
+    },
+    {
+     "id": "creme",
+     "nom": "Crème",
+     "image": "monstera_creme.webp",
+     "vignette": "monstera_creme.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "monstera_bleu.webp",
+     "vignette": "monstera_bleu.webp"
+    },
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "image": "monstera_jaune.webp",
+     "vignette": "monstera_jaune.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "image": "monstera_rose.webp",
+     "vignette": "monstera_rose.webp"
+    },
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "image": "monstera_noir.webp",
+     "vignette": "monstera_noir.webp"
+    }
+   ]
+  },
+  {
+   "id": "tcoeur",
+   "nom": "Tapis fleur",
+   "emplacement": "tapis",
+   "prix": 90,
+   "rect": [
+    73.0,
+    400.33,
+    244.0,
+    51.33
+   ],
+   "couleurs": [
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "image": "tcoeur_rose.webp",
+     "vignette": "tcoeur_rose.webp"
+    },
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "image": "tcoeur_jaune.webp",
+     "vignette": "tcoeur_jaune.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "image": "tcoeur_violet.webp",
+     "vignette": "tcoeur_violet.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "tcoeur_bleu.webp",
+     "vignette": "tcoeur_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "image": "tcoeur_vert.webp",
+     "vignette": "tcoeur_vert.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "image": "tcoeur_rouge.webp",
+     "vignette": "tcoeur_rouge.webp"
+    }
+   ]
+  },
+  {
+   "id": "guir",
+   "nom": "Guirlande",
+   "emplacement": "plafond",
+   "prix": 80,
+   "rect": [
+    0.0,
+    86.67,
+    390.0,
+    53.33
+   ],
+   "couleurs": [
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "image": "guir_jaune.webp",
+     "vignette": "guir_jaune.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "image": "guir_rose.webp",
+     "vignette": "guir_rose.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "guir_bleu.webp",
+     "vignette": "guir_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "image": "guir_vert.webp",
+     "vignette": "guir_vert.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "image": "guir_violet.webp",
+     "vignette": "guir_violet.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "image": "guir_rouge.webp",
+     "vignette": "guir_rouge.webp"
+    }
+   ]
+  },
+  {
+   "id": "coucou",
+   "nom": "Coucou",
+   "emplacement": "mur",
+   "prix": 140,
+   "rect": [
+    274.0,
+    130.0,
+    80.0,
+    134.0
+   ],
+   "couleurs": [
+    {
+     "id": "bois",
+     "nom": "Bois",
+     "image": "coucou_bois.webp",
+     "vignette": "coucou_bois.webp"
+    },
+    {
+     "id": "creme",
+     "nom": "Crème",
+     "image": "coucou_creme.webp",
+     "vignette": "coucou_creme.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "image": "coucou_vert.webp",
+     "vignette": "coucou_vert.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "image": "coucou_rouge.webp",
+     "vignette": "coucou_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "coucou_bleu.webp",
+     "vignette": "coucou_bleu.webp"
+    },
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "image": "coucou_noir.webp",
+     "vignette": "coucou_noir.webp"
+    }
+   ]
+  },
+  {
+   "id": "litnuage",
+   "nom": "Lit nuage",
+   "emplacement": "lit",
+   "prix": 320,
+   "rect": [
+    270.0,
+    248.0,
+    120.0,
+    174.0
+   ],
+   "couleurs": [
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "image": "litnuage_violet.webp",
+     "vignette": "litnuage_violet.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "image": "litnuage_rose.webp",
+     "vignette": "litnuage_rose.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "litnuage_bleu.webp",
+     "vignette": "litnuage_bleu.webp"
+    },
+    {
+     "id": "creme",
+     "nom": "Crème",
+     "image": "litnuage_creme.webp",
+     "vignette": "litnuage_creme.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "image": "litnuage_vert.webp",
+     "vignette": "litnuage_vert.webp"
+    },
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "image": "litnuage_jaune.webp",
+     "vignette": "litnuage_jaune.webp"
+    }
+   ]
+  },
+  {
+   "id": "biblio",
+   "nom": "Bibliothèque",
+   "emplacement": "coin",
+   "prix": 240,
+   "rect": [
+    0.0,
+    208.0,
+    92.0,
+    205.0
+   ],
+   "couleurs": [
+    {
+     "id": "bois",
+     "nom": "Bois",
+     "image": "biblio_bois.webp",
+     "vignette": "biblio_bois.webp"
+    },
+    {
+     "id": "creme",
+     "nom": "Crème",
+     "image": "biblio_creme.webp",
+     "vignette": "biblio_creme.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "image": "biblio_vert.webp",
+     "vignette": "biblio_vert.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "biblio_bleu.webp",
+     "vignette": "biblio_bleu.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "image": "biblio_rose.webp",
+     "vignette": "biblio_rose.webp"
+    },
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "image": "biblio_noir.webp",
+     "vignette": "biblio_noir.webp"
+    }
+   ]
+  },
+  {
+   "id": "tarc",
+   "nom": "Tapis anneaux",
+   "emplacement": "tapis",
+   "prix": 130,
+   "rect": [
+    79.0,
+    401.0,
+    232.0,
+    50.0
+   ],
+   "couleurs": [
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "image": "tarc_rouge.webp",
+     "vignette": "tarc_rouge.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "tarc_bleu.webp",
+     "vignette": "tarc_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "image": "tarc_vert.webp",
+     "vignette": "tarc_vert.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "image": "tarc_violet.webp",
+     "vignette": "tarc_violet.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "image": "tarc_rose.webp",
+     "vignette": "tarc_rose.webp"
+    },
+    {
+     "id": "orange",
+     "nom": "Orange",
+     "image": "tarc_orange.webp",
+     "vignette": "tarc_orange.webp"
+    }
+   ]
+  },
+  {
+   "id": "cadre",
+   "nom": "Tableau",
+   "emplacement": "mur",
+   "prix": 70,
+   "rect": [
+    260.0,
+    136.0,
+    108.0,
+    88.0
+   ],
+   "couleurs": [
+    {
+     "id": "bois",
+     "nom": "Bois",
+     "image": "cadre_bois.webp",
+     "vignette": "cadre_bois.webp"
+    },
+    {
+     "id": "creme",
+     "nom": "Crème",
+     "image": "cadre_creme.webp",
+     "vignette": "cadre_creme.webp"
+    },
+    {
+     "id": "noir",
+     "nom": "Noir",
+     "image": "cadre_noir.webp",
+     "vignette": "cadre_noir.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "image": "cadre_vert.webp",
+     "vignette": "cadre_vert.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "cadre_bleu.webp",
+     "vignette": "cadre_bleu.webp"
+    },
+    {
+     "id": "rouge",
+     "nom": "Rouge",
+     "image": "cadre_rouge.webp",
+     "vignette": "cadre_rouge.webp"
+    }
+   ]
+  },
+  {
+   "id": "fani",
+   "nom": "Fanions",
+   "emplacement": "plafond",
+   "prix": 60,
+   "rect": [
+    0.0,
+    86.0,
+    390.0,
+    57.0
+   ],
+   "couleurs": [
+    {
+     "id": "corail",
+     "nom": "Corail",
+     "image": "fani_corail.webp",
+     "vignette": "fani_corail.webp"
+    },
+    {
+     "id": "bleu",
+     "nom": "Bleu",
+     "image": "fani_bleu.webp",
+     "vignette": "fani_bleu.webp"
+    },
+    {
+     "id": "vert",
+     "nom": "Vert",
+     "image": "fani_vert.webp",
+     "vignette": "fani_vert.webp"
+    },
+    {
+     "id": "violet",
+     "nom": "Violet",
+     "image": "fani_violet.webp",
+     "vignette": "fani_violet.webp"
+    },
+    {
+     "id": "rose",
+     "nom": "Rose",
+     "image": "fani_rose.webp",
+     "vignette": "fani_rose.webp"
+    },
+    {
+     "id": "jaune",
+     "nom": "Jaune",
+     "image": "fani_jaune.webp",
+     "vignette": "fani_jaune.webp"
+    }
+   ]
+  }
+ ],
+ "mobilierDeBase": [
+  {
+   "id": "lit0",
+   "emplacement": "lit",
+   "rect": [
+    270.0,
+    268.0,
+    120.0,
+    154.0
+   ],
+   "image": "base_lit.webp"
+  },
+  {
+   "id": "poele",
+   "emplacement": "coin",
+   "rect": [
+    0.0,
+    62.0,
+    90.0,
+    351.0
+   ],
+   "image": "base_coin.webp"
+  },
+  {
+   "id": "rond",
+   "emplacement": "tapis",
+   "rect": [
+    83.0,
+    402.0,
+    224.0,
+    48.0
+   ],
+   "image": "base_tapis.webp"
+  },
+  {
+   "id": "etag",
+   "emplacement": "mur",
+   "rect": [
+    258.0,
+    132.67,
+    108.0,
+    68.33
+   ],
+   "image": "base_mur.webp"
+  }
+ ]
+}

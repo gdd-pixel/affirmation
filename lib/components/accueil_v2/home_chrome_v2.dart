@@ -92,6 +92,28 @@ class HomeTopBar extends StatelessWidget {
   }
 }
 
+/// Pastille des pièces (accueil, boutique), suit le solde.
+class HomeCoinPill extends StatelessWidget {
+  const HomeCoinPill({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: ListenableBuilder(
+        listenable: PhilCoins.instance,
+        builder: (context, _) => _Pill(
+          sticker: 'haut_piece',
+          stickerSize: 48.0,
+          textStart: 42.0,
+          value: PhilCoins.instance.balance,
+          label: '${PhilCoins.instance.balance} pièces',
+        ),
+      ),
+    );
+  }
+}
+
 /// Pastille blanche de 38 : le sticker déborde de 9 à gauche et 6 en haut.
 class _Pill extends StatelessWidget {
   const _Pill({

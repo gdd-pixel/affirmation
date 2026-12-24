@@ -32,8 +32,10 @@ Phil'O est un compagnon dont on prend soin pour sa santé mentale. Pas de suivi 
 | Partie | Contenu | Visuel |
 |---|---|---|
 | Accueil | Phil' vit dans son décor, son humeur suit les missions | **Validé**, voir `accueil/FICHE.md` |
-| Boutique, onglet vêtements | Vêtements et accessoires à acheter et essayer | À valider |
-| Boutique, onglet meubles | Meubles à acheter, puis à placer dans la chambre. Seul endroit où le décor change | À valider |
+| Boutique, vêtements | 12 vêtements et 3 tenues, 6 couleurs, à essayer et acheter | **À coder**, voir `boutique/FICHE.md` |
+| Boutique, meubles | 10 meubles, 6 couleurs, posés dans la cabane. Seul endroit où le décor change | **À coder**, voir `boutique/FICHE.md` |
+| Lecture des affirmations et thèmes | 8 paysages, jour et nuit | **À coder**, voir `lecture/FICHE.md` |
+| Catégories | Mosaïque, Phil' en scène dans chaque catégorie | **À coder**, voir `categories/FICHE.md` |
 | Missions | Moteur existant de l'app, rapportent des pièces et font monter l'humeur | **Validé** sur l'accueil |
 | Respiration | Phil' guide inspire, retiens, expire | Animations validées dans l'aperçu |
 | Série de jours | Jours passés ensemble | À valider |
@@ -53,6 +55,8 @@ S'inspirer des mécaniques de Catzy, sans reprendre ses dessins, ses textes ni s
 - Expressions : actuelle, neutre, joie, grand rire, tendresse, tristesse, surprise, plus ronchon et joyeux dessinées pour l'accueil.
 - L'humeur de Phil' suit les missions du jour : triste à zéro, aux anges quand tout est fait.
 - Style : stickers à bande blanche épaisse, sol uni derrière l'interface, décors à grandes formes simples, boutons en relief, police Rubik.
+- Rien ne bouge en permanence dans la page Catégories : Phil' y réagit seulement au défilement.
+- Bras et jambes gardent toujours les mêmes proportions, quelle que soit la pose.
 - S'inspirer de Finch et de Catzy pour la façon de faire, sans copier : pas de menu burger, pas de trois petits points sur les missions.
 
 ### Passages d'humeur autorisés
@@ -100,7 +104,7 @@ Respiration : 3 cycles de `breathe_in`, `breathe_hold`, `breathe_out`, puis `ask
 - Planche à utiliser : `Phil_nu`. Les planches `Phil_expressions` et `Phil_expressions_v2` vont être supprimées.
 - La machine à états n'est pas câblée. Elle contient un déclencheur `do_wave` et un état `wave` inutilisés. Pour l'instant, lancer les animations par leur nom.
 - Toutes les animations ne définissent pas toutes les propriétés. En passant de l'une à l'autre, vérifier que rien ne reste affiché de la précédente (yeux fermés, bouche ouverte). Si c'est le cas, le noter dans « Demandes ouvertes ».
-- Phil' est nu pour l'instant. Les vêtements viendront en calques par-dessus.
+- Les vêtements sont des calques posés par-dessus Phil' (voir `boutique/FICHE.md`, point 4).
 - Le fichier `.riv` n'est pas encore exporté.
 
 ## Fichiers du dossier
@@ -112,6 +116,9 @@ Respiration : 3 cycles de `breathe_in`, `breathe_hold`, `breathe_out`, puis `ask
 | `accueil/animations.json` | Pivots, clés et durées de toutes les animations |
 | `accueil/pluie.json` | Gouttes de la forêt |
 | `accueil/sources_svg/` | Sources vectorielles des images |
+| `boutique/`, `lecture/`, `categories/` | Une fiche et ses captures par écran |
+| `../../assets/images/boutique/`, `lecture/`, `categories/` | Images de ces écrans |
+| `../../assets/jsons/phil_boutique.json`, `phil_paysages.json`, `phil_categories.json` | Catalogue, paysages et mosaïque, à lire dans l'app |
 | `../../assets/images/accueil_v2/` | Images à utiliser dans l'app : `decors/`, `stickers/`, `phil/` |
 | `apercu_animations.html` | Aperçu des animations, à ouvrir dans un navigateur. Prototype, à ne pas intégrer |
 | `Phil_nu.svg`, `Phil_expressions.svg` | Dessins d'origine |
@@ -122,13 +129,18 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 
 - Le moteur des missions existe déjà (`daily_missions.dart`) : 4 par jour, 50 points, programme sur 7 jours.
 - L'accueil actuel est `DailyGoalsHome`, avec une météo à trois états. La nouvelle humeur en a cinq.
-- Pas encore de pièces ni de boutique.
 - Le paquet `rive` n'est pas installé.
 - Sécurité à vérifier : le 21 octobre, `firebase/firestore.rules` laissait n'importe qui créer des documents dans `affirmation`, `category`, `tags`, `themes` et `notification_jobs`.
 
 ## Demandes ouvertes
 
 **Pour Code**
+- [x] **1. Boutique**, en suivant `boutique/FICHE.md`. Commencer par la fusion des pièces (point 6 de la fiche) : la règle actuelle peut rendre les pièces dépensées. Fait, à valider par Antoine (voir Historique, 24 décembre, Code).
+- [ ] **2. Lecture des affirmations et thèmes**, en suivant `lecture/FICHE.md`.
+- [ ] **3. Catégories**, en suivant `categories/FICHE.md`.
+- [ ] **4. Accueil** : remplacer les cinq décors par les versions `*_haut.png` (390 × 914, posées à y = −70) et retirer le miroir. Utiliser `bouche_sourire` pour la joie. Afficher les vêtements portés et les meubles choisis.
+- [x] Déclarer les nouveaux dossiers d'images dans `pubspec.yaml`.
+- [ ] Préparer une nouvelle version de test pour le téléphone d'Antoine.
 - [x] **Priorité : intégrer le nouvel accueil** en suivant `accueil/FICHE.md`, sur la branche `accueil-v2`. Fait, à valider par Antoine (voir Historique, 23 décembre, Code).
 - [x] Préparer une version de test pour le téléphone d'Antoine.
 - [x] Noter ici ce qui n'a pas pu être fait à l'identique (voir Historique).
@@ -136,19 +148,42 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] Quand Antoine aura validé : retirer l'ancien accueil (`daily_goals_home.dart`, météo, anciens paysages) et l'écran d'essai `lib/dev/`.
 
 **Pour Studio**
-- [ ] **Décors plus hauts** : sur un vrai iPhone, la barre d'état (heure, batterie) ajoute 47 à 62 pt au-dessus des mesures de la fiche. Les cinq décors s'arrêtent à y = 0 ; Code montre provisoirement le haut du décor en miroir dans cette bande (visible sur la cabane : deux triangles de toit). Demande : chaque décor prolongé de 70 pt vers le haut (toile 390 × 914, en ×3 : 1170 × 2742), le reste à la même place. Code décalera simplement l'image.
-- [ ] **Bouche « sourire » de l'expression joie** (`m-smile` de l'aperçu) : pas livrée en PNG. Code utilise `bouche_contente` à la place. Livrer `phil/bouche_sourire.png` si la différence compte.
-- [ ] **Hauteur de la tête dans les captures** : à l'image 60 du repos, le corps et les bras de Code se superposent aux captures au pixel près, mais la tête est 1,5 pt plus bas (12 unités). Dans l'aperçu HTML la tête n'est pas un enfant du corps ; dans la maquette, elle semble suivre l'étirement du corps. Dire laquelle fait foi.
-- [ ] **Bras droit dans la forêt** : il tient le parapluie (−72°). Code ne lui applique que le repos, pas `wave`, `joy_jump` ni `pet_happy`, sinon il lâche le parapluie. Pas de coucou dans la forêt. Confirmer, ou fournir une variante des animations avec parapluie.
-- [ ] Dessiner la boutique : onglet vêtements, onglet meubles.
+- [x] **Décors plus hauts** : livrés, `decors/cabane_haut`, `lac_haut`, `foret_haut`, `plage_haut`, `camp_haut` (1170 × 2742, le reste à la même place). En plus, `cabane_vide` pour composer la pièce avec les meubles.
+- [x] **Bouche « sourire »** : livrée, `phil/bouche_sourire.png`.
+- [x] **Hauteur de la tête** : l'aperçu HTML fait foi. La tête n'est pas un enfant du corps, garder le rendu de Code. Les captures ont 1,5 pt d'écart, c'est normal.
+- [x] **Bras droit dans la forêt** : confirmé. Il garde le parapluie et ne joue que le repos. Pas de coucou dans la forêt.
+- [x] Dessiner la boutique.
 - [ ] Ajouter ronchon et joyeux dans Rive, et finir `look_up`, `peek_in`, `try_on` et `ask_happy`.
 - [ ] Renommer `Timeline 1` en `idle`, câbler la machine à états, exporter le `.riv`.
+- [ ] **Boutique, « C'est en place »** : la fiche (point 3) dit « C'est en place pour lit, coin, tapis et mur s'il n'y a rien à retirer », mais le point 5 dit qu'« Enlever » remet le meuble de base. Code affiche toujours « Enlever » (le meuble de base revient). Dire dans quel cas « C'est en place » doit apparaître.
+- [ ] **Boutique, cœurs et étoiles de l'achat** : pas d'image livrée. Code les dessine (cœur rose bordé de blanc, étoile jaune pâle à quatre branches, d'après la capture 05). Livrer des images si le dessin ne convient pas.
+- [ ] **Boutique, taille des vignettes dans les cartes** : la fiche dit 88 × 66 (88 × 100 pour les tenues), mais sur les captures les vignettes sont plus grandes que ce cadre. Code les affiche à la taille mesurée : 95 pour les vêtements, 107 pour les tenues, 72 pour les meubles. Confirmer ou corriger.
 
 **Pour Antoine**
 - [ ] Tester l'accueil dans l'app (version de test installée sur l'iPhone, voir Historique).
 - [ ] Confirmer les choix de la section 9 de la fiche : décor affiché, pièces, onglets, bouton plus.
+- [ ] Boutique : un achat par couleur, ou un achat débloque les six ? En attendant, un achat par couleur.
+- [ ] Thèmes : confirmer qu'on ne propose plus les anciens (photos, dégradés, Crème, Cacao). En attendant, ils sont cachés, pas supprimés.
 
 ## Historique
+
+### 24 décembre 2026, Code, boutique (branche `ecrans-v2`)
+- **Pièces** : deux compteurs qui ne font que monter, total gagné et total dépensé (`users.coinsEarned`, `users.coinsSpent`, et `users.coins` = solde, gardé pour lecture). Entre le téléphone et Firestore, on garde le plus grand de chacun : une pièce dépensée ne revient jamais. L'ancien solde devient le total gagné de départ. Les pièces sont maintenant gardées par compte sur le téléphone. Réunion refaite à chaque mise à jour du document de l'utilisateur.
+- **Boutique** (`lib/boutique/boutique_page.dart`, données dans `lib/backend/phil_shop.dart`) : étal plein écran sans la barre de l'app, deux rayons, bandeau Premium sans abonnement, marchand qui remonte au changement de rayon, essayage qui glisse depuis la droite, six couleurs, bouton à quatre états, saut à chaque couleur, achat avec saut de joie, cœurs, étoiles et vibration, bouton gris qui tremble, meuble qui arrive. Catalogue lu dans `phil_boutique.json`, rien en dur. Une constante (`kShopOneBuyUnlocksAllColors`) pour passer à « un achat débloque les six couleurs ».
+- **Données** : `users.shop = {owned, worn, room, updatedAt}`, aussi sur le téléphone. Possédés réunis, porté et installé pris du plus récent. Un achat écrit la dépense et l'article dans la même écriture. Double toucher bloqué. Aucune règle Firebase à changer : l'utilisateur peut déjà écrire son propre document.
+- **Phil' habillé** : calques de vêtements dans `PhilRig`, dans l'ordre de la fiche (point 4), partout où Phil' est dessiné, donc aussi sur l'accueil.
+- **Accueil** (demande 4, en partie) : décors `*_haut` posés à −70, miroir retiré ; cabane composée avec les meubles choisis (avec le mobilier de base, écart moyen de 0,2 sur 255 avec `cabane_haut.png`) ; bouche sourire pour la joie ; vêtements portés.
+- **Contrôlé** : 9 des 12 captures superposées sur simulateur 390 × 844 (01, 02, 03, 06, 07, 08, 09, 10, 12) : alignées à 1 ou 2 pt. 8 tests automatiques : fusion des pièces (les pièces dépensées ne reviennent pas), achat, double toucher, solde insuffisant, déjà possédé, tenue, enlever et installer, enregistrement sur le téléphone, catalogue complet et toutes ses images présentes.
+- **Pas encore contrôlé** : les animations en mouvement (saut, cœurs, marchand, meuble qui arrive), chaque article pendant `wave` et `joy_jump`, l'achat avec un vrai compte et Firestore, et le retour sur l'accueil après fermeture de l'app.
+- **Écarts connus** : voir les trois demandes à Studio ci-dessus (« C'est en place », cœurs et étoiles, taille des vignettes). L'ancienne page « La boutique arrive bientôt » est gardée dans le code, plus affichée.
+
+### 23 décembre 2026, Studio, boutique, lecture, thèmes et catégories livrés
+- **Vu par Antoine** : le test de l'accueil dans l'app (« génial, vraiment parfait »). Boutique refaite selon l'enchaînement qu'il a demandé, envoyée à coder par lui. Lecture et thèmes (version avec un lieu, jour et nuit) choisis « pour l'instant ». Catégories en mosaïque, corrigées à sa demande : proportions de Phil', mouvement seulement au défilement, pas de jambes dans le hamac.
+- **Livré** : 3 fiches, 37 captures, 3 vidéos, environ 510 images et 3 fichiers de données. Les quatre demandes de Code sont traitées ci-dessus.
+- **Contrôlé** : vêtements réassemblés calque par calque au repos et bras levé à −95°, paysages, étals et cabane recomposés à partir des fichiers livrés.
+- **Non contrôlé** : rien n'a été testé dans l'app ni sur un téléphone.
+- **Choix de Studio** : notés dans chaque fiche, et dans « Pour Antoine » quand ils attendent une réponse.
+- **Attendu de Code** : les demandes 1 à 4, dans l'ordre, avec un compte rendu ici après chacune.
 
 ### 23 décembre 2026, Code, accueil v2 intégré (branche `accueil-v2`)
 - **Fait** : nouvel écran d'accueil dans `lib/components/accueil_v2/` (`DailyGoalsHome` garde son nom et ses paramètres), branché sur le moteur existant `daily_missions.dart` sans le réécrire. Décors, stickers et calques de Phil' utilisés tels quels.

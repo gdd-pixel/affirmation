@@ -1,3 +1,5 @@
+import '/backend/phil_coins.dart';
+import '/backend/phil_shop.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
@@ -70,6 +72,9 @@ class _MyAppState extends State<MyApp> {
 
   final authUserSub = authenticatedUserStream.listen((user) {
     revenue_cat.login(user?.uid);
+    // Pièces et boutique : réunies avec le document de l'utilisateur.
+    PhilCoins.instance.onUserDocument(user);
+    PhilShop.instance.onUserDocument(user);
   });
   final fcmTokenSub = fcmTokenUserStream.listen((_) {});
 

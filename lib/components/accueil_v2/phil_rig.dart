@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -35,9 +36,8 @@ enum PhilFace {
   actuel(null, 'bouche_contente', reflets: false),
   neutre(null, 'bouche_neutre'),
 
-  /// Joie. Studio n'a pas livré la bouche « sourire » de l'aperçu
-  /// (`m-smile`) : on prend la bouche contente, la plus proche.
-  joie(null, 'bouche_contente'),
+  /// Joie : bouche « sourire » (`m-smile` de l'aperçu).
+  joie(null, 'bouche_sourire'),
   joyeux(null, 'bouche_joyeuse'),
   rire('yeux_rire', 'bouche_rire'),
   tendre('yeux_tendres', 'bouche_tendre'),
@@ -238,7 +238,7 @@ class _PhilImages {
     'yeux_tristes', 'yeux_ronchons', 'yeux_surpris', 'bouche_contente',
     'bouche_neutre', 'bouche_joyeuse', 'bouche_rire', 'bouche_tendre',
     'bouche_triste', 'bouche_ronchon', 'bouche_surprise', 'bouche_fermee',
-    'bouche_souffle',
+    'bouche_souffle', 'bouche_sourire',
   ];
 
   static bool get ready => _images.length == _names.length;
@@ -255,6 +255,25 @@ class _PhilImages {
           }(),
       ]);
 }
+
+/// Images de vêtements (ou autres), décodées une fois, par chemin d'asset.
+class PhilAssetImages {
+  static final Map<String, ui.Image> _images = {};
+  static final Map<String, Future<ui.Image>> _loading = {};
+
+  static ui.Image? image(String asset) => _images[asset];
+
+  static Future<ui.Image> load(String asset) =>
+      _loading[asset] ??= () async {
+        final data = await rootBundle.load(asset);
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        return _images[asset] = (await codec.getNextFrame()).image;
+      }();
+}
+
+/// Toile des vêtements : x de 0 à 1199, y de −200 à 1312, dans le repère
+/// de Phil' (boutique/FICHE.md, point 4).
+const kOutfitRect = Rect.fromLTWH(0.0, -200.0, 1199.0, 1512.0);
 
 /// Toile du parapluie de la forêt (390 × 502 pt, posée en (0, 0)).
 const kUmbrellaAsset = 'assets/images/accueil_v2/decors/parapluie.png';
@@ -304,6 +323,7 @@ class PhilRig extends StatefulWidget {
     this.idleSpeed = 1.0,
     this.umbrellaRect,
     this.still = false,
+    this.outfit = const {},
   });
 
   /// Visage de l'humeur (hors animation).
@@ -320,6 +340,10 @@ class PhilRig extends StatefulWidget {
 
   /// « Réduire les animations » : visages gardés, aucun mouvement.
   final bool still;
+
+  /// Vêtements portés : calque (`tete`, `corps`, `manche_gauche`...) →
+  /// image. Voir boutique/FICHE.md, point 4.
+  final Map<String, String> outfit;
 
   /// Écran d'essai (lib/dev) : image du repos montrée quand [still].
   static double debugStillFrame = 0.0;
@@ -375,12 +399,25 @@ class _PhilRigState extends State<PhilRig> with SingleTickerProviderStateMixin {
     ]);
     if (!mounted) return;
     _data = results[0] as PhilAnimationData;
+    _loadOutfit();
     _compute();
     _ticker.start();
     _frame.value++;
   }
 
   static ui.Image? _umbrellaImage;
+
+  /// Charge les vêtements pas encore décodés, puis redessine.
+  void _loadOutfit() {
+    final missing = [
+      for (final asset in widget.outfit.values)
+        if (PhilAssetImages.image(asset) == null) asset,
+    ];
+    if (missing.isEmpty) return;
+    unawaited(Future.wait(missing.map(PhilAssetImages.load)).then((_) {
+      if (mounted) _frame.value++;
+    }, onError: (_) {}));
+  }
 
   Future<void> _loadUmbrella() async {
     if (_umbrellaImage == null) {
@@ -401,6 +438,9 @@ class _PhilRigState extends State<PhilRig> with SingleTickerProviderStateMixin {
     if (old.pose.dy != widget.pose.dy || old.pose.r != widget.pose.r) {
       _poseFrom = _currentPose(old.pose);
       _poseStart = _now;
+    }
+    if (!mapEquals(old.outfit, widget.outfit)) {
+      _loadOutfit();
     }
     if (widget.umbrellaRect != null && _umbrella == null) {
       unawaited(_loadUmbrella().then((_) => _frame.value++));
@@ -571,6 +611,23 @@ class _PhilPainter extends CustomPainter {
       ..translateByDouble(-p.dx, -p.dy, 0.0, 1.0);
   }
 
+  /// Calque de vêtement [slot], s'il est porté et décodé.
+  void _cloth(Canvas canvas, String slot, Matrix4 m) {
+    final asset = state.widget.outfit[slot];
+    if (asset == null) return;
+    final image = PhilAssetImages.image(asset);
+    if (image == null) return;
+    canvas.save();
+    canvas.transform(m.storage);
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      kOutfitRect,
+      _paint,
+    );
+    canvas.restore();
+  }
+
   void _layer(Canvas canvas, String name, Matrix4 m, [double opacity = 1.0]) {
     final image = _PhilImages.image(name);
     if (image == null || opacity <= 0.0) return;
@@ -623,17 +680,27 @@ class _PhilPainter extends CustomPainter {
       ..translateByDouble(-600.0, -560.0, 0.0, 1.0);
     final head = root.multiplied(poseM).multiplied(_node('head', data));
 
+    final body = root.multiplied(_node('body', data));
+    final armLeft = root.multiplied(_node('arm_left', data));
+    final armRight = root.multiplied(
+        _node('arm_right', data, extraR: umbrellaRect != null ? -72.0 : 0.0));
+
+    // Ordre de boutique/FICHE.md, point 4 (vêtements entre les calques).
+    _cloth(canvas, 'dos', body);
     _layer(canvas, 'ear_left', head.multiplied(_node('ear_left', data)));
     _layer(canvas, 'ear_right', head.multiplied(_node('ear_right', data)));
     _layer(canvas, 'leg_left', root);
     _layer(canvas, 'leg_right', root);
-    _layer(canvas, 'body', root.multiplied(_node('body', data)));
-    _layer(canvas, 'arm_left', root.multiplied(_node('arm_left', data)));
-    _layer(
-        canvas,
-        'arm_right',
-        root.multiplied(_node('arm_right', data,
-            extraR: umbrellaRect != null ? -72.0 : 0.0)));
+    _cloth(canvas, 'jambes', root);
+    _layer(canvas, 'body', body);
+    _layer(canvas, 'arm_left', armLeft);
+    _layer(canvas, 'arm_right', armRight);
+    _cloth(canvas, 'manche_gauche', armLeft);
+    _cloth(canvas, 'manche_droite', armRight);
+    // Le corps après les bras : épaule propre bras levé.
+    _cloth(canvas, 'corps', body);
+    _cloth(canvas, 'col', body);
+    _cloth(canvas, 'cou', body);
     _layer(canvas, 'head', head);
 
     // Visage : fondu d'environ 120 ms d'une expression à l'autre.
@@ -643,6 +710,8 @@ class _PhilPainter extends CustomPainter {
       _face(canvas, data, previous, head, 1.0 - fade);
     }
     _face(canvas, data, state._faceShown, head, previous == null ? 1.0 : fade);
+    _cloth(canvas, 'visage', head);
+    _cloth(canvas, 'tete', head);
 
     canvas.restore();
   }

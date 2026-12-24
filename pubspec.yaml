@@ -171,6 +171,14 @@ flutter:
     - assets/images/accueil_v2/decors/
     - assets/images/accueil_v2/phil/
     - assets/images/accueil_v2/stickers/
+    - assets/images/boutique/etal/
+    - assets/images/boutique/meubles/
+    - assets/images/boutique/vetements/
+    - assets/images/boutique/vignettes/
+    - assets/images/categories/
+    - assets/images/lecture/
+    - assets/images/lecture/paysages/
+    - assets/images/lecture/vignettes/
     - assets/videos/
     - assets/audios/
     - assets/rive_animations/

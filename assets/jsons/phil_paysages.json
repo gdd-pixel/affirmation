@@ -1,0 +1,1361 @@
+{
+ "note": "Voir docs/phil/lecture/FICHE.md",
+ "lieux": [
+  {
+   "id": "collines",
+   "nom": "Collines",
+   "jour": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#a9d8f0"
+      ],
+      [
+       1.0,
+       "#eaf6ee"
+      ]
+     ],
+     "hauteur": 560
+    },
+    "texte": "#1f4a3a",
+    "barre": "#3f7f5b",
+    "calques": {
+     "halo": {
+      "image": "collines_jour_halo.webp",
+      "rect": [
+       196.0,
+       324.0,
+       176.0,
+       176.0
+      ]
+     },
+     "fond": {
+      "image": "collines_jour_fond.webp",
+      "rect": [
+       248.0,
+       376.0,
+       72.0,
+       72.0
+      ]
+     },
+     "plan1": {
+      "image": "collines_jour_plan1.webp",
+      "rect": [
+       -65.0,
+       466.67,
+       520.0,
+       377.33
+      ]
+     },
+     "plan2": {
+      "image": "collines_jour_plan2.webp",
+      "rect": [
+       -65.0,
+       517.33,
+       520.0,
+       326.67
+      ]
+     },
+     "plan2_sapins": {
+      "image": "collines_jour_plan2_sapins.webp",
+      "rect": [
+       29.0,
+       472.33,
+       60.0,
+       54.0
+      ]
+     },
+     "plan3": {
+      "image": "collines_jour_plan3.webp",
+      "rect": [
+       -65.0,
+       579.67,
+       520.0,
+       264.33
+      ]
+     },
+     "plan3_sapins": {
+      "image": "collines_jour_plan3_sapins.webp",
+      "rect": [
+       295.67,
+       485.0,
+       100.0,
+       101.67
+      ]
+     },
+     "plan4": {
+      "image": "collines_jour_plan4.webp",
+      "rect": [
+       -65.0,
+       646.33,
+       520.0,
+       197.67
+      ]
+     },
+     "plan5": {
+      "image": "collines_jour_plan5.webp",
+      "rect": [
+       -65.0,
+       709.33,
+       520.0,
+       134.67
+      ]
+     }
+    },
+    "vignette": "collines_jour.webp"
+   },
+   "nuit": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#1c2550"
+      ],
+      [
+       1.0,
+       "#5f6fae"
+      ]
+     ],
+     "hauteur": 600
+    },
+    "texte": "#ffffff",
+    "barre": "#2c3764",
+    "calques": {
+     "etoiles": {
+      "image": "collines_nuit_etoiles.webp",
+      "rect": [
+       16.0,
+       82.67,
+       360.33,
+       342.0
+      ]
+     },
+     "halo": {
+      "image": "collines_nuit_halo.webp",
+      "rect": [
+       162.0,
+       288.0,
+       232.0,
+       232.0
+      ]
+     },
+     "fond": {
+      "image": "collines_nuit_fond.webp",
+      "rect": [
+       240.0,
+       366.0,
+       76.0,
+       76.0
+      ]
+     },
+     "plan1": {
+      "image": "collines_nuit_plan1.webp",
+      "rect": [
+       -65.0,
+       456.0,
+       520.0,
+       388.0
+      ]
+     },
+     "plan2": {
+      "image": "collines_nuit_plan2.webp",
+      "rect": [
+       -65.0,
+       506.0,
+       520.0,
+       338.0
+      ]
+     },
+     "plan2_sapins": {
+      "image": "collines_nuit_plan2_sapins.webp",
+      "rect": [
+       29.67,
+       463.0,
+       240.0,
+       88.0
+      ]
+     },
+     "plan3": {
+      "image": "collines_nuit_plan3.webp",
+      "rect": [
+       -65.0,
+       572.67,
+       520.0,
+       271.33
+      ]
+     },
+     "plan3_sapins": {
+      "image": "collines_nuit_plan3_sapins.webp",
+      "rect": [
+       0.0,
+       475.67,
+       391.67,
+       135.67
+      ]
+     },
+     "plan4": {
+      "image": "collines_nuit_plan4.webp",
+      "rect": [
+       -65.0,
+       644.33,
+       520.0,
+       199.67
+      ]
+     },
+     "plan5": {
+      "image": "collines_nuit_plan5.webp",
+      "rect": [
+       -65.0,
+       705.33,
+       520.0,
+       138.67
+      ]
+     }
+    },
+    "vignette": "collines_nuit.webp"
+   }
+  },
+  {
+   "id": "vallee",
+   "nom": "Vallée",
+   "jour": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#fbd3cf"
+      ],
+      [
+       1.0,
+       "#fff0dc"
+      ]
+     ],
+     "hauteur": 560
+    },
+    "texte": "#6b2f42",
+    "barre": "#9a566b",
+    "calques": {
+     "halo": {
+      "image": "vallee_jour_halo.webp",
+      "rect": [
+       18.0,
+       350.0,
+       204.0,
+       204.0
+      ]
+     },
+     "fond": {
+      "image": "vallee_jour_fond.webp",
+      "rect": [
+       70.0,
+       402.0,
+       100.0,
+       100.0
+      ]
+     },
+     "plan1": {
+      "image": "vallee_jour_plan1.webp",
+      "rect": [
+       -65.0,
+       449.67,
+       520.0,
+       394.33
+      ]
+     },
+     "plan2": {
+      "image": "vallee_jour_plan2.webp",
+      "rect": [
+       -65.0,
+       504.67,
+       520.0,
+       339.33
+      ]
+     },
+     "plan3": {
+      "image": "vallee_jour_plan3.webp",
+      "rect": [
+       -65.0,
+       568.33,
+       520.0,
+       275.67
+      ]
+     },
+     "plan4": {
+      "image": "vallee_jour_plan4.webp",
+      "rect": [
+       -65.0,
+       640.67,
+       520.0,
+       203.33
+      ]
+     },
+     "plan5": {
+      "image": "vallee_jour_plan5.webp",
+      "rect": [
+       -65.0,
+       703.33,
+       520.0,
+       140.67
+      ]
+     }
+    },
+    "vignette": "vallee_jour.webp",
+    "phil": {
+     "centreX": 268,
+     "pieds": 603.0,
+     "largeur": 58
+    }
+   },
+   "nuit": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#3b2f63"
+      ],
+      [
+       0.6,
+       "#9a6a92"
+      ],
+      [
+       1.0,
+       "#f0a98e"
+      ]
+     ],
+     "hauteur": 560
+    },
+    "texte": "#ffffff",
+    "barre": "#4b3460",
+    "calques": {
+     "etoiles": {
+      "image": "vallee_nuit_etoiles.webp",
+      "rect": [
+       13.67,
+       84.33,
+       335.67,
+       117.33
+      ]
+     },
+     "halo": {
+      "image": "vallee_nuit_halo.webp",
+      "rect": [
+       -10.0,
+       322.0,
+       260.0,
+       260.0
+      ]
+     },
+     "fond": {
+      "image": "vallee_nuit_fond.webp",
+      "rect": [
+       68.0,
+       400.0,
+       104.0,
+       104.0
+      ]
+     },
+     "plan1": {
+      "image": "vallee_nuit_plan1.webp",
+      "rect": [
+       -65.0,
+       445.67,
+       520.0,
+       398.33
+      ]
+     },
+     "plan2": {
+      "image": "vallee_nuit_plan2.webp",
+      "rect": [
+       -65.0,
+       498.67,
+       520.0,
+       345.33
+      ]
+     },
+     "plan2_sapins": {
+      "image": "vallee_nuit_plan2_sapins.webp",
+      "rect": [
+       305.67,
+       483.0,
+       60.0,
+       60.0
+      ]
+     },
+     "plan3": {
+      "image": "vallee_nuit_plan3.webp",
+      "rect": [
+       -65.0,
+       562.33,
+       520.0,
+       281.67
+      ]
+     },
+     "plan3_sapins": {
+      "image": "vallee_nuit_plan3_sapins.webp",
+      "rect": [
+       10.33,
+       472.0,
+       99.0,
+       109.0
+      ]
+     },
+     "plan4": {
+      "image": "vallee_nuit_plan4.webp",
+      "rect": [
+       -65.0,
+       636.67,
+       520.0,
+       207.33
+      ]
+     },
+     "plan5": {
+      "image": "vallee_nuit_plan5.webp",
+      "rect": [
+       -65.0,
+       701.33,
+       520.0,
+       142.67
+      ]
+     }
+    },
+    "vignette": "vallee_nuit.webp",
+    "phil": {
+     "centreX": 268,
+     "pieds": 597.0,
+     "largeur": 58
+    }
+   }
+  },
+  {
+   "id": "foret",
+   "nom": "Forêt",
+   "jour": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#d5e8df"
+      ],
+      [
+       1.0,
+       "#f4f7ea"
+      ]
+     ],
+     "hauteur": 560
+    },
+    "texte": "#234a39",
+    "barre": "#3f7459",
+    "calques": {
+     "fond": {
+      "image": "foret_jour_fond.webp",
+      "rect": [
+       62.0,
+       376.0,
+       68.0,
+       68.0
+      ]
+     },
+     "plan1": {
+      "image": "foret_jour_plan1.webp",
+      "rect": [
+       -65.0,
+       460.67,
+       520.0,
+       383.33
+      ]
+     },
+     "plan1_sapins": {
+      "image": "foret_jour_plan1_sapins.webp",
+      "rect": [
+       160.67,
+       419.67,
+       239.33,
+       80.33
+      ]
+     },
+     "plan2": {
+      "image": "foret_jour_plan2.webp",
+      "rect": [
+       -65.0,
+       517.0,
+       520.0,
+       327.0
+      ]
+     },
+     "plan2_sapins": {
+      "image": "foret_jour_plan2_sapins.webp",
+      "rect": [
+       -10.33,
+       466.0,
+       191.67,
+       91.33
+      ]
+     },
+     "plan3": {
+      "image": "foret_jour_plan3.webp",
+      "rect": [
+       -65.0,
+       585.0,
+       520.0,
+       259.0
+      ]
+     },
+     "plan3_sapins": {
+      "image": "foret_jour_plan3_sapins.webp",
+      "rect": [
+       274.67,
+       494.0,
+       113.67,
+       122.0
+      ]
+     },
+     "plan4": {
+      "image": "foret_jour_plan4.webp",
+      "rect": [
+       -65.0,
+       649.0,
+       520.0,
+       195.0
+      ]
+     },
+     "plan5": {
+      "image": "foret_jour_plan5.webp",
+      "rect": [
+       -65.0,
+       709.33,
+       520.0,
+       134.67
+      ]
+     }
+    },
+    "vignette": "foret_jour.webp"
+   },
+   "nuit": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#0f3440"
+      ],
+      [
+       1.0,
+       "#4f8f8a"
+      ]
+     ],
+     "hauteur": 600
+    },
+    "texte": "#ffffff",
+    "barre": "#1d474e",
+    "calques": {
+     "etoiles": {
+      "image": "foret_nuit_etoiles.webp",
+      "rect": [
+       10.67,
+       84.67,
+       364.67,
+       317.0
+      ]
+     },
+     "fond": {
+      "image": "foret_nuit_fond.webp",
+      "rect": [
+       49.33,
+       364.0,
+       76.67,
+       80.0
+      ]
+     },
+     "plan1": {
+      "image": "foret_nuit_plan1.webp",
+      "rect": [
+       -65.0,
+       444.67,
+       520.0,
+       399.33
+      ]
+     },
+     "plan1_sapins": {
+      "image": "foret_nuit_plan1_sapins.webp",
+      "rect": [
+       137.0,
+       403.67,
+       244.0,
+       81.0
+      ]
+     },
+     "plan2": {
+      "image": "foret_nuit_plan2.webp",
+      "rect": [
+       -65.0,
+       495.0,
+       520.0,
+       349.0
+      ]
+     },
+     "plan2_sapins": {
+      "image": "foret_nuit_plan2_sapins.webp",
+      "rect": [
+       -10.33,
+       440.67,
+       249.67,
+       98.33
+      ]
+     },
+     "plan3": {
+      "image": "foret_nuit_plan3.webp",
+      "rect": [
+       -65.0,
+       562.0,
+       520.0,
+       282.0
+      ]
+     },
+     "plan3_sapins": {
+      "image": "foret_nuit_plan3_sapins.webp",
+      "rect": [
+       225.67,
+       461.67,
+       181.67,
+       139.0
+      ]
+     },
+     "plan4": {
+      "image": "foret_nuit_plan4.webp",
+      "rect": [
+       -65.0,
+       639.0,
+       520.0,
+       205.0
+      ]
+     },
+     "plan4_sapins": {
+      "image": "foret_nuit_plan4_sapins.webp",
+      "rect": [
+       -11.33,
+       548.0,
+       115.0,
+       109.67
+      ]
+     },
+     "plan5": {
+      "image": "foret_nuit_plan5.webp",
+      "rect": [
+       -65.0,
+       705.33,
+       520.0,
+       138.67
+      ]
+     }
+    },
+    "vignette": "foret_nuit.webp"
+   }
+  },
+  {
+   "id": "dunes",
+   "nom": "Dunes",
+   "jour": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#fbe3b4"
+      ],
+      [
+       1.0,
+       "#fff6e2"
+      ]
+     ],
+     "hauteur": 560
+    },
+    "texte": "#6a3a1c",
+    "barre": "#9c5d33",
+    "calques": {
+     "fond": {
+      "image": "dunes_jour_fond.webp",
+      "rect": [
+       190.0,
+       368.0,
+       112.0,
+       112.0
+      ]
+     },
+     "plan1": {
+      "image": "dunes_jour_plan1.webp",
+      "rect": [
+       -65.0,
+       451.33,
+       520.0,
+       392.67
+      ]
+     },
+     "plan2": {
+      "image": "dunes_jour_plan2.webp",
+      "rect": [
+       -65.0,
+       507.67,
+       520.0,
+       336.33
+      ]
+     },
+     "plan3": {
+      "image": "dunes_jour_plan3.webp",
+      "rect": [
+       -65.0,
+       570.67,
+       520.0,
+       273.33
+      ]
+     },
+     "plan4": {
+      "image": "dunes_jour_plan4.webp",
+      "rect": [
+       -65.0,
+       641.33,
+       520.0,
+       202.67
+      ]
+     },
+     "plan5": {
+      "image": "dunes_jour_plan5.webp",
+      "rect": [
+       -65.0,
+       704.0,
+       520.0,
+       140.0
+      ]
+     }
+    },
+    "vignette": "dunes_jour.webp"
+   },
+   "nuit": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#3a1a3f"
+      ],
+      [
+       0.65,
+       "#a8475a"
+      ],
+      [
+       1.0,
+       "#f08d63"
+      ]
+     ],
+     "hauteur": 560
+    },
+    "texte": "#ffffff",
+    "barre": "#532542",
+    "calques": {
+     "halo": {
+      "image": "dunes_nuit_halo.webp",
+      "rect": [
+       130.0,
+       324.0,
+       212.0,
+       212.0
+      ]
+     },
+     "fond": {
+      "image": "dunes_nuit_fond.webp",
+      "rect": [
+       182.0,
+       376.0,
+       108.0,
+       108.0
+      ]
+     },
+     "plan1": {
+      "image": "dunes_nuit_plan1.webp",
+      "rect": [
+       -65.0,
+       439.33,
+       520.0,
+       404.67
+      ]
+     },
+     "plan2": {
+      "image": "dunes_nuit_plan2.webp",
+      "rect": [
+       -65.0,
+       495.67,
+       520.0,
+       348.33
+      ]
+     },
+     "plan3": {
+      "image": "dunes_nuit_plan3.webp",
+      "rect": [
+       -65.0,
+       560.67,
+       520.0,
+       283.33
+      ]
+     },
+     "plan4": {
+      "image": "dunes_nuit_plan4.webp",
+      "rect": [
+       -65.0,
+       634.0,
+       520.0,
+       210.0
+      ]
+     },
+     "plan5": {
+      "image": "dunes_nuit_plan5.webp",
+      "rect": [
+       -65.0,
+       700.0,
+       520.0,
+       144.0
+      ]
+     }
+    },
+    "vignette": "dunes_nuit.webp"
+   }
+  },
+  {
+   "id": "mer",
+   "nom": "Mer",
+   "jour": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#bfe6ee"
+      ],
+      [
+       1.0,
+       "#f3faf2"
+      ]
+     ],
+     "hauteur": 500
+    },
+    "texte": "#17505e",
+    "barre": "#276f7e",
+    "calques": {
+     "halo": {
+      "image": "mer_jour_halo.webp",
+      "rect": [
+       105.0,
+       320.0,
+       180.0,
+       180.0
+      ]
+     },
+     "fond": {
+      "image": "mer_jour_fond.webp",
+      "rect": [
+       0.0,
+       372.0,
+       390.0,
+       472.0
+      ]
+     },
+     "reflets": {
+      "image": "mer_jour_reflets.webp",
+      "rect": [
+       125.0,
+       506.0,
+       130.0,
+       52.0
+      ]
+     },
+     "plan1": {
+      "image": "mer_jour_plan1.webp",
+      "rect": [
+       -65.0,
+       564.67,
+       520.0,
+       279.33
+      ]
+     },
+     "plan2": {
+      "image": "mer_jour_plan2.webp",
+      "rect": [
+       -65.0,
+       605.67,
+       520.0,
+       238.33
+      ]
+     },
+     "plan3": {
+      "image": "mer_jour_plan3.webp",
+      "rect": [
+       -65.0,
+       640.67,
+       520.0,
+       203.33
+      ]
+     },
+     "plan4": {
+      "image": "mer_jour_plan4.webp",
+      "rect": [
+       -65.0,
+       681.33,
+       520.0,
+       162.67
+      ]
+     },
+     "plan5": {
+      "image": "mer_jour_plan5.webp",
+      "rect": [
+       -65.0,
+       725.0,
+       520.0,
+       119.0
+      ]
+     }
+    },
+    "vignette": "mer_jour.webp"
+   },
+   "nuit": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#13264d"
+      ],
+      [
+       1.0,
+       "#4f7fb0"
+      ]
+     ],
+     "hauteur": 560
+    },
+    "texte": "#ffffff",
+    "barre": "#1b3a5e",
+    "calques": {
+     "etoiles": {
+      "image": "mer_nuit_etoiles.webp",
+      "rect": [
+       23.67,
+       81.67,
+       350.67,
+       297.67
+      ]
+     },
+     "halo": {
+      "image": "mer_nuit_halo.webp",
+      "rect": [
+       77.0,
+       280.0,
+       236.0,
+       236.0
+      ]
+     },
+     "fond": {
+      "image": "mer_nuit_fond.webp",
+      "rect": [
+       0.0,
+       358.0,
+       390.0,
+       486.0
+      ]
+     },
+     "reflets": {
+      "image": "mer_nuit_reflets.webp",
+      "rect": [
+       124.0,
+       498.0,
+       132.0,
+       68.0
+      ]
+     },
+     "plan1": {
+      "image": "mer_nuit_plan1.webp",
+      "rect": [
+       -65.0,
+       554.67,
+       520.0,
+       289.33
+      ]
+     },
+     "plan2": {
+      "image": "mer_nuit_plan2.webp",
+      "rect": [
+       -65.0,
+       595.67,
+       520.0,
+       248.33
+      ]
+     },
+     "plan3": {
+      "image": "mer_nuit_plan3.webp",
+      "rect": [
+       -65.0,
+       630.67,
+       520.0,
+       213.33
+      ]
+     },
+     "plan4": {
+      "image": "mer_nuit_plan4.webp",
+      "rect": [
+       -65.0,
+       673.33,
+       520.0,
+       170.67
+      ]
+     },
+     "plan5": {
+      "image": "mer_nuit_plan5.webp",
+      "rect": [
+       -65.0,
+       719.0,
+       520.0,
+       125.0
+      ]
+     }
+    },
+    "vignette": "mer_nuit.webp"
+   }
+  },
+  {
+   "id": "montagnes",
+   "nom": "Montagnes",
+   "jour": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#cfdcf6"
+      ],
+      [
+       1.0,
+       "#fbf1ee"
+      ]
+     ],
+     "hauteur": 560
+    },
+    "texte": "#2f3f70",
+    "barre": "#4d6199",
+    "calques": {
+     "fond": {
+      "image": "montagnes_jour_fond.webp",
+      "rect": [
+       -65.0,
+       366.0,
+       520.0,
+       274.0
+      ]
+     },
+     "plan1": {
+      "image": "montagnes_jour_plan1.webp",
+      "rect": [
+       -65.0,
+       582.33,
+       520.0,
+       261.67
+      ]
+     },
+     "plan2": {
+      "image": "montagnes_jour_plan2.webp",
+      "rect": [
+       -65.0,
+       646.33,
+       520.0,
+       197.67
+      ]
+     },
+     "plan3": {
+      "image": "montagnes_jour_plan3.webp",
+      "rect": [
+       -65.0,
+       710.33,
+       520.0,
+       133.67
+      ]
+     }
+    },
+    "vignette": "montagnes_jour.webp"
+   },
+   "nuit": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#141f3f"
+      ],
+      [
+       1.0,
+       "#33667a"
+      ]
+     ],
+     "hauteur": 600
+    },
+    "texte": "#ffffff",
+    "barre": "#1a3747",
+    "calques": {
+     "etoiles": {
+      "image": "montagnes_nuit_etoiles.webp",
+      "rect": [
+       18.0,
+       82.67,
+       356.33,
+       338.0
+      ]
+     },
+     "fond": {
+      "image": "montagnes_nuit_fond.webp",
+      "rect": [
+       -65.0,
+       292.0,
+       520.0,
+       348.0
+      ]
+     },
+     "plan1": {
+      "image": "montagnes_nuit_plan1.webp",
+      "rect": [
+       -65.0,
+       580.33,
+       520.0,
+       263.67
+      ]
+     },
+     "plan1_sapins": {
+      "image": "montagnes_nuit_plan1_sapins.webp",
+      "rect": [
+       1.67,
+       489.0,
+       385.33,
+       128.67
+      ]
+     },
+     "plan2": {
+      "image": "montagnes_nuit_plan2.webp",
+      "rect": [
+       -65.0,
+       646.33,
+       520.0,
+       197.67
+      ]
+     },
+     "plan3": {
+      "image": "montagnes_nuit_plan3.webp",
+      "rect": [
+       -65.0,
+       708.33,
+       520.0,
+       135.67
+      ]
+     }
+    },
+    "vignette": "montagnes_nuit.webp",
+    "phil": {
+     "centreX": 150,
+     "pieds": 603.7,
+     "largeur": 58
+    }
+   }
+  },
+  {
+   "id": "nuages",
+   "nom": "Nuages",
+   "jour": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#9fcdf0"
+      ],
+      [
+       1.0,
+       "#e3f1fb"
+      ]
+     ],
+     "hauteur": 600
+    },
+    "texte": "#1f4a70",
+    "barre": "#4f84b0",
+    "calques": {
+     "fond": {
+      "image": "nuages_jour_fond.webp",
+      "rect": [
+       -50.0,
+       364.0,
+       490.0,
+       480.0
+      ]
+     }
+    },
+    "vignette": "nuages_jour.webp"
+   },
+   "nuit": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#2a2752"
+      ],
+      [
+       1.0,
+       "#8a7fc0"
+      ]
+     ],
+     "hauteur": 600
+    },
+    "texte": "#ffffff",
+    "barre": "#463d76",
+    "calques": {
+     "etoiles": {
+      "image": "nuages_nuit_etoiles.webp",
+      "rect": [
+       10.67,
+       83.67,
+       366.67,
+       324.0
+      ]
+     },
+     "fond": {
+      "image": "nuages_nuit_fond.webp",
+      "rect": [
+       -50.0,
+       366.0,
+       490.0,
+       478.0
+      ]
+     }
+    },
+    "vignette": "nuages_nuit.webp"
+   }
+  },
+  {
+   "id": "lac",
+   "nom": "Lac",
+   "jour": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#cfe9ea"
+      ],
+      [
+       1.0,
+       "#fdf3e3"
+      ]
+     ],
+     "hauteur": 520
+    },
+    "texte": "#1f4f56",
+    "barre": "#37747a",
+    "calques": {
+     "fond": {
+      "image": "lac_jour_fond.webp",
+      "rect": [
+       -65.0,
+       364.0,
+       520.0,
+       480.0
+      ]
+     },
+     "plan1": {
+      "image": "lac_jour_plan1.webp",
+      "rect": [
+       -65.0,
+       675.0,
+       520.0,
+       169.0
+      ]
+     },
+     "plan1_sapins": {
+      "image": "lac_jour_plan1_sapins.webp",
+      "rect": [
+       -4.33,
+       585.67,
+       105.33,
+       107.33
+      ]
+     },
+     "plan2": {
+      "image": "lac_jour_plan2.webp",
+      "rect": [
+       -65.0,
+       720.67,
+       520.0,
+       123.33
+      ]
+     }
+    },
+    "vignette": "lac_jour.webp"
+   },
+   "nuit": {
+    "ciel": {
+     "degrade": [
+      [
+       0.0,
+       "#182b4a"
+      ],
+      [
+       1.0,
+       "#5d8aa8"
+      ]
+     ],
+     "hauteur": 520
+    },
+    "texte": "#ffffff",
+    "barre": "#1f3f5c",
+    "calques": {
+     "etoiles": {
+      "image": "lac_nuit_etoiles.webp",
+      "rect": [
+       10.67,
+       81.67,
+       368.67,
+       246.67
+      ]
+     },
+     "halo": {
+      "image": "lac_nuit_halo.webp",
+      "rect": [
+       0.0,
+       276.0,
+       216.0,
+       216.0
+      ]
+     },
+     "fond": {
+      "image": "lac_nuit_fond.webp",
+      "rect": [
+       -65.0,
+       354.0,
+       520.0,
+       490.0
+      ]
+     },
+     "plan1": {
+      "image": "lac_nuit_plan1.webp",
+      "rect": [
+       -65.0,
+       673.0,
+       520.0,
+       171.0
+      ]
+     },
+     "plan1_sapins": {
+      "image": "lac_nuit_plan1_sapins.webp",
+      "rect": [
+       -5.33,
+       577.0,
+       399.67,
+       117.67
+      ]
+     },
+     "plan2": {
+      "image": "lac_nuit_plan2.webp",
+      "rect": [
+       -65.0,
+       720.67,
+       520.0,
+       123.33
+      ]
+     }
+    },
+    "vignette": "lac_nuit.webp"
+   }
+  }
+ ]
+}

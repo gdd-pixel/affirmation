@@ -10,6 +10,8 @@ import 'dart:io';
 
 import '/backend/daily_missions.dart';
 import '/backend/phil_coins.dart';
+import '/backend/phil_shop.dart';
+import '/boutique/boutique_page.dart';
 import '/components/accueil_v2/daily_goals_home_v2.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/accueil_v2/phil_rig.dart';
@@ -28,7 +30,8 @@ Future<void> _readFile() async {
     _file = {
       for (final line in File('${dir.path}/preview.txt').readAsLinesSync())
         if (line.contains('='))
-          line.split('=').first.trim(): line.split('=').last.trim(),
+          line.substring(0, line.indexOf('=')).trim():
+              line.substring(line.indexOf('=') + 1).trim(),
     };
   } catch (_) {}
 }
@@ -63,6 +66,23 @@ Future<void> main() async {
   // ignore: invalid_use_of_visible_for_testing_member
   PhilCoins.instance.debugSetBalance(_coins);
   homeDecor.value = HomeDecor.values.firstWhere((d) => d.name == _decor);
+  // Boutique : OWNED=pull:rose,fleur:jaune  WORN=corps=pull:rose;tete=...
+  // ROOM=lit=litnuage:rose
+  await PhilShop.instance.load();
+  Map<String, String> pairs(String v) => {
+        for (final e in v.split(';'))
+          if (e.contains('=')) e.split('=').first: e.split('=').last,
+      };
+  // ignore: invalid_use_of_visible_for_testing_member
+  PhilShop.instance.debugSetState(ShopState(
+    owned: {
+      for (final e in _env('OWNED', '').split(','))
+        if (e.isNotEmpty) e,
+    },
+    worn: pairs(_env('WORN', '')),
+    room: pairs(_env('ROOM', '')),
+  ));
+  BoutiquePage.debugInitialScroll = double.parse(_env('SCROLL', '0'));
   homeShopUnseen.value = true;
   // AUTO=1 : la mission suivante est accomplie après 4 s (comme au retour
   // d'un exercice).
@@ -96,7 +116,14 @@ class _Preview extends StatelessWidget {
             .copyWith(disableAnimations: _env('FREEZE', '0') == '1'),
         child: child!,
       ),
-      home: const _Home(),
+      home: switch (_env('SCREEN', 'home')) {
+        'etal' => const BoutiquePage(),
+        'meubles' => const BoutiquePage(aisle: ShopAisle.meubles),
+        'essai' => EssayagePage(
+            item: PhilShop.instance.catalog!.item(_env('ITEM', 'pull'))!,
+            initialColor: _env('COLOR', '') == '' ? null : _env('COLOR', '')),
+        _ => const _Home(),
+      },
     );
   }
 }

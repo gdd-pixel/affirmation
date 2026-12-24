@@ -1,0 +1,138 @@
+{
+ "note": "Voir docs/phil/categories/FICHE.md",
+ "hauteur": 1190,
+ "cartes": [
+  {
+   "id": "general",
+   "categorie": "general",
+   "x": 0,
+   "y": 0,
+   "w": 173,
+   "h": 186,
+   "inclinaison": -1,
+   "mouvement": "lev",
+   "deuxLignes": false
+  },
+  {
+   "id": "favoris",
+   "categorie": null,
+   "x": 185,
+   "y": 0,
+   "w": 173,
+   "h": 132,
+   "inclinaison": 1.2,
+   "mouvement": "calin",
+   "deuxLignes": false
+  },
+  {
+   "id": "foi",
+   "categorie": "foi",
+   "x": 0,
+   "y": 200,
+   "w": 173,
+   "h": 132,
+   "inclinaison": 1,
+   "mouvement": "lev",
+   "deuxLignes": false
+  },
+  {
+   "id": "amour",
+   "categorie": "attirer",
+   "x": 185,
+   "y": 146,
+   "w": 173,
+   "h": 186,
+   "inclinaison": -1,
+   "mouvement": "vol",
+   "deuxLignes": false
+  },
+  {
+   "id": "confiance",
+   "categorie": "confiance",
+   "x": 0,
+   "y": 346,
+   "w": 358,
+   "h": 150,
+   "inclinaison": 0,
+   "mouvement": "vol",
+   "deuxLignes": false
+  },
+  {
+   "id": "peine",
+   "categorie": "peine",
+   "x": 0,
+   "y": 510,
+   "w": 173,
+   "h": 132,
+   "inclinaison": 1.2,
+   "mouvement": "sang",
+   "deuxLignes": false
+  },
+  {
+   "id": "sarcasme",
+   "categorie": "sarca",
+   "x": 185,
+   "y": 510,
+   "w": 173,
+   "h": 186,
+   "inclinaison": 1,
+   "mouvement": "penc",
+   "deuxLignes": false
+  },
+  {
+   "id": "dev",
+   "categorie": "dev",
+   "x": 0,
+   "y": 656,
+   "w": 173,
+   "h": 186,
+   "inclinaison": -1,
+   "mouvement": "pouss",
+   "deuxLignes": true
+  },
+  {
+   "id": "carriere",
+   "categorie": "carriere",
+   "x": 185,
+   "y": 710,
+   "w": 173,
+   "h": 132,
+   "inclinaison": -1.2,
+   "mouvement": "cour",
+   "deuxLignes": false
+  },
+  {
+   "id": "calme",
+   "categorie": "calme",
+   "x": 0,
+   "y": 856,
+   "w": 358,
+   "h": 150,
+   "inclinaison": 0,
+   "mouvement": "ham",
+   "deuxLignes": false
+  },
+  {
+   "id": "coups",
+   "categorie": "coup",
+   "x": 0,
+   "y": 1020,
+   "w": 173,
+   "h": 170,
+   "inclinaison": -1,
+   "mouvement": "vent",
+   "deuxLignes": false
+  },
+  {
+   "id": "depression",
+   "categorie": "depression",
+   "x": 185,
+   "y": 1020,
+   "w": 173,
+   "h": 170,
+   "inclinaison": 1,
+   "mouvement": "glis",
+   "deuxLignes": true
+  }
+ ]
+}

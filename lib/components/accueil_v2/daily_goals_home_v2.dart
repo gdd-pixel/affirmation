@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import '/backend/daily_missions.dart';
 import '/backend/phil_coins.dart';
+import '/backend/phil_shop.dart';
+import '/components/accueil_v2/phil_room.dart';
 import '/components/accueil_v2/home_v2_style.dart';
 import '/components/accueil_v2/phil_rig.dart';
 import '/custom_code/phil_haptics.dart';
@@ -88,6 +90,8 @@ class _DailyGoalsHomeState extends State<DailyGoalsHome> {
   void initState() {
     super.initState();
     unawaited(PhilCoins.instance.load());
+    unawaited(PhilShop.instance.load());
+    PhilShop.instance.addListener(_onShop);
     unawaited(PhilAnimationData.load());
     _scheduleGesture();
   }
@@ -100,8 +104,13 @@ class _DailyGoalsHomeState extends State<DailyGoalsHome> {
     }
   }
 
+  void _onShop() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    PhilShop.instance.removeListener(_onShop);
     _gestureTimer?.cancel();
     _sequence++;
     _phil.dispose();
@@ -284,6 +293,8 @@ class _DailyGoalsHomeState extends State<DailyGoalsHome> {
         : null;
 
     final landing = reveal >= 1 ? 1.0 : 0.0;
+    final shop = PhilShop.instance;
+    final outfit = shop.layersFor(shop.state.worn);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: decor.darkTop
@@ -350,6 +361,7 @@ class _DailyGoalsHomeState extends State<DailyGoalsHome> {
                         idleSpeed: mood.low ? 0.7 : 1.0,
                         umbrellaRect: umbrella,
                         still: still,
+                        outfit: outfit,
                       ),
                     ),
                   ),
@@ -432,9 +444,8 @@ class _DailyGoalsHomeState extends State<DailyGoalsHome> {
   static const _gaugeFill = Duration(milliseconds: 900);
 }
 
-/// Décor calé en haut, sous la barre d'état. Au-dessus, la barre d'état
-/// montre le haut du décor en miroir, en attendant des décors plus hauts
-/// (demandés à Studio).
+/// Décor calé sous la barre d'état et prolongé de 70 vers le haut pour la
+/// couvrir. Cabane : composée avec les meubles choisis en boutique.
 class _Decor extends StatelessWidget {
   const _Decor({required this.decor, required this.safeTop, required this.k});
 
@@ -445,37 +456,38 @@ class _Decor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = kHomeV2Width * k;
-    final height = 844.0 * k;
-    final image = Image.asset(
-      decor.image,
-      width: width,
-      height: height,
-      fit: BoxFit.fill,
-      gaplessPlayback: true,
-      filterQuality: FilterQuality.medium,
-    );
+    final height = PhilRoom.height * k;
+    final Widget image;
+    if (decor == HomeDecor.cabane) {
+      image = ListenableBuilder(
+        listenable: PhilShop.instance,
+        builder: (context, _) => PhilShop.instance.catalog == null
+            ? Image.asset(decor.image,
+                width: width,
+                height: height,
+                fit: BoxFit.fill,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium)
+            : PhilRoom(pieces: PhilShop.instance.roomWith(null, null), k: k),
+      );
+    } else {
+      image = Image.asset(
+        decor.image,
+        width: width,
+        height: height,
+        fit: BoxFit.fill,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+      );
+    }
+    final top = safeTop + PhilRoom.top * k;
     return SizedBox(
-      height: safeTop + height,
+      height: safeTop + 844.0 * k,
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          if (safeTop > 0.0)
-            Positioned(
-              left: 0.0,
-              top: 0.0,
-              width: width,
-              height: safeTop,
-              child: ClipRect(
-                child: Transform.flip(
-                  flipY: true,
-                  child: OverflowBox(
-                    alignment: Alignment.topCenter,
-                    maxHeight: height,
-                    child: image,
-                  ),
-                ),
-              ),
-            ),
-          Positioned(left: 0.0, top: safeTop, child: image),
+          Positioned(
+              left: 0.0, top: top, width: width, height: height, child: image),
         ],
       ),
     );
