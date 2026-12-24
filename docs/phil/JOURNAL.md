@@ -137,8 +137,8 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 **Pour Code**
 - [x] **1. Boutique**, en suivant `boutique/FICHE.md`. Commencer par la fusion des pièces (point 6 de la fiche) : la règle actuelle peut rendre les pièces dépensées. Fait, à valider par Antoine (voir Historique, 24 décembre, Code).
 - [x] **2. Lecture des affirmations et thèmes**, en suivant `lecture/FICHE.md`. Fait, à valider par Antoine (voir Historique, 24 décembre, Code, lecture).
-- [ ] **3. Catégories**, en suivant `categories/FICHE.md`.
-- [ ] **4. Accueil** : remplacer les cinq décors par les versions `*_haut.png` (390 × 914, posées à y = −70) et retirer le miroir. Utiliser `bouche_sourire` pour la joie. Afficher les vêtements portés et les meubles choisis.
+- [x] **3. Catégories**, en suivant `categories/FICHE.md`. Fait, à valider par Antoine (voir Historique, 24 décembre, Code, catégories).
+- [x] **4. Accueil** (fait avec la boutique, voir Historique, 24 décembre, Code, boutique) : remplacer les cinq décors par les versions `*_haut.png` (390 × 914, posées à y = −70) et retirer le miroir. Utiliser `bouche_sourire` pour la joie. Afficher les vêtements portés et les meubles choisis.
 - [x] Déclarer les nouveaux dossiers d'images dans `pubspec.yaml`.
 - [ ] Préparer une nouvelle version de test pour le téléphone d'Antoine.
 - [x] **Priorité : intégrer le nouvel accueil** en suivant `accueil/FICHE.md`, sur la branche `accueil-v2`. Fait, à valider par Antoine (voir Historique, 23 décembre, Code).
@@ -167,6 +167,15 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] Thèmes : confirmer qu'on ne propose plus les anciens (photos, dégradés, Crème, Cacao). En attendant, ils sont cachés, pas supprimés.
 
 ## Historique
+
+### 24 décembre 2026, Code, catégories (branche `ecrans-v2`)
+- **Mosaïque** (`lib/categories/categories_mosaic.dart`) : 12 cartes placées d'après `phil_categories.json` (rien en dur), agrandies d'après la largeur de l'écran. Chaque carte a trois calques : fond, Phil' qui dépasse en haut, devant. Contour blanc, ou jaune si la carte est cochée, inclinaison, titre sur une ou deux lignes. En haut à droite : coche, couronne ou chevron pour les favoris. Au toucher, la carte et la coche rebondissent.
+- **Phil' ne bouge qu'au défilement** : calcul de la fiche (élan, ressort, pivot, 10 mouvements). Le calcul s'arrête dès que tout est posé : la page est immobile. Rien ne bouge si « Réduire les animations » est activé.
+- **En-tête** : flèche de retour vers le fil, « Catégories », « N catégories dans ton fil ». Sans abonnement, bandeau « Débloque toutes les catégories » (paywall `categories`). La barre de navigation reste, avec l'onglet Affirmations actif.
+- **Fonctionnement gardé** : `_toggle`, `selectedCategories`, au moins une catégorie cochée, `recordMission(categories)`, « Mes favoris » ouvre toujours `SwipePageFavWidget`, Généralités reste la seule gratuite. Dans `category_widget.dart`, seul l'affichage est remplacé. L'ancienne grille reste dans l'historique git.
+- **Libellés** : « Peine de cœur » et « Attirer l’amour » (avec œ et l'apostrophe typographique, comme sur les captures). Ces libellés apparaissent aussi sur la pastille du fil.
+- **Contrôlé** : les 3 captures fixes (haut, bas, sans abonnement) superposées sur le simulateur : alignées à 1 ou 2 pt. 2 tests automatiques : les 12 cartes correspondent aux 11 catégories plus les favoris et toutes les images sont présentes ; aucune carte ne déborde du repère ni n'en chevauche une autre.
+- **Pas encore contrôlé** : le mouvement au défilement à côté de `categories_animees.mp4`, les tailles d'écran 375 × 667 et 430 × 932 (les textes se réduisent pour tenir, mais je ne les ai pas regardées), et cocher ou décocher avec un vrai compte.
 
 ### 24 décembre 2026, Code, lecture et thèmes (branche `ecrans-v2`)
 - **Écran de lecture** (`lib/lecture/`) : paysage plein écran derrière l'interface, qui reste en place d'une affirmation à l'autre et prend un petit élan des plans à chaque passage. En-tête Catégories, « Pour toi » / « Favoris », Réglages. Pastille de catégorie, texte 33/42 réduit jusqu'à 24 au-delà de 5 lignes, coupures de ligne équilibrées comme sur les captures. Cœur 76 × 72, petits cœurs quand on aime, double toucher pour aimer. Barre de navigation à la couleur `barre` du paysage, fondu de 1,1 s entre jour et nuit.

@@ -20,7 +20,7 @@ const kCategories = <CategoryMeta>[
       'assets/images/Untitled_design_(68).png'),
   CategoryMeta(Category.confiance, 'Confiance en soi',
       'assets/images/Untitled_design_-_2026-05-19T100230.162.png'),
-  CategoryMeta(Category.attirer, 'Attirer l\'amour',
+  CategoryMeta(Category.attirer, 'Attirer l’amour',
       'assets/images/Untitled_design_(98).png'),
   CategoryMeta(Category.foi, 'Foi', 'assets/images/Untitled_design_(94).png'),
   CategoryMeta(
@@ -29,7 +29,7 @@ const kCategories = <CategoryMeta>[
       'assets/images/Untitled_design_-_2026-05-19T095313.151.png'),
   CategoryMeta(Category.dev, 'Développement personnel',
       'assets/images/Untitled_design_(100).png'),
-  CategoryMeta(Category.peine, 'Peine de coeur',
+  CategoryMeta(Category.peine, 'Peine de cœur',
       'assets/images/Untitled_design_(99).png'),
   CategoryMeta(
       Category.coup, 'Coups durs', 'assets/images/Untitled_design_(95).png'),

@@ -15,6 +15,9 @@ import '/boutique/boutique_page.dart';
 import '/components/accueil_v2/daily_goals_home_v2.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/accueil_v2/phil_rig.dart';
+import '/backend/schema/enums/enums.dart';
+import '/categories/categories_mosaic.dart';
+import '/components/category_meta.dart';
 import '/lecture/lecture_feed.dart';
 import '/lecture/paysages.dart';
 import '/lecture/themes_page.dart';
@@ -133,6 +136,7 @@ class _Preview extends StatelessWidget {
         'essai' => EssayagePage(
             item: PhilShop.instance.catalog!.item(_env('ITEM', 'pull'))!,
             initialColor: _env('COLOR', '') == '' ? null : _env('COLOR', '')),
+        'categories' => const _Categories(),
         'lecture' => const _Lecture(),
         'themes' => const ThemesPage(),
         'apercu' => ThemePreviewPage(
@@ -262,6 +266,70 @@ class _LectureState extends State<_Lecture> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Catégories : CATS=general,confiance PREMIUM=1 SCROLL=0
+class _Categories extends StatefulWidget {
+  const _Categories();
+
+  @override
+  State<_Categories> createState() => _CategoriesState();
+}
+
+class _CategoriesState extends State<_Categories> {
+  late final Set<Category> _selected = {
+    for (final c in _env('CATS', 'general').split(','))
+      if (deserializeEnum<Category>(c) != null) deserializeEnum<Category>(c)!,
+  };
+  final bool _premium = _env('PREMIUM', '0') == '1';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF3F8F70),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: CategoriesMosaic(
+                initialScroll: double.parse(_env('SCROLL', '0')),
+                selectedCount: _selected.length,
+                showPremium: !_premium,
+                onBack: () {},
+                onPremium: () {},
+                label: (card) => card.category == null
+                    ? kFavoritesLabel
+                    : categoryMetaFor(card.category)?.label ?? card.id,
+                selected: (card) => _selected.contains(card.category),
+                mark: (card) {
+                  if (card.category == null) return MosaicMark.chevron;
+                  final meta = categoryMetaFor(card.category)!;
+                  if (meta.premium && !_premium) return MosaicMark.crown;
+                  return _selected.contains(card.category)
+                      ? MosaicMark.check
+                      : MosaicMark.none;
+                },
+                onTapCard: (card) {
+                  final c = card.category;
+                  if (c == null) return;
+                  setState(() {
+                    if (!_selected.remove(c)) _selected.add(c);
+                    if (_selected.isEmpty) _selected.add(c);
+                  });
+                },
+              ),
+            ),
+            HomeNavBar(
+              decor: homeDecor.value,
+              selected: HomeNavTab.affirmations,
+              onTap: (_) {},
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

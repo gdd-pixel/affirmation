@@ -799,8 +799,11 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                   _Tab.feed => HomeNavTab.affirmations,
                                   _Tab.manifest => HomeNavTab.manifest,
                                   _Tab.shop => HomeNavTab.shop,
-                                  // Plus d'onglet : ouverts par les missions.
-                                  _Tab.categories || _Tab.widgets => null,
+                                  // Catégories : depuis le fil, onglet
+                                  // Affirmations actif.
+                                  _Tab.categories => HomeNavTab.affirmations,
+                                  // Plus d'onglet : ouvert par les missions.
+                                  _Tab.widgets => null,
                                 },
                           onTap: (destination) {
                             switch (destination) {
@@ -947,7 +950,10 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                           ? HomeShopPage(
                                               decor: homeDecor.value)
                                       : tab == _Tab.categories
-                                          ? const CategoryWidget(embedded: true)
+                                          ? CategoryWidget(
+                                              embedded: true,
+                                              onBack: () =>
+                                                  _showFeed(_Feed.forYou))
                                           : tab == _Tab.manifest
                                               ? SwipePageOwnWidget(
                                                   key: ValueKey(
