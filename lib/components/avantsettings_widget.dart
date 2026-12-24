@@ -9,7 +9,7 @@ import '/components/onboarding_paywall.dart'
     show buildPremiumPaywall, showPaywallScreen;
 import '/components/streak_week.dart';
 import '/components/phil_style.dart';
-import '/components/themepop_widget.dart';
+import '/lecture/themes_page.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/tester_mode.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -70,18 +70,9 @@ class _AvantsettingsWidgetState extends State<AvantsettingsWidget> {
     super.dispose();
   }
 
-  Future<void> _openThemes() async {
-    await showModalBottomSheet(
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      enableDrag: false,
-      context: context,
-      builder: (context) => Padding(
-        padding: MediaQuery.viewInsetsOf(context),
-        child: ThemepopWidget(),
-      ),
-    );
-  }
+  // Nouvel écran Thèmes (paysages). L'ancienne feuille ThemepopWidget est
+  // gardée dans le projet, plus affichée.
+  Future<void> _openThemes() => openThemes(context);
 
   /// Debug : déconnecte le compte et rouvre l'onboarding depuis le début ;
   /// un nouveau compte anonyme est créé au premier écran.

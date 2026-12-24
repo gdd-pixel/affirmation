@@ -15,6 +15,9 @@ import '/boutique/boutique_page.dart';
 import '/components/accueil_v2/daily_goals_home_v2.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/accueil_v2/phil_rig.dart';
+import '/lecture/lecture_feed.dart';
+import '/lecture/paysages.dart';
+import '/lecture/themes_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
@@ -84,6 +87,14 @@ Future<void> main() async {
   ));
   BoutiquePage.debugInitialScroll = double.parse(_env('SCROLL', '0'));
   homeShopUnseen.value = true;
+  // Lecture : LIEU=collines MODE=auto|jour|nuit HOUR=10
+  final hour = int.parse(_env('HOUR', '10'));
+  final now = DateTime.now();
+  LectureTheme.clock = () => DateTime(now.year, now.month, now.day, hour);
+  await LectureTheme.instance.load();
+  // ignore: invalid_use_of_visible_for_testing_member
+  LectureTheme.instance.debugSet(_env('LIEU', 'collines'),
+      LandscapeMode.values.firstWhere((m) => m.name == _env('MODE', 'auto')));
   // AUTO=1 : la mission suivante est accomplie après 4 s (comme au retour
   // d'un exercice).
   if (_env('AUTO', '0') == '1') {
@@ -122,6 +133,11 @@ class _Preview extends StatelessWidget {
         'essai' => EssayagePage(
             item: PhilShop.instance.catalog!.item(_env('ITEM', 'pull'))!,
             initialColor: _env('COLOR', '') == '' ? null : _env('COLOR', '')),
+        'lecture' => const _Lecture(),
+        'themes' => const ThemesPage(),
+        'apercu' => ThemePreviewPage(
+            landscape:
+                LandscapeCatalog.loaded!.byId(_env('LIEU', 'montagnes'))),
         _ => const _Home(),
       },
     );
@@ -171,6 +187,81 @@ class _Home extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Lecture extends StatefulWidget {
+  const _Lecture();
+
+  @override
+  State<_Lecture> createState() => _LectureState();
+}
+
+class _LectureState extends State<_Lecture> {
+  final _nudge = LandscapeNudge();
+  bool _fav = false;
+  final _liked = <int>{};
+  static const _texts = [
+    ('Je suis en paix avec moi-même.', 'Trouver le calme'),
+    ('Je mérite d’être aimé·e tel·le que je suis.', 'Amour de soi'),
+    (
+      'Chaque jour, je deviens une meilleure version de moi-même, avec douceur et patience.',
+      'Confiance'
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: LectureTheme.instance,
+      builder: (context, _) {
+        final scene = LectureTheme.instance.scene!;
+        return Scaffold(
+          backgroundColor: scene.skyColors.first,
+          body: Stack(
+            children: [
+              Positioned.fill(
+                  child: LandscapeBackground(scene: scene, nudge: _nudge)),
+              SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    LectureHeader(
+                      scene: scene,
+                      favorites: _fav,
+                      onFeed: (f) => setState(() => _fav = f),
+                      onCategories: () {},
+                      onSettings: () => openThemes(context),
+                    ),
+                    Expanded(
+                      child: LectureFeed(
+                        scene: scene,
+                        nudge: _nudge,
+                        count: _texts.length,
+                        item: (i) => LectureItem(
+                            text: _texts[i].$1,
+                            label: _fav ? 'Mes favoris' : _texts[i].$2,
+                            liked: _fav || _liked.contains(i)),
+                        onLike: (i) => setState(() => _liked.contains(i)
+                            ? _liked.remove(i)
+                            : _liked.add(i)),
+                        onChanged: (_) {},
+                      ),
+                    ),
+                    HomeNavBar(
+                      decor: homeDecor.value,
+                      color: scene.bar,
+                      selected: HomeNavTab.affirmations,
+                      onTap: (_) {},
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

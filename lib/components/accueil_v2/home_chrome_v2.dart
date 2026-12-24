@@ -199,11 +199,16 @@ class HomeNavBar extends StatelessWidget {
     required this.decor,
     required this.selected,
     required this.onTap,
+    this.color,
   });
 
   final HomeDecor decor;
   final HomeNavTab? selected;
   final ValueChanged<HomeNavTab> onTap;
+
+  /// Couleur imposée (écran de lecture : `barre` du paysage), sinon celle
+  /// du décor.
+  final Color? color;
 
   static const height = 78.0;
 
@@ -218,8 +223,8 @@ class HomeNavBar extends StatelessWidget {
       (HomeNavTab.shop, 'nav_boutique', 'Boutique', 40.0),
     ];
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      color: decor.nav,
+      duration: Duration(milliseconds: color != null ? 1100 : 300),
+      color: color ?? decor.nav,
       padding: EdgeInsets.fromLTRB(4.0, 5.0, 4.0, 5.0 + bottom),
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.15,

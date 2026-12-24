@@ -364,33 +364,59 @@ class _Raised extends StatelessWidget {
 
 /// Flèche de retour : bouton blanc 46 × 46, coins 16, relief de 4.
 class ShopBackButton extends StatelessWidget {
-  const ShopBackButton({super.key, required this.onTap});
+  const ShopBackButton({super.key, required this.onTap, this.close = false});
 
   final VoidCallback onTap;
+
+  /// Croix (fermer) au lieu du chevron.
+  final bool close;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Retour',
+      label: close ? 'Fermer' : 'Retour',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
           PhilHaptics.selectionClick();
           onTap();
         },
-        child: const _Raised(
+        child: _Raised(
           width: 46.0,
           height: 46.0,
           radius: 16.0,
           depth: 4.0,
           color: Colors.white,
           shadow: _cardShadow,
-          child: CustomPaint(painter: _ChevronPainter(left: true)),
+          child: CustomPaint(
+              painter: close
+                  ? const _CrossPainter()
+                  : const _ChevronPainter(left: true)),
         ),
       ),
     );
   }
+}
+
+class _CrossPainter extends CustomPainter {
+  const _CrossPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final h = size.height * 0.15;
+    final paint = Paint()
+      ..color = kHomeV2Ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.6
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(c + Offset(-h, -h), c + Offset(h, h), paint);
+    canvas.drawLine(c + Offset(h, -h), c + Offset(-h, h), paint);
+  }
+
+  @override
+  bool shouldRepaint(_CrossPainter old) => false;
 }
 
 class _ChevronPainter extends CustomPainter {

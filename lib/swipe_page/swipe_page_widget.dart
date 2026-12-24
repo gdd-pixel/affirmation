@@ -18,7 +18,7 @@ import '/components/daily_goals_home.dart' show kHomeSky;
 import '/components/accueil_v2/daily_goals_home_v2.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/accueil_v2/home_v2_style.dart'
-    show HomeSticker, homeSticker;
+    show HomeSticker, homeSticker, homeV2Text;
 import '/components/phil_welcome.dart';
 import '/components/daily_missions_ui.dart';
 import '/components/nolikeyet_widget.dart';
@@ -30,7 +30,9 @@ import '/custom_code/actions/index.dart' as actions;
 import '/custom_code/widget_status.dart';
 import '/flutter_flow/custom_functions.dart' as functions;
 import '/index.dart';
-import '/components/themepop_widget.dart';
+import '/lecture/lecture_feed.dart';
+import '/lecture/paysages.dart';
+import '/lecture/themes_page.dart';
 import '/swipe_page_own/swipe_page_own_widget.dart' show ManifestSection;
 import 'dart:async';
 import 'dart:math';
@@ -186,6 +188,11 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
 
   late final AppLifecycleListener _lifecycle;
 
+  /// Petit élan des plans du paysage à chaque affirmation.
+  final _nudge = LandscapeNudge();
+
+  void _onLectureTheme() => safeSetState(() {});
+
   @override
   void initState() {
     super.initState();
@@ -195,6 +202,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     // Décor de l'accueil : couleurs du fond et de la barre de navigation.
     homeDecor.addListener(_onHomeWeather);
     unawaited(loadHomeDecor());
+    // Écran de lecture : paysage choisi et heure (jour / nuit).
+    LectureTheme.instance.addListener(_onLectureTheme);
+    unawaited(LectureTheme.instance.load());
     unawaited(loadShopSeen());
     _accessChecked = SwipePageWidget.onboardingJustFinished ||
         valueOrDefault<bool>(currentUserDocument?.comptefini, false);
@@ -331,6 +341,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   @override
   void dispose() {
     homeDecor.removeListener(_onHomeWeather);
+    LectureTheme.instance.removeListener(_onLectureTheme);
+    _nudge.dispose();
     philHomeRequests.removeListener(_showHome);
     _lifecycle.dispose();
     _model.dispose();
@@ -692,16 +704,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       case DailyMission.categories:
         _showTab(_Tab.categories);
       case DailyMission.theme:
-        showModalBottomSheet(
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          enableDrag: false,
-          context: context,
-          builder: (context) => Padding(
-            padding: MediaQuery.viewInsetsOf(context),
-            child: const ThemepopWidget(),
-          ),
-        );
+        unawaited(openThemes(context));
     }
   }
 
@@ -760,6 +763,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
         // Pages au fond de l'app (et non au thème des affirmations).
         final plain = tab != _Tab.feed;
         final theme = FlutterFlowTheme.of(context);
+        // Écran de lecture (docs/phil/lecture) : paysage, en-tête et fil.
+        final scene = LectureTheme.instance.scene;
+        final lecture = !intro && tab == _Tab.feed && scene != null;
 
         return StreamBuilder<List<FavoritesRecord>>(
           stream: _favoritesStream,
@@ -785,6 +791,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                         // onglets (accueil v2).
                         child: HomeNavBar(
                           decor: homeDecor.value,
+                          color: lecture ? scene.bar : null,
                           selected: intro
                               ? null
                               : switch (tab) {
@@ -825,7 +832,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                 key: scaffoldKey,
                 backgroundColor: skyOnly
                     ? kHomeSky
-                    : home || tab == _Tab.shop
+                    : lecture
+                        ? scene.skyColors.first
+                        : home || tab == _Tab.shop
                         ? homeDecor.value.ground
                         : plain
                             ? theme.primary
@@ -834,7 +843,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                   duration: const Duration(milliseconds: 400),
                   decoration: skyOnly
                       ? const BoxDecoration(color: kHomeSky)
-                      : home || tab == _Tab.shop
+                      : lecture
+                          ? BoxDecoration(color: scene.skyColors.first)
+                          : home || tab == _Tab.shop
                           // Accueil v2 : le sol du décor.
                           ? BoxDecoration(color: homeDecor.value.ground)
                           : plain
@@ -848,6 +859,11 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                         Positioned.fill(
                           child: PhilSky(descending: _descending),
                         ),
+                      if (lecture)
+                        Positioned.fill(
+                          child: LandscapeBackground(
+                              scene: scene, nudge: _nudge),
+                        ),
                       SafeArea(
                         // Accueil : le ciel passe sous la barre d'état. La barre
                         // de navigation gère elle-même la marge du bas.
@@ -859,14 +875,27 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                               children: [
                                 // Les autres onglets ont leur propre titre.
                                 // (Sur l'accueil, l'en-tête flotte sur le ciel.)
-                                if (tab == _Tab.feed)
+                                if (lecture)
+                                  LectureHeader(
+                                    scene: scene,
+                                    favorites: _feed == _Feed.favorites,
+                                    onFeed: (fav) => _showFeed(fav
+                                        ? _Feed.favorites
+                                        : _Feed.forYou),
+                                    onCategories: () =>
+                                        _showTab(_Tab.categories),
+                                    onSettings: _openSettings,
+                                  )
+                                else if (tab == _Tab.feed)
                                   _FadeIn(
                                     visible: topVisible,
                                     child: _buildHeader(look, home: home),
                                   ),
                                 // Mission du jour du fil, au-dessus des
                                 // affirmations.
-                                if (!intro && tab == _Tab.feed)
+                                // (Pas sur le nouvel écran de lecture : les
+                                // références n'en montrent pas.)
+                                if (!intro && tab == _Tab.feed && !lecture)
                                   TodayMissionBanner(
                                     missions: _feed == _Feed.forYou
                                         ? const [
@@ -955,6 +984,10 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                                                   _buildIntro(
                                                                       look),
                                                             )
+                                                          : lecture
+                                                              ? _buildLectureFeed(
+                                                                  scene,
+                                                                  favorites)
                                                           : _feed ==
                                                                   _Feed.forYou
                                                               ? _buildForYouFeed(
@@ -1081,6 +1114,85 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Fil de l'écran de lecture : « Pour toi » ou « Favoris », mêmes
+  /// données et mêmes missions que l'ancien fil.
+  Widget _buildLectureFeed(
+      LandscapeScene scene, List<FavoritesRecord> favorites) {
+    if (_feed == _Feed.favorites) {
+      if (favorites.isEmpty) {
+        return const Center(child: NolikeyetWidget());
+      }
+      return LectureFeed(
+        key: const ValueKey('lecture-favorites'),
+        scene: scene,
+        nudge: _nudge,
+        count: favorites.length,
+        item: (i) => LectureItem(
+            text: accord(favorites[i].text),
+            label: kFavoritesLabel,
+            liked: true),
+        onChanged: (_) {
+          unawaited(recordMission(context, DailyMission.favorites));
+          UserStats.increment('content.favoritesRead');
+        },
+        onLike: (i) => _toggleLike(
+          affirmationRef: favorites[i].affirmationRef,
+          text: favorites[i].text,
+          existing: [favorites[i]],
+          animationTarget: 'favorites-$i',
+        ),
+      );
+    }
+    return StreamBuilder<List<AffirmationRecord>>(
+      stream: _forYouAffirmations(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const SizedBox.shrink();
+        }
+        final affirmations = _shuffled(snapshot.data!);
+        if (affirmations.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32.0),
+              child: Text(
+                'Aucune affirmation pour le moment dans tes catégories.',
+                textAlign: TextAlign.center,
+                style: homeV2Text(17.0, FontWeight.w600, scene.text),
+              ),
+            ),
+          );
+        }
+        List<FavoritesRecord> existing(AffirmationRecord a) =>
+            favorites.where((f) => f.affirmationRef == a.reference).toList();
+        return LectureFeed(
+          key: const ValueKey('lecture-forYou'),
+          scene: scene,
+          nudge: _nudge,
+          count: affirmations.length,
+          item: (i) {
+            final a = affirmations[i];
+            return LectureItem(
+              text: accord(a.text),
+              label: categoryMetaFor(a.category)?.label,
+              liked: existing(a).isNotEmpty,
+            );
+          },
+          onChanged: (_) {
+            // Mission « Lire 10 affirmations » : une par affirmation passée.
+            unawaited(recordMission(context, DailyMission.readAffirmations));
+            UserStats.increment('content.affirmationsRead');
+          },
+          onLike: (i) => _toggleLike(
+            affirmationRef: affirmations[i].reference,
+            text: affirmations[i].text,
+            existing: existing(affirmations[i]),
+            animationTarget: 'forYou-$i',
+          ),
+        );
+      },
     );
   }
 

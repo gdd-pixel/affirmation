@@ -136,7 +136,7 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 
 **Pour Code**
 - [x] **1. Boutique**, en suivant `boutique/FICHE.md`. Commencer par la fusion des pièces (point 6 de la fiche) : la règle actuelle peut rendre les pièces dépensées. Fait, à valider par Antoine (voir Historique, 24 décembre, Code).
-- [ ] **2. Lecture des affirmations et thèmes**, en suivant `lecture/FICHE.md`.
+- [x] **2. Lecture des affirmations et thèmes**, en suivant `lecture/FICHE.md`. Fait, à valider par Antoine (voir Historique, 24 décembre, Code, lecture).
 - [ ] **3. Catégories**, en suivant `categories/FICHE.md`.
 - [ ] **4. Accueil** : remplacer les cinq décors par les versions `*_haut.png` (390 × 914, posées à y = −70) et retirer le miroir. Utiliser `bouche_sourire` pour la joie. Afficher les vêtements portés et les meubles choisis.
 - [x] Déclarer les nouveaux dossiers d'images dans `pubspec.yaml`.
@@ -157,6 +157,7 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] Renommer `Timeline 1` en `idle`, câbler la machine à états, exporter le `.riv`.
 - [ ] **Boutique, « C'est en place »** : la fiche (point 3) dit « C'est en place pour lit, coin, tapis et mur s'il n'y a rien à retirer », mais le point 5 dit qu'« Enlever » remet le meuble de base. Code affiche toujours « Enlever » (le meuble de base revient). Dire dans quel cas « C'est en place » doit apparaître.
 - [ ] **Boutique, cœurs et étoiles de l'achat** : pas d'image livrée. Code les dessine (cœur rose bordé de blanc, étoile jaune pâle à quatre branches, d'après la capture 05). Livrer des images si le dessin ne convient pas.
+- [ ] **Thèmes, couronne** : pas d'image livrée pour la couronne des cartes et du bouton « Débloquer ce thème ». Code la dessine (couronne jaune cernée d'encre). Livrer une image si le dessin ne convient pas.
 - [ ] **Boutique, taille des vignettes dans les cartes** : la fiche dit 88 × 66 (88 × 100 pour les tenues), mais sur les captures les vignettes sont plus grandes que ce cadre. Code les affiche à la taille mesurée : 95 pour les vêtements, 107 pour les tenues, 72 pour les meubles. Confirmer ou corriger.
 
 **Pour Antoine**
@@ -166,6 +167,17 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] Thèmes : confirmer qu'on ne propose plus les anciens (photos, dégradés, Crème, Cacao). En attendant, ils sont cachés, pas supprimés.
 
 ## Historique
+
+### 24 décembre 2026, Code, lecture et thèmes (branche `ecrans-v2`)
+- **Écran de lecture** (`lib/lecture/`) : paysage plein écran derrière l'interface, qui reste en place d'une affirmation à l'autre et prend un petit élan des plans à chaque passage. En-tête Catégories, « Pour toi » / « Favoris », Réglages. Pastille de catégorie, texte 33/42 réduit jusqu'à 24 au-delà de 5 lignes, coupures de ligne équilibrées comme sur les captures. Cœur 76 × 72, petits cœurs quand on aime, double toucher pour aimer. Barre de navigation à la couleur `barre` du paysage, fondu de 1,1 s entre jour et nuit.
+- **Fonctionnement gardé** : mêmes affirmations, mêmes favoris, mêmes missions (`readAffirmations`, `likes`, `favorites`), mêmes statistiques, mêmes accords (masculin / féminin).
+- **Mission du jour** : le bandeau de la mission en haut du fil n'apparaît plus sur le nouvel écran (absent des captures). Les missions comptent toujours.
+- **Paysages** : les 8 lieux, jour et nuit, lus dans `phil_paysages.json`, rien en dur. Animations de la fiche (étoiles, halo, reflets, sapins, mer, mini Phil'), coupées si « Réduire les animations » est activé. Auto : nuit de 19 h à 7 h, revu chaque minute et au retour dans l'app.
+- **Écran Thèmes** (Profil > Thèmes, et la mission « Thème ») : Auto / Jour / Nuit, grille des 8 lieux, coupe en diagonale en Auto, « Gratuit » ou couronne sans abonnement. Lieu premium sans abonnement : aperçu plein écran avec Jour / Nuit et « Débloquer ce thème » (paywall `themes`). Choix enregistré dans `users.currentheme` et le nouveau champ `users.thememode` ; `darkmode` tenu à jour.
+- **Anciens thèmes** : plus proposés, rien de supprimé (fichiers, feuille `themepop_widget.dart`, données). Un ancien thème s'affiche en Collines. L'onboarding garde `ThemeGrid` et marche toujours ; le choix fait à l'onboarding donne Collines sur le nouvel écran.
+- **Contrôlé** : captures superposées sur simulateur pour Collines jour, Mer nuit, Forêt jour, Thèmes Auto et l'aperçu Mer nuit : en-tête, pastille, texte, cœur, grille et paysage alignés à 1 ou 2 pt. Le bas des captures est décalé uniquement parce qu'elles n'ont pas de barre d'état ni de barre d'accueil iPhone. 3 tests automatiques : catalogue complet et toutes ses images présentes, ancien thème qui retombe sur Collines, passage jour / nuit à 7 h et 19 h pile.
+- **Pas encore contrôlé** : les animations en mouvement à côté de la vidéo `lecture_animee.mp4`, l'achat depuis l'aperçu avec un vrai compte, et les 16 paysages un par un (5 vérifiés).
+- **Couronne** : pas d'image livrée pour la couronne des thèmes ; Code la dessine (voir Pour Studio).
 
 ### 24 décembre 2026, Code, boutique (branche `ecrans-v2`)
 - **Pièces** : deux compteurs qui ne font que monter, total gagné et total dépensé (`users.coinsEarned`, `users.coinsSpent`, et `users.coins` = solde, gardé pour lecture). Entre le téléphone et Firestore, on garde le plus grand de chacun : une pièce dépensée ne revient jamais. L'ancien solde devient le total gagné de départ. Les pièces sont maintenant gardées par compte sur le téléphone. Réunion refaite à chaque mise à jour du document de l'utilisateur.
