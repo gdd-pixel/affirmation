@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phil_o/carnet/carnet_elements.dart';
 import 'package:phil_o/carnet/carnet_lessons.dart';
+import 'package:phil_o/carnet/carnet_motion.dart';
 import 'package:phil_o/carnet/carnet_page.dart';
 import 'package:phil_o/carnet/carnet_seal.dart';
 import 'package:phil_o/carnet/carnet_model.dart';
@@ -251,5 +252,40 @@ void main() {
     await carnetCountArrival(saved);
     expect(store.arrivedCount, 1);
     expect(store.stamps(catalog).length, stamps);
+  });
+
+  testWidgets('le sceau tombe une seule fois, puis reste posé',
+      (tester) async {
+    var impacts = 0;
+    var done = 0;
+    var shake = 0;
+    late StateSetter setOuter;
+    await tester.pumpWidget(MaterialApp(
+      home: StatefulBuilder(builder: (context, setState) {
+        setOuter = setState;
+        return PageShake(
+          shakeKey: shake == 0 ? null : shake,
+          child: Center(
+            child: SealDrop(
+              color: Colors.amber,
+              // À l'impact, la page tremble : la secousse ne doit pas
+              // relancer la chute.
+              onImpact: () {
+                impacts++;
+                setOuter(() => shake++);
+              },
+              onDone: () => done++,
+              child: const SizedBox(width: 50, height: 50),
+            ),
+          ),
+        );
+      }),
+    ));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(seconds: 2));
+    expect(impacts, 1);
+    expect(done, 1);
+    expect(shake, 1);
   });
 }

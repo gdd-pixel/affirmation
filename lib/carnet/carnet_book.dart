@@ -686,6 +686,12 @@ class CarnetBookState extends State<CarnetBook> {
     }
   }
 
+  /// La chute est finie : le sceau dessiné avec la page prend le relais,
+  /// immobile.
+  void _sealLanded() {
+    if (_sealDropId != null) setState(() => _sealDropId = null);
+  }
+
   void _sealImpact() {
     CarnetSounds.play(CarnetSound.sceau);
     PhilHaptics.heavyImpact();
@@ -851,7 +857,9 @@ class CarnetBookState extends State<CarnetBook> {
                                     number: _number(page),
                                     part: _part,
                                     drawSeal: _sealDropId != page.id,
-                                    overlay: page.arrivedAt == null || _part > 0
+                                    overlay: (page.arrivedAt == null &&
+                                                _sealDropId != page.id) ||
+                                            _part > 0
                                         ? null
                                         : Stack(
                                             clipBehavior: Clip.none,
@@ -865,10 +873,15 @@ class CarnetBookState extends State<CarnetBook> {
                                                   child: SealDrop(
                                                     color: look.carnet.dorure,
                                                     onImpact: _sealImpact,
-                                                    child: CarnetSeal(
-                                                        look: look,
-                                                        size: CarnetSeal
-                                                            .pageSize),
+                                                    onDone: _sealLanded,
+                                                    child: Transform.rotate(
+                                                      angle:
+                                                          CarnetSeal.pageAngle,
+                                                      child: CarnetSeal(
+                                                          look: look,
+                                                          size: CarnetSeal
+                                                              .pageSize),
+                                                    ),
                                                   ),
                                                 ),
                                               Positioned(

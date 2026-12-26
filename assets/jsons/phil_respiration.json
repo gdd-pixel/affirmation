@@ -1,0 +1,886 @@
+{
+ "note": "Voir docs/phil/respiration/FICHE.md. Positions en points, écran 390 x 844, dessin des calques dans l’ordre de la liste. Rect = x, y, largeur, hauteur. prof = profondeur, pour le glissement entre exercices. Les durées des phases restent celles de kBreathingRhythms.",
+ "ordre": [
+  "coherence",
+  "relax",
+  "sigh",
+  "bellows",
+  "square"
+ ],
+ "exercices": {
+  "coherence": {
+   "titre": "Se calmer",
+   "phrase": "Lâche les épaules. L’eau fait le reste.",
+   "accessoire": "acc_serviette",
+   "couleurs": {
+    "fond_seance": "#cdeff5",
+    "sol_seance": "#2aa3b8",
+    "anneau": "#12849b",
+    "texte_seance": "#0f4450",
+    "titre": "#0f4450",
+    "texte_boutons": "#0d6b7e"
+   },
+   "vignette": {
+    "fond": "#cdeff5",
+    "image": "scenes/vignette_coherence.webp",
+    "rect": [
+     195.56,
+     41.67,
+     797.22,
+     658.33
+    ]
+   },
+   "phil": {
+    "x": 15,
+    "y": 186,
+    "largeur": 360,
+    "jambes": false,
+    "bras": false
+   },
+   "scene": {
+    "fond": "#c6eef4",
+    "calques": [
+     {
+      "prof": 0,
+      "image": "scenes/calme_soleil.webp",
+      "rect": [
+       254.0,
+       104.0,
+       92.0,
+       92.0
+      ]
+     },
+     {
+      "prof": 0.12,
+      "image": "scenes/calme_montagnes.webp",
+      "rect": [
+       -60.0,
+       210.0,
+       510.0,
+       210.0
+      ]
+     },
+     {
+      "prof": 0.3,
+      "image": "scenes/calme_sapins.webp",
+      "rect": [
+       -60.0,
+       272.0,
+       510.0,
+       168.0
+      ]
+     },
+     {
+      "prof": 0.5,
+      "image": "scenes/calme_rochers.webp",
+      "rect": [
+       -60.0,
+       386.0,
+       510.0,
+       84.0
+      ]
+     },
+     {
+      "phil": true,
+      "prof": 0.62
+     },
+     {
+      "prof": 0.7,
+      "image": "scenes/calme_eau.webp",
+      "rect": [
+       -60.0,
+       423.0,
+       510.0,
+       437.0
+      ]
+     },
+     {
+      "prof": 1,
+      "image": "scenes/calme_premier_plan.webp",
+      "rect": [
+       -60.0,
+       78.33,
+       510.0,
+       561.67
+      ]
+     }
+    ]
+   },
+   "seance_sol": {
+    "image": "scenes/seance_coherence_sol.webp",
+    "rect": [
+     -20.0,
+     702.67,
+     420.0,
+     177.33
+    ]
+   }
+  },
+  "relax": {
+   "titre": "S’endormir",
+   "phrase": "On se glisse sous la couette.",
+   "accessoire": "acc_bonnet",
+   "couleurs": {
+    "fond_seance": "#2c2a80",
+    "sol_seance": "#4b3fd0",
+    "anneau": "#ffd95e",
+    "texte_seance": "#ffffff",
+    "titre": "#ffffff",
+    "texte_boutons": "#3a30ad"
+   },
+   "vignette": {
+    "fond": "#6a5ce0",
+    "image": "scenes/vignette_relax.webp",
+    "rect": [
+     195.56,
+     -58.33,
+     813.89,
+     758.33
+    ]
+   },
+   "phil": {
+    "x": 15,
+    "y": 150,
+    "largeur": 360,
+    "jambes": false,
+    "bras": true
+   },
+   "scene": {
+    "fond": "#2c2a80",
+    "calques": [
+     {
+      "prof": 0.12,
+      "image": "scenes/dodo_fenetre.webp",
+      "rect": [
+       238.0,
+       118.0,
+       132.0,
+       164.0
+      ]
+     },
+     {
+      "prof": 0.45,
+      "image": "scenes/dodo_tete_de_lit.webp",
+      "rect": [
+       40.0,
+       196.0,
+       310.0,
+       324.0
+      ]
+     },
+     {
+      "prof": 0.55,
+      "image": "scenes/dodo_oreiller.webp",
+      "rect": [
+       51.33,
+       254.0,
+       287.33,
+       152.0
+      ]
+     },
+     {
+      "phil": true,
+      "prof": 0.62
+     },
+     {
+      "prof": 0.8,
+      "id": "couette",
+      "image": "scenes/dodo_couette.webp",
+      "rect": [
+       -60.0,
+       397.0,
+       510.0,
+       463.0
+      ]
+     }
+    ]
+   },
+   "seance_sol": {
+    "image": "scenes/seance_relax_sol.webp",
+    "rect": [
+     -20.0,
+     708.0,
+     430.0,
+     172.0
+    ]
+   }
+  },
+  "sigh": {
+   "titre": "Apaiser l’anxiété",
+   "phrase": "Souffle un grand coup, et la mer se calme.",
+   "accessoire": null,
+   "couleurs": {
+    "fond_seance": "#d6efe2",
+    "sol_seance": "#2f9d78",
+    "anneau": "#1d8663",
+    "texte_seance": "#10473a",
+    "titre": "#10473a",
+    "texte_boutons": "#1f7a5b"
+   },
+   "vignette": {
+    "fond": "#d6efe2",
+    "image": "scenes/vignette_sigh.webp",
+    "rect": [
+     195.56,
+     52.78,
+     797.22,
+     647.22
+    ]
+   },
+   "phil": {
+    "x": 48,
+    "y": 184,
+    "largeur": 294,
+    "jambes": false,
+    "bras": true
+   },
+   "scene": {
+    "fond": "#cdeee6",
+    "calques": [
+     {
+      "prof": 0,
+      "id": "voile_gris",
+      "rect": [
+       -60,
+       -40,
+       510,
+       900
+      ],
+      "couleur": "#7f9aa6"
+     },
+     {
+      "prof": 0,
+      "id": "soleil",
+      "image": "scenes/mer_soleil.webp",
+      "rect": [
+       234.0,
+       104.0,
+       132.0,
+       132.0
+      ]
+     },
+     {
+      "prof": 0,
+      "id": "arc_en_ciel",
+      "image": "scenes/mer_arc_en_ciel.webp",
+      "rect": [
+       -60.0,
+       162.33,
+       510.0,
+       273.33
+      ]
+     },
+     {
+      "prof": 0.2,
+      "image": "scenes/mer_iles.webp",
+      "rect": [
+       -60.0,
+       328.67,
+       510.0,
+       95.33
+      ]
+     },
+     {
+      "prof": 0.35,
+      "id": "vague_fond",
+      "vague": {
+       "y": 424,
+       "creux": 20,
+       "remplissage": "#6cc7ad",
+       "trait": "#8dd9c2",
+       "duree_s": 5.5,
+       "sens": 1
+      }
+     },
+     {
+      "prof": 0.5,
+      "id": "vague_milieu",
+      "vague": {
+       "y": 448,
+       "creux": 30,
+       "remplissage": "#42ab8d",
+       "trait": "#6cc7ad",
+       "duree_s": 4.2,
+       "sens": -1
+      }
+     },
+     {
+      "phil": true,
+      "prof": 0.62
+     },
+     {
+      "prof": 0.66,
+      "id": "nuage",
+      "image": "scenes/mer_nuage.webp",
+      "rect": [
+       111.33,
+       91.67,
+       173.67,
+       84.33
+      ]
+     },
+     {
+      "prof": 0.85,
+      "id": "vague_devant",
+      "vague": {
+       "y": 488,
+       "creux": 34,
+       "remplissage": "#2f9d78",
+       "trait": "#5cbf9c",
+       "duree_s": 3.2,
+       "sens": 1
+      }
+     }
+    ]
+   },
+   "seance_sol": {
+    "image": "scenes/seance_sigh_sol.webp",
+    "rect": [
+     -20.0,
+     701.0,
+     430.0,
+     179.0
+    ]
+   }
+  },
+  "bellows": {
+   "titre": "S’énergiser",
+   "phrase": "On saute, et on réveille tout le corps.",
+   "accessoire": "acc_bandeau",
+   "couleurs": {
+    "fond_seance": "#ffc49a",
+    "sol_seance": "#d8412c",
+    "anneau": "#d8412c",
+    "texte_seance": "#5e1a0f",
+    "titre": "#5e1a0f",
+    "texte_boutons": "#a92f1e"
+   },
+   "vignette": {
+    "fond": "#ffc49a",
+    "image": "scenes/vignette_bellows.webp",
+    "rect": [
+     195.56,
+     52.78,
+     797.22,
+     647.22
+    ]
+   },
+   "phil": {
+    "x": 54,
+    "y": 208,
+    "largeur": 282,
+    "jambes": true,
+    "bras": true
+   },
+   "scene": {
+    "fond": "#ffb37f",
+    "calques": [
+     {
+      "prof": 0,
+      "id": "rayons",
+      "rayons": {
+       "centre": [
+        195,
+        330
+       ],
+       "nombre": 16,
+       "ouverture_deg": 11.25,
+       "longueur": 760,
+       "couleur": "#ff9a6b",
+       "tour_s": 26
+      }
+     },
+     {
+      "prof": 0,
+      "image": "scenes/energie_soleil.webp",
+      "rect": [
+       63.0,
+       198.0,
+       264.0,
+       264.0
+      ]
+     },
+     {
+      "prof": 0.15,
+      "image": "scenes/energie_montagnes.webp",
+      "rect": [
+       -60.0,
+       330.0,
+       510.0,
+       230.0
+      ]
+     },
+     {
+      "prof": 0.35,
+      "image": "scenes/energie_nuages.webp",
+      "rect": [
+       12.0,
+       185.67,
+       389.67,
+       77.0
+      ]
+     },
+     {
+      "prof": 0.6,
+      "image": "scenes/energie_sol.webp",
+      "rect": [
+       -60.0,
+       470.0,
+       510.0,
+       390.0
+      ]
+     },
+     {
+      "prof": 0.6,
+      "id": "toile",
+      "image": "scenes/energie_toile.webp",
+      "rect": [
+       85.0,
+       494.0,
+       220.0,
+       36.0
+      ]
+     },
+     {
+      "prof": 0.6,
+      "image": "scenes/energie_cadre.webp",
+      "rect": [
+       72.33,
+       486.33,
+       245.33,
+       51.33
+      ]
+     },
+     {
+      "phil": true,
+      "prof": 0.62
+     }
+    ]
+   },
+   "seance_sol": {
+    "image": "scenes/seance_bellows_sol.webp",
+    "rect": [
+     -20.0,
+     705.0,
+     430.0,
+     175.0
+    ]
+   }
+  },
+  "square": {
+   "titre": "Se réveiller",
+   "phrase": "On s’étire, et on ouvre grand les yeux.",
+   "accessoire": "acc_masque",
+   "couleurs": {
+    "fond_seance": "#ffe3a6",
+    "sol_seance": "#f0a030",
+    "anneau": "#d9730d",
+    "texte_seance": "#5a2c08",
+    "titre": "#5a2c08",
+    "texte_boutons": "#b86a0c"
+   },
+   "vignette": {
+    "fond": "#ffe3a6",
+    "image": "scenes/vignette_square.webp",
+    "rect": [
+     195.56,
+     52.78,
+     797.22,
+     647.22
+    ]
+   },
+   "phil": {
+    "x": 27,
+    "y": 168,
+    "largeur": 336,
+    "jambes": false,
+    "bras": true
+   },
+   "scene": {
+    "fond": "#ffc79a",
+    "calques": [
+     {
+      "prof": 0,
+      "image": "scenes/reveil_collines.webp",
+      "rect": [
+       -60.0,
+       330.0,
+       510.0,
+       230.0
+      ]
+     },
+     {
+      "prof": 0.35,
+      "image": "scenes/reveil_mur.webp",
+      "rect": [
+       -60.0,
+       -40.0,
+       510.0,
+       900.0
+      ]
+     },
+     {
+      "prof": 0.5,
+      "id": "rideau_gauche",
+      "image": "scenes/reveil_rideau.webp",
+      "rect": [
+       -60.0,
+       104.0,
+       153.33,
+       336.0
+      ]
+     },
+     {
+      "prof": 0.5,
+      "id": "rideau_droit",
+      "miroir_de": "rideau_gauche",
+      "axe_x": 195
+     },
+     {
+      "prof": 0.5,
+      "image": "scenes/reveil_tringle.webp",
+      "rect": [
+       -20.0,
+       98.0,
+       430.0,
+       11.0
+      ]
+     },
+     {
+      "phil": true,
+      "prof": 0.62
+     },
+     {
+      "prof": 0.8,
+      "image": "scenes/reveil_plan_de_travail.webp",
+      "rect": [
+       -60.0,
+       446.0,
+       510.0,
+       414.0
+      ]
+     },
+     {
+      "prof": 0.95,
+      "image": "scenes/reveil_tasse.webp",
+      "rect": [
+       50.67,
+       424.0,
+       67.33,
+       46.33
+      ]
+     },
+     {
+      "prof": 0.95,
+      "id": "reveil",
+      "pivot": [
+       318,
+       440
+      ],
+      "image": "scenes/reveil_reveil.webp",
+      "rect": [
+       292.0,
+       407.0,
+       52.0,
+       66.0
+      ]
+     }
+    ]
+   },
+   "seance_sol": {
+    "image": "scenes/seance_square_sol.webp",
+    "rect": [
+     -20.0,
+     694.33,
+     430.0,
+     185.67
+    ]
+   }
+  }
+ },
+ "extras": {
+  "barque": {
+   "image": "scenes/mer_barque.webp",
+   "rect": [
+    40.0,
+    840.0,
+    1120.0,
+    410.53
+   ],
+   "repere": "dessin de Phil’, 1199 x 1312, passe devant lui et suit tous ses mouvements"
+  },
+  "goutte": {
+   "positions": [
+    [
+     112,
+     188,
+     0
+    ],
+    [
+     140,
+     194,
+     0.35
+    ],
+    [
+     252,
+     194,
+     0.55
+    ],
+    [
+     280,
+     188,
+     0.85
+    ]
+   ],
+   "note": "x, y, retard en s ; boucle 0,8 s, descend de 48, opacité 0 à 25 %, 1 puis 0",
+   "image": "scenes/mer_goutte.webp",
+   "rect": [
+    -2.5,
+    -2.5,
+    9.0,
+    21.0
+   ]
+  },
+  "fumee": {
+   "positions": [
+    [
+     68,
+     416,
+     0
+    ],
+    [
+     84,
+     416,
+     0.9
+    ]
+   ],
+   "image": "scenes/reveil_fumee.webp",
+   "rect": [
+    -5.25,
+    -34.0,
+    10.5,
+    36.0
+   ]
+  },
+  "soleil_reveil_seance": {
+   "centre": [
+    195,
+    700
+   ],
+   "rayon": 150,
+   "couleur": "#ffce4a"
+  }
+ },
+ "tete": {
+  "note": "Repère 1199 x 1312. En séance : échelle 0,34 pt par unité, le point (600, 400) sur (195, 372).",
+  "images": {
+   "tete": {
+    "image": "tete/tete.webp",
+    "rect": [
+     236.32,
+     110.53,
+     713.68,
+     589.47
+    ]
+   },
+   "ear_left": {
+    "image": "tete/ear_left.webp",
+    "rect": [
+     196.32,
+     54.74,
+     289.47,
+     284.21
+    ]
+   },
+   "ear_right": {
+    "image": "tete/ear_right.webp",
+    "rect": [
+     714.21,
+     54.74,
+     277.89,
+     284.21
+    ]
+   },
+   "joue_gauche": {
+    "image": "tete/joue_gauche.webp",
+    "rect": [
+     361.58,
+     435.79,
+     152.63,
+     128.42
+    ]
+   },
+   "joue_droite": {
+    "image": "tete/joue_droite.webp",
+    "rect": [
+     685.79,
+     435.79,
+     152.63,
+     128.42
+    ]
+   },
+   "yeux_ouverts": {
+    "image": "tete/yeux_ouverts.webp",
+    "rect": [
+     447.89,
+     363.16,
+     304.21,
+     87.37
+    ]
+   },
+   "yeux_clos": {
+    "image": "tete/yeux_clos.webp",
+    "rect": [
+     437.37,
+     391.58,
+     325.26,
+     35.79
+    ]
+   },
+   "yeux_rire": {
+    "image": "tete/yeux_rire.webp",
+    "rect": [
+     437.37,
+     390.53,
+     325.26,
+     40.0
+    ]
+   },
+   "yeux_grands": {
+    "image": "tete/yeux_grands.webp",
+    "rect": [
+     442.63,
+     356.84,
+     314.74,
+     90.53
+    ]
+   },
+   "yeux_serres": {
+    "image": "tete/yeux_serres.webp",
+    "rect": [
+     438.42,
+     391.58,
+     323.16,
+     33.68
+    ]
+   },
+   "yeux_baisses": {
+    "image": "tete/yeux_baisses.webp",
+    "rect": [
+     440.53,
+     391.58,
+     318.95,
+     30.53
+    ]
+   },
+   "yeux_tristes": {
+    "image": "tete/yeux_tristes.webp",
+    "rect": [
+     428.95,
+     318.95,
+     342.11,
+     142.11
+    ]
+   },
+   "bouche_sourire": {
+    "image": "tete/bouche_sourire.webp",
+    "rect": [
+     555.26,
+     465.26,
+     89.47,
+     35.79
+    ]
+   },
+   "bouche_ouverte": {
+    "image": "tete/bouche_ouverte.webp",
+    "rect": [
+     551.05,
+     465.26,
+     97.89,
+     67.37
+    ]
+   },
+   "bouche_souffle": {
+    "image": "tete/bouche_souffle.webp",
+    "rect": [
+     566.84,
+     467.37,
+     66.32,
+     76.84
+    ]
+   },
+   "bouche_nez": {
+    "image": "tete/bouche_nez.webp",
+    "rect": [
+     581.58,
+     480.0,
+     36.84,
+     14.74
+    ]
+   },
+   "bouche_retient": {
+    "image": "tete/bouche_retient.webp",
+    "rect": [
+     583.68,
+     485.26,
+     32.63,
+     12.63
+    ]
+   },
+   "bouche_baille": {
+    "image": "tete/bouche_baille.webp",
+    "rect": [
+     561.58,
+     462.11,
+     76.84,
+     92.63
+    ]
+   },
+   "bouche_inquiet": {
+    "image": "tete/bouche_inquiet.webp",
+    "rect": [
+     556.32,
+     485.26,
+     87.37,
+     25.26
+    ]
+   },
+   "acc_serviette": {
+    "image": "tete/acc_serviette.webp",
+    "rect": [
+     467.89,
+     42.11,
+     269.47,
+     123.16
+    ]
+   },
+   "acc_bonnet": {
+    "image": "tete/acc_bonnet.webp",
+    "rect": [
+     360.53,
+     -58.95,
+     662.11,
+     409.47
+    ]
+   },
+   "acc_bandeau": {
+    "image": "tete/acc_bandeau.webp",
+    "rect": [
+     250.0,
+     181.05,
+     700.0,
+     149.47
+    ]
+   },
+   "acc_masque": {
+    "image": "tete/acc_masque.webp",
+    "rect": [
+     256.32,
+     138.95,
+     687.37,
+     134.74
+    ]
+   }
+  }
+ }
+}

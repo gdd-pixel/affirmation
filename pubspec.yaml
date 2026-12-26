@@ -183,6 +183,9 @@ flutter:
     - assets/images/lecture/
     - assets/images/lecture/paysages/
     - assets/images/lecture/vignettes/
+    - assets/images/respirer_v2/scenes/
+    - assets/images/respirer_v2/tete/
+    - assets/images/respirer_v2/rig/
     - assets/videos/
     - assets/audios/
     - assets/audios/phil/

@@ -409,11 +409,15 @@ class SealDrop extends StatefulWidget {
     required this.child,
     required this.color,
     this.onImpact,
+    this.onDone,
   });
 
   final Widget child;
   final Color color;
   final VoidCallback? onImpact;
+
+  /// Fin de l'animation : le sceau reste posé, immobile.
+  final VoidCallback? onDone;
 
   @override
   State<SealDrop> createState() => _SealDropState();
@@ -435,7 +439,9 @@ class _SealDropState extends State<SealDrop>
         widget.onImpact?.call();
       }
     });
-    _c.forward();
+    _c.forward().whenComplete(() {
+      if (mounted) widget.onDone?.call();
+    });
   }
 
   @override
@@ -538,7 +544,7 @@ class _ImpactPainter extends CustomPainter {
 }
 
 /// La page tremble de 5 à l'impact du sceau.
-class PageShake extends StatelessWidget {
+class PageShake extends StatefulWidget {
   const PageShake({super.key, required this.shakeKey, required this.child});
 
   /// Change à chaque secousse (null : rien).
@@ -546,21 +552,44 @@ class PageShake extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    if (shakeKey == null || MediaQuery.disableAnimationsOf(context)) {
-      return child;
+  State<PageShake> createState() => _PageShakeState();
+}
+
+/// La page garde toujours la même place dans l'arbre : une secousse ne la
+/// reconstruit pas (sinon le sceau rejouerait sa chute).
+class _PageShakeState extends State<PageShake>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 320), value: 1);
+
+  @override
+  void didUpdateWidget(PageShake old) {
+    super.didUpdateWidget(old);
+    if (widget.shakeKey != null &&
+        widget.shakeKey != old.shakeKey &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _c.forward(from: 0);
     }
-    return TweenAnimationBuilder<double>(
-      key: ValueKey(shakeKey),
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 320),
-      builder: (context, v, child) => Transform.translate(
-        offset: Offset(5 * math.sin(v * math.pi * 6) * (1 - v), 0),
-        child: child,
-      ),
-      child: child,
-    );
   }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (context, child) {
+          final v = _c.value;
+          return Transform.translate(
+            offset: Offset(5 * math.sin(v * math.pi * 6) * (1 - v), 0),
+            child: child,
+          );
+        },
+      );
 }
 
 /// Barre d'outils : monte de 110 en 400 ms. Boutons du haut : descendent de

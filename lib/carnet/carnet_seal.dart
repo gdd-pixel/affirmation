@@ -23,6 +23,9 @@ class CarnetSeal extends StatelessWidget {
   static const pageTop = 369.0;
   static const pageSize = 111.0;
 
+  /// Inclinaison du sceau posé dans la page (−8°).
+  static const pageAngle = -8 * 3.141592653589793 / 180;
+
   @override
   Widget build(BuildContext context) {
     final c = look.catalog;

@@ -271,7 +271,10 @@ class CarnetPageCanvas extends StatelessWidget {
             Positioned(
               left: CarnetSeal.pageLeft,
               top: CarnetSeal.pageTop,
-              child: CarnetSeal(look: look, size: CarnetSeal.pageSize),
+              child: Transform.rotate(
+                angle: CarnetSeal.pageAngle,
+                child: CarnetSeal(look: look, size: CarnetSeal.pageSize),
+              ),
             ),
           if (overlay != null) Positioned.fill(child: overlay!),
           Positioned(

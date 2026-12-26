@@ -37,10 +37,10 @@ Phil'O est un compagnon dont on prend soin pour sa santé mentale. Pas de suivi 
 | Lecture des affirmations et thèmes | 8 paysages, jour et nuit | **À coder**, voir `lecture/FICHE.md` |
 | Catégories | Mosaïque, Phil' en scène dans chaque catégorie | **À coder**, voir `categories/FICHE.md` |
 | Missions | Moteur existant de l'app, rapportent des pièces et font monter l'humeur | **Validé** sur l'accueil |
-| Respiration | Choix du rythme, séance guidée par Phil', fin | **À refaire de A à Z**, voir `respiration/FICHE.md` |
+| Respiration | Phil' en situation pour choisir, sa tête seule pendant la séance | **À coder, version 2 du 26 décembre**, voir `respiration/FICHE.md`. L'ancienne fiche ne vaut plus |
 | Vie de l'app | Pièces qui volent, décors animés, vibrations, sons | **À coder**, voir `vie/FICHE.md` |
 | Pop-ups | Mission accomplie, série de jours, missions du jour finies | En cours de dessin, Studio et Antoine. Ne pas commencer |
-| Je manifeste | Un carnet de rêves à remplir et à décorer, carnet cobalt sur fond rose par défaut | **À coder**, voir `manifester/FICHE.md`. Design choisi, animations à valider dans l'app |
+| Je manifeste | Un carnet de rêves à remplir et à décorer, carnet cobalt sur fond rose par défaut | Testé par Antoine dans l'app. **Antoine garde le graphisme actuel** (26 décembre au soir) : ne rien redessiner. Corriger seulement le sceau. Studio prépare de petites améliorations d'usage, sans changer le style |
 | Série de jours | Jours passés ensemble | À valider |
 
 Antoine valide d'abord avec Studio les visuels de l'accueil, de la boutique et des animations de base. Le reste se fait en autonomie.
@@ -102,7 +102,7 @@ Pour toute autre transition, passer par le plus court chemin, environ 170 ms par
 
 « Fait » veut dire reporté dans Rive et contrôlé sur image fixe. Antoine n'a pas encore validé le rendu en mouvement dans Rive.
 
-Respiration dans l'app : une seule valeur pilote Phil', voir `respiration/FICHE.md`, point 2.
+Respiration dans l'app : une seule valeur, `fill`, pilote la tête, voir `respiration/FICHE.md`, point 3.
 
 ## À savoir pour l'intégration
 
@@ -147,7 +147,8 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] **A. Catégories** : retirer tout mouvement dans les cartes, `categories/FICHE.md`, point 4. Rapide, à faire en premier.
 - [ ] **B. Sons, vibrations et leurs réglages** : `vie/FICHE.md`, points 3 et 4. Les écrans suivants s'en servent.
 - [ ] **C. Animations de la boutique** : `boutique/ANIMATIONS.md`.
-- [ ] **D. Respiration de A à Z** : `respiration/FICHE.md`.
+- [ ] **D. Respiration, version 2** : `respiration/FICHE.md`, entièrement réécrite le 26 décembre. Images dans `assets/images/respirer_v2/`. Le dossier `assets/images/respirer/` ne sert plus : le laisser jusqu'à la validation d'Antoine.
+- [x] **G. Bug du sceau « C'est arrivé »** (corrigé le 26 décembre, voir Historique), vu par Antoine dans l'app : le tampon s'agite plusieurs fois et ne se pose pas bien. Il doit jouer une seule fois (500 ms), puis rester immobile à (214, 372), −8°. Une page déjà arrivée s'ouvre avec le sceau posé, sans animation. À faire en premier.
 - [ ] **E. Pièces au compteur et décors animés** : `vie/FICHE.md`, points 1 et 2.
 - [ ] Déclarer les nouveaux dossiers d’images et `assets/audios/phil/` dans `pubspec.yaml`.
 - [x] Nouvelle version de test sur le téléphone Android d'Antoine. Installée sur le Xiaomi le 26 décembre (Je manifeste, étapes 1 à 6).
@@ -188,7 +189,8 @@ Demandes du 23 décembre, à cocher si c'est fait :
 **Pour Antoine**
 - [ ] Je manifeste : valider les animations dans l'app, et dire si les photos doivent être sauvegardées en ligne plus tard (coût et règles Firebase à prévoir).
 - [ ] Écouter les bruitages et dire lesquels changer.
-- [ ] Respiration : une couleur par rythme, proposition de Studio à confirmer dans l'app.
+- [ ] Respiration : valider dans l'app la barque dans la tempête (anxiété) et le trampoline (s'énergiser). Régler les vibrations téléphone en main.
+- [ ] Écouter le bruit d'air de la respiration.
 - [ ] Tester l'accueil dans l'app (version de test installée sur l'iPhone, voir Historique).
 - [ ] Confirmer les choix de la section 9 de la fiche : décor affiché, pièces, onglets, bouton plus.
 - [ ] Boutique : un achat par couleur, ou un achat débloque les six ? En attendant, un achat par couleur.
@@ -198,6 +200,19 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 26 décembre 2026, Code, respiration v2, étape 1 : le sceau (branche `ecrans-v2`)
+- **Dossier de Studio installé** : `respirer_v2/` (scenes, tete, rig déclarés dans `pubspec.yaml`), `phil_respiration.json`, les deux sons d'air, la fiche et les références. Journal fusionné (entrées de Code gardées).
+- **Sceau qui s'agitait (demande G)** : au choc, la secousse de la page reconstruisait la page entière, donc le sceau recommençait sa chute, ce qui relançait une secousse… Maintenant la secousse ne touche plus la page : le sceau tombe une fois (500 ms, onde et éclats jusqu'à 1,1 s), puis le sceau dessiné avec la page prend le relais, immobile. Il est incliné de −8°, à (214, 372). Une page déjà arrivée s'ouvre avec le sceau posé, sans animation.
+- **Contrôlé** : 14 tests automatiques (nouveau : le sceau tombe une seule fois même quand la page tremble). Pas regardé sur simulateur (disque presque plein), à voir sur le Xiaomi.
+
+### 26 décembre 2026, Studio, respiration version 2
+- **Demande d'Antoine** : la tête seule et très expressive pour inspirer et expirer, de vraies vibrations sur les deux, Phil' en situation avec un décor et un comportement par exercice. Il a ensuite demandé moins d'éléments à l'écran, une tête qui ne dépasse pas du cercle, et « S'endormir » à la place de « Se relaxer ». Il a demandé l'envoi à coder.
+- **Livré** : une fiche réécrite, 20 captures, une vidéo avec les sons, 54 images en calques, 9 pièces pour le rig de Phil', 2 sons, `phil_respiration.json` (nouveau format, remplace l'ancien).
+- **Contrôlé** : les cinq scènes recomposées à partir des fichiers livrés et des calques de Phil' déjà dans l'app.
+- **Choix de Studio, à valider par Antoine** : la barque pour l'anxiété (deux autres idées sont prêtes : un petit monstre de stress, un fil qui se démêle), le trampoline, les motifs de vibration.
+- **Non contrôlé** : rien n'a été testé dans l'app ni sur un téléphone. Vibrations et sons jamais ressentis ni écoutés.
+- **Attendu de Code** : la demande G, puis D, avec un compte rendu ici.
 
 ### 26 décembre 2026, Code, correctifs après l'essai sur le Xiaomi (branche `ecrans-v2`)
 - **Écran rose sur « Manifester »** : dans la vraie app, la page du carnet avait une largeur nulle (le carnet et la barre du bas étaient écrasés). L'écran d'essai du simulateur ne le montrait pas. Corrigé, contrôlé sur le Xiaomi.
