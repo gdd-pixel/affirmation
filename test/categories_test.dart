@@ -6,9 +6,9 @@ import 'package:phil_o/categories/categories_mosaic.dart';
 import 'package:phil_o/components/category_meta.dart';
 
 void main() {
-  final layout = MosaicLayout.parse(jsonDecode(
-          File('assets/jsons/phil_categories.json').readAsStringSync())
-      as Map<String, dynamic>);
+  final layout = MosaicLayout.parse(
+      jsonDecode(File('assets/jsons/phil_categories.json').readAsStringSync())
+          as Map<String, dynamic>);
 
   test('12 cartes : les 11 catégories et les favoris, images présentes', () {
     expect(layout.cards.length, 12);

@@ -18,15 +18,14 @@ void main() {
 
   test('Les réglages d\'animation sont la copie exacte de ceux de Studio', () {
     final asset = File('assets/jsons/phil_animations.json').readAsStringSync();
-    final studio =
-        File('docs/phil/accueil/animations.json').readAsStringSync();
+    final studio = File('docs/phil/accueil/animations.json').readAsStringSync();
     expect(jsonDecode(asset), jsonDecode(studio));
   });
 
   test('L\'humeur change par étapes, jamais de triste à aux anges direct', () {
-    final json = jsonDecode(
-            File('assets/jsons/phil_animations.json').readAsStringSync())
-        as Map<String, dynamic>;
+    final json =
+        jsonDecode(File('assets/jsons/phil_animations.json').readAsStringSync())
+            as Map<String, dynamic>;
     final data = PhilAnimationData.parseForTest(json);
     final path = data.route(PhilFace.triste, PhilFace.rire);
     expect(path.length, greaterThan(1));

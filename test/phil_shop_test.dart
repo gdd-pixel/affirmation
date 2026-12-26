@@ -47,9 +47,9 @@ void main() {
     late ShopCatalog catalog;
 
     setUpAll(() {
-      catalog = ShopCatalog.parse(jsonDecode(
-              File('assets/jsons/phil_boutique.json').readAsStringSync())
-          as Map<String, dynamic>);
+      catalog = ShopCatalog.parse(
+          jsonDecode(File('assets/jsons/phil_boutique.json').readAsStringSync())
+              as Map<String, dynamic>);
     });
 
     test('catalogue complet lu depuis le fichier de Studio', () {
@@ -67,7 +67,11 @@ void main() {
         ...catalog.meubles
       ]) {
         for (final c in item.couleurs) {
-          for (final path in [c.vignette, ...c.calques.values, if (c.image != null) c.image!]) {
+          for (final path in [
+            c.vignette,
+            ...c.calques.values,
+            if (c.image != null) c.image!
+          ]) {
             expect(File(path).existsSync(), isTrue, reason: path);
           }
           for (final p in c.pieces.entries) {
@@ -97,7 +101,8 @@ void main() {
       final rose = pull.color('rose')!;
 
       // Double toucher : un seul achat.
-      final results = await Future.wait([shop.buy(pull, rose), shop.buy(pull, rose)]);
+      final results =
+          await Future.wait([shop.buy(pull, rose), shop.buy(pull, rose)]);
       expect(results.where((r) => r), hasLength(1));
       expect(PhilCoins.instance.balance, 50);
       expect(shop.owns(pull, rose), isTrue);
@@ -123,7 +128,8 @@ void main() {
       // Gardé sur le téléphone.
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt('phil_coins_spent'), 120);
-      expect(ShopState.fromJson(jsonDecode(prefs.getString('phil_shop')!)).owned,
+      expect(
+          ShopState.fromJson(jsonDecode(prefs.getString('phil_shop')!)).owned,
           contains('pull:rose'));
     });
 
@@ -138,7 +144,9 @@ void main() {
       final c1 = hiver.couleurs.first;
       expect(await shop.buy(hiver, c1), isTrue);
       expect(shop.owns(hiver, c1), isTrue);
-      expect(shop.owns(catalog.item('pull')!, catalog.item('pull')!.color('rouge')!),
+      expect(
+          shop.owns(
+              catalog.item('pull')!, catalog.item('pull')!.color('rouge')!),
           isTrue);
       expect(shop.isUsed(hiver, c1), isTrue);
       expect(shop.state.worn['tete'], 'bonnet:orange');

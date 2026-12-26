@@ -6,21 +6,19 @@ import 'package:phil_o/lecture/paysages.dart';
 
 void main() {
   group('Paysages', () {
-    final catalog = LandscapeCatalog.parse(jsonDecode(
-            File('assets/jsons/phil_paysages.json').readAsStringSync())
-        as Map<String, dynamic>);
+    final catalog = LandscapeCatalog.parse(
+        jsonDecode(File('assets/jsons/phil_paysages.json').readAsStringSync())
+            as Map<String, dynamic>);
 
     test('8 lieux, Collines gratuit, toutes les images présentes', () {
       expect(catalog.all.length, 8);
-      expect(catalog.all.where((l) => l.free).map((l) => l.id),
-          ['collines']);
+      expect(catalog.all.where((l) => l.free).map((l) => l.id), ['collines']);
       for (final l in catalog.all) {
         for (final scene in [l.day, l.night]) {
           expect(File(scene.vignette).existsSync(), isTrue,
               reason: scene.vignette);
           for (final layer in scene.layers) {
-            expect(File(layer.image).existsSync(), isTrue,
-                reason: layer.image);
+            expect(File(layer.image).existsSync(), isTrue, reason: layer.image);
           }
         }
       }
