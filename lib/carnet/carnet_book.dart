@@ -7,11 +7,14 @@ import '/components/accueil_v2/home_v2_style.dart';
 import '/components/daily_missions_ui.dart';
 import '/custom_code/actions/index.dart' as actions;
 import '/custom_code/phil_haptics.dart';
+import '/swipe_page_own/manifest_learn.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'carnet_chrome.dart';
 import 'carnet_elements.dart';
+import 'carnet_lessons.dart';
+import 'carnet_mes_pages.dart';
 import 'carnet_model.dart';
 import 'carnet_page.dart';
 import 'carnet_pochette.dart';
@@ -20,7 +23,7 @@ import 'carnet_theme.dart';
 import 'carnet_view.dart';
 
 /// Ce que montre le carnet ouvert.
-enum BookMode { sommaire, edit, read }
+enum BookMode { sommaire, edit, read, pages, lessons }
 
 /// Le carnet ouvert : sommaire, page en cours d'écriture, lecture.
 /// Le cadre du livre (toile, marge, page, signet) reste en place ; seul le
@@ -63,8 +66,18 @@ class CarnetBookState extends State<CarnetBook> {
   Timer? _draftTimer;
   bool _saving = false;
 
-  /// Page lue (identifiant).
+  /// Page lue (identifiant), morceau affiché d'un texte long, et d'où on
+  /// vient (« Mes pages » ou le sommaire).
   String? _readId;
+  int _part = 0;
+  bool _readFromPages = false;
+
+  /// « Le mot de Phil' » : pages des leçons et page affichée.
+  List<LessonPage> _lessons = const [];
+  int _lesson = 0;
+
+  /// Sens du dernier tour de page (pour l'animation).
+  int _turnDir = 1;
 
   /// Décoration : élément choisi, feuille ouverte, dernier outil.
   String? _selected;
@@ -140,6 +153,11 @@ class CarnetBookState extends State<CarnetBook> {
       });
     } else if (debug == 'sommaire') {
       // Rien : le sommaire.
+    } else if (debug == 'lessons' || widget.openLessons) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openLessons());
+    } else if (debug == 'pages') {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _setMode(BookMode.pages));
     } else if (widget.initialKind != null) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _startPage(widget.initialKind!));
@@ -171,7 +189,99 @@ class CarnetBookState extends State<CarnetBook> {
 
   void _setMode(BookMode mode) {
     setState(() => _mode = mode);
-    widget.onNavHidden(mode != BookMode.sommaire);
+    widget.onNavHidden(mode != BookMode.sommaire && mode != BookMode.pages);
+  }
+
+  /// Ouvre une page en lecture.
+  void _open(CarnetPage page, {bool fromPages = false}) {
+    _readId = page.id;
+    _part = 0;
+    _readFromPages = fromPages;
+    _setMode(BookMode.read);
+  }
+
+  /// Glisser à gauche : page suivante (plus récente), à droite : page
+  /// précédente. Un texte long se lit sur plusieurs pages.
+  void _turn(int dir) {
+    final page = _read;
+    if (page == null) return;
+    final parts = pageParts(page);
+    final i = _pages.indexWhere((p) => p.id == page.id);
+    if (dir > 0) {
+      if (_part + 1 < parts) {
+        setState(() {
+          _turnDir = dir;
+          _part++;
+        });
+      } else if (i > 0) {
+        setState(() {
+          _turnDir = dir;
+          _readId = _pages[i - 1].id;
+          _part = 0;
+        });
+      } else {
+        return;
+      }
+    } else {
+      if (_part > 0) {
+        setState(() {
+          _turnDir = dir;
+          _part--;
+        });
+      } else if (i >= 0 && i + 1 < _pages.length) {
+        final prev = _pages[i + 1];
+        setState(() {
+          _turnDir = dir;
+          _readId = prev.id;
+          _part = pageParts(prev) - 1;
+        });
+      } else {
+        return;
+      }
+    }
+    PhilHaptics.selectionClick();
+  }
+
+  // -------------------------------------------------------------------
+  // Le mot de Phil'
+
+  void _openLessons() {
+    unawaited(ManifestLessonProgress.instance.load());
+    final pages = lessonPages();
+    // Reprend à la première leçon pas encore lue.
+    final done = ManifestLessonProgress.instance.done;
+    final first =
+        pages.indexWhere((p) => p.first && !done.contains(p.lesson.id));
+    setState(() {
+      _lessons = pages;
+      _lesson = first < 0 ? 0 : first;
+    });
+    _setMode(BookMode.lessons);
+  }
+
+  void _turnLesson(int dir) {
+    final next = _lesson + dir;
+    if (next < 0 || next >= _lessons.length) return;
+    PhilHaptics.selectionClick();
+    setState(() {
+      _turnDir = dir;
+      _lesson = next;
+    });
+  }
+
+  /// Leçon lue : progression gardée, mission « Lire une leçon ».
+  Future<void> _finishLesson({CarnetKind? write}) async {
+    if (_lessons.isEmpty) return;
+    final lesson = _lessons[_lesson].lesson;
+    await ManifestLessonProgress.instance.complete(lesson.id);
+    UserStats.increment('content.lessonsRead');
+    if (!mounted) return;
+    if (write != null) {
+      _startPage(write);
+    } else {
+      _setMode(BookMode.sommaire);
+    }
+    await recordMission(context, DailyMission.lesson);
   }
 
   void _startPage(CarnetKind kind) {
@@ -388,8 +498,7 @@ class CarnetBookState extends State<CarnetBook> {
     }
     if (!mounted) return;
     _page = null;
-    _readId = saved.id;
-    _setMode(BookMode.read);
+    _open(saved);
     _saving = false;
     // Missions : chaque page compte une seule fois, à sa création.
     if (created) {
@@ -443,14 +552,17 @@ class CarnetBookState extends State<CarnetBook> {
       final wasSaved = page.id != null && page.id!.isNotEmpty;
       _page = null;
       if (wasSaved) {
-        _readId = page.id;
-        _setMode(BookMode.read);
+        _open(page);
       } else {
         _setMode(BookMode.sommaire);
       }
       return;
     }
     if (_mode == BookMode.read) {
+      _setMode(_readFromPages ? BookMode.pages : BookMode.sommaire);
+      return;
+    }
+    if (_mode == BookMode.lessons || _mode == BookMode.pages) {
       _setMode(BookMode.sommaire);
       return;
     }
@@ -521,7 +633,7 @@ class CarnetBookState extends State<CarnetBook> {
     PhilHaptics.mediumImpact();
     await CarnetStore.instance.delete(page);
     unawaited(actions.syncWidgetContent());
-    if (mounted) _setMode(BookMode.sommaire);
+    if (mounted) _setMode(_readFromPages ? BookMode.pages : BookMode.sommaire);
   }
 
   // -------------------------------------------------------------------
@@ -540,8 +652,17 @@ class CarnetBookState extends State<CarnetBook> {
     final page = switch (_mode) {
       BookMode.edit => _page == null ? null : _current,
       BookMode.read => _read,
-      BookMode.sommaire => null,
+      _ => null,
     };
+    if (_mode == BookMode.pages) {
+      return MesPagesScreen(
+        look: look,
+        pages: _pages,
+        numberOf: _number,
+        onOpen: (p) => _open(p, fromPages: true),
+        onBack: () => _setMode(BookMode.sommaire),
+      );
+    }
     return Stack(
       children: [
         Positioned.fill(child: CarnetBackdrop(look: look)),
@@ -571,7 +692,7 @@ class CarnetBookState extends State<CarnetBook> {
                       BookMode.sommaire => _Sommaire(
                           look: look,
                           onPick: _startPage,
-                          onLessons: () {},
+                          onLessons: _openLessons,
                         ),
                       BookMode.edit => page == null
                           ? const SizedBox.shrink()
@@ -603,11 +724,29 @@ class CarnetBookState extends State<CarnetBook> {
                             ),
                       BookMode.read => page == null
                           ? const SizedBox.shrink()
-                          : CarnetPageCanvas(
-                              page: page,
-                              look: look,
-                              number: _number(page),
+                          : _Turner(
+                              dir: _turnDir,
+                              onTurn: _turn,
+                              child: CarnetPageCanvas(
+                                key: ValueKey('${page.id}|$_part'),
+                                page: page,
+                                look: look,
+                                number: _number(page),
+                                part: _part,
+                              ),
                             ),
+                      BookMode.lessons => _lessons.isEmpty
+                          ? const SizedBox.shrink()
+                          : _Turner(
+                              dir: _turnDir,
+                              onTurn: _turnLesson,
+                              child: LessonPageCanvas(
+                                key: ValueKey('lesson$_lesson'),
+                                page: _lessons[_lesson],
+                                look: look,
+                              ),
+                            ),
+                      BookMode.pages => const SizedBox.shrink(),
                     },
                   ),
                   // Ruban du signet, au-dessus de la page.
@@ -641,7 +780,13 @@ class CarnetBookState extends State<CarnetBook> {
                           icon: CarnetIcon.grid,
                           label: 'Mes pages',
                           paper: catalog.page,
-                          onTap: () {},
+                          onTap: () => _setMode(BookMode.pages),
+                        ),
+                      BookMode.lessons => CarnetRoundButton(
+                          icon: CarnetIcon.check,
+                          label: 'J’ai lu',
+                          paper: catalog.page,
+                          onTap: () => _finishLesson(),
                         ),
                       BookMode.edit => CarnetRoundButton(
                           icon: CarnetIcon.check,
@@ -649,15 +794,33 @@ class CarnetBookState extends State<CarnetBook> {
                           paper: catalog.page,
                           onTap: _save,
                         ),
-                      BookMode.read => const SizedBox.shrink(),
+                      _ => const SizedBox.shrink(),
                     },
                   ),
+                  if (_mode == BookMode.lessons && _lessons.isNotEmpty)
+                    Positioned(
+                      left: 24.0,
+                      right: 24.0,
+                      top: 766.0,
+                      height: 52.0,
+                      child: CarnetFilledButton(
+                        label:
+                            kLessonEnds[_lessons[_lesson].lesson.id]?.button ??
+                                'J’ai lu',
+                        color: look.carnet.toile,
+                        onTap: () => _finishLesson(
+                            write:
+                                kLessonEnds[_lessons[_lesson].lesson.id]?.kind),
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
         ),
-        if (_mode != BookMode.sommaire && keyboard == 0 && _sheet == null)
+        if ((_mode == BookMode.edit || _mode == BookMode.read) &&
+            keyboard == 0 &&
+            _sheet == null)
           Positioned(
             left: 0.0,
             right: 0.0,
@@ -793,6 +956,45 @@ class CarnetBookState extends State<CarnetBook> {
     final caretScreen = f.top + (84.0 + baseline + 14.0) * f.k;
     final limit = f.size.height - keyboard - 12.0;
     return (caretScreen - limit).clamp(0.0, double.infinity);
+  }
+}
+
+/// Glisser à gauche ou à droite tourne la page. Fondu en attendant
+/// l'animation de page tournée (étape 6).
+class _Turner extends StatelessWidget {
+  const _Turner({required this.dir, required this.onTurn, required this.child});
+
+  final int dir;
+  final ValueChanged<int> onTurn;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v < -150) onTurn(1);
+        if (v > 150) onTurn(-1);
+      },
+      child: AnimatedSwitcher(
+        duration: Duration(milliseconds: reduce ? 200 : 260),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: reduce
+              ? child
+              : SlideTransition(
+                  position: Tween(
+                    begin: Offset(0.04 * dir, 0),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+        ),
+        child: child,
+      ),
+    );
   }
 }
 

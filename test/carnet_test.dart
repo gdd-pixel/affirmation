@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phil_o/carnet/carnet_elements.dart';
+import 'package:phil_o/carnet/carnet_lessons.dart';
 import 'package:phil_o/carnet/carnet_page.dart';
 import 'package:phil_o/carnet/carnet_model.dart';
 import 'package:phil_o/carnet/carnet_store.dart';
 import 'package:phil_o/carnet/carnet_theme.dart';
+import 'package:phil_o/swipe_page_own/manifest_learn.dart';
 
 void main() {
   final catalog =
@@ -194,5 +196,18 @@ void main() {
     await pump();
     await tester.tap(find.bySemanticsLabel('Enlever'));
     expect(removed, 'a');
+  });
+
+  test('le mot de Phil\' : les 4 leçons, mêmes textes, sur une ou plusieurs pages', () {
+    final pages = lessonPages();
+    expect(pages.where((p) => p.first).length, kManifestLessons.length);
+    for (final lesson in kManifestLessons) {
+      final mine = pages.where((p) => p.lesson.id == lesson.id).toList();
+      expect(mine.first.first, isTrue);
+      expect(mine.last.last, isTrue);
+      expect(kLessonEnds.containsKey(lesson.id), isTrue);
+      final texts = [for (final p in mine) for (final b in p.blocks) b.$2];
+      expect(texts.length, lesson.sections.length * 2);
+    }
   });
 }

@@ -181,6 +181,7 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] **Boutique, taille des vignettes dans les cartes** : la fiche dit 88 × 66 (88 × 100 pour les tenues), mais sur les captures les vignettes sont plus grandes que ce cadre. Code les affiche à la taille mesurée : 95 pour les vêtements, 107 pour les tenues, 72 pour les meubles. Confirmer ou corriger.
 - [ ] **Carnet, photo derrière la couverture fermée** (capture 01) : pas d'image livrée. Code met deux cartes unies (blanche et pêche) en provisoire. Livrer l'image, ou dire s'il faut montrer la dernière photo de l'utilisateur.
 - [ ] **Carnet, pages composées** (captures 12 et 13) : un titre imprimé sur un papier déchiré (« Cet été »), une deuxième partie sur la même page (« Merci pour »). Dire si ce sont de simples exemples, ou s'il faut un outil pour ajouter un titre ou une partie (et lequel, dans quelle barre).
+- [ ] **Carnet, fin des leçons** : la capture 09 ne montre que la leçon « Écrire au présent » (texte inventé, la fiche demande les textes actuels). Code a choisi les boutons « Écrire ma phrase », « Écrire mon rêve », « Écrire un merci » et les phrases des papiers (tirées des leçons). Confirmer ou corriger. Le timbre bleu à la plante de la capture n'est pas livré : livrer l'image, ou garder `timbre_dev`.
 - [ ] **Carnet, sortir de la lecture** (capture 06) : pas de bouton retour sur la capture. Code garde le bouton rond « Retour » en haut à gauche. Dire s'il faut un autre moyen (toucher la marge, glisser vers le bas…).
 
 **Pour Antoine**
@@ -196,6 +197,14 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 26 décembre 2026, Code, Je manifeste, étape 4 : la lecture, « Mes pages » et le mot de Phil' (branche `ecrans-v2`)
+- **Lecture** : glisser à gauche ou à droite tourne les pages du carnet (de la plus ancienne à la plus récente). Un texte trop long continue sur les pages suivantes. Pour l'instant, un fondu avec un léger glissement ; la vraie page qui tourne arrive à l'étape 6.
+- **Mes pages** (bouton en haut à droite du sommaire, capture 10) : trois colonnes de vignettes 108 × 146, la plus récente en premier, filtres Toutes, Marque-pages, Arrivés. Chaque vignette est le haut de la vraie page en petit, dessinée une fois puis gardée en image (les 80 dernières). La barre de navigation reste visible. Toucher une vignette ouvre la page ; le retour ramène à « Mes pages ».
+- **Le mot de Phil'** (bas du sommaire, et la mission « Lire une leçon ») : les 4 leçons actuelles avec **les mêmes textes**, mises en page dans le carnet, sur plusieurs pages si besoin (un intertitre ne reste jamais seul en bas de page). « 1 sur 4 » en bas de page. La coche (« J'ai lu ») ou le bouton du bas termine la leçon : progression `manifest_lessons_done` gardée, mission « Lire une leçon » validée. Le carnet rouvre sur la première leçon pas encore lue.
+- **Bouton du bas des leçons** (capture 09 : « Écrire ma phrase ») : il ouvre la bonne page du carnet. Leçons 1 et 2 : « Écrire ma phrase » (page Je suis), avec une phrase de la leçon sur un papier déchiré (« Je suis capable. », « J'apprends chaque jour à avoir confiance en moi. ») et « Essaie, une seule phrase suffit. ». Leçon 3 : « Écrire mon rêve » (Je manifeste). Leçon 4 : « Écrire un merci » (Merci). Voir « Pour Studio ».
+- **Contrôlé** sur simulateur : 09 (écart moyen 12,7 sur 255 ; le texte de la capture est différent, la fiche demande les textes actuels) et 10 (12,4 ; les vignettes d'exemple diffèrent). 12 tests automatiques (nouveau : les 4 leçons complètes, chacune sur sa page).
+- **Différence** : le timbre de la capture 09 (ourson à la plante sur fond bleu) n'existe pas parmi les timbres livrés. Code met `timbre_dev` (même ourson, fond vert).
 
 ### 26 décembre 2026, Code, Je manifeste, étape 3 : la décoration (branche `ecrans-v2`)
 - **Ma pochette** (Stickers, ou Photo qui ouvre l'onglet Photos) : feuille de 488, onglets Tout, Photos, Herbier, Mots, Timbres, quatre colonnes. Les timbres à gagner sont en gris avec « encore N pages ». « + » ouvre le sélecteur de photos du système (pas d'accès à toute la galerie).
