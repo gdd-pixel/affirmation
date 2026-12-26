@@ -1000,8 +1000,10 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                                   _showFeed(_Feed.forYou))
                                           : tab == _Tab.manifest
                                               // Le carnet est posé en
-                                              // plein écran (plus haut).
-                                              ? const SizedBox.shrink()
+                                              // plein écran (plus haut). Il
+                                              // garde toute la largeur : sans
+                                              // elle, la page s'écrase à 0.
+                                              ? const SizedBox.expand()
                                               : tab == _Tab.widgets
                                                   ? const WidgetsPageWidget(
                                                       embedded: true)

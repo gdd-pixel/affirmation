@@ -287,13 +287,20 @@ class LandscapeNudge extends ChangeNotifier {
   /// [direction] : −1 vers le haut (suivante), +1 vers le bas.
   void kick(double direction) {
     _direction = direction;
-    _start = SchedulerBinding.instance.currentFrameTimeStamp.inMicroseconds /
-        1000.0;
+    // Appelé hors d'une image (fin d'un glissement) : l'heure de départ est
+    // prise à la prochaine image, dans [offset].
+    _pending = true;
     notifyListeners();
   }
 
+  bool _pending = false;
+
   /// Décalage du plan [plan] à l'instant [nowMs].
   double offset(int plan, double nowMs) {
+    if (_pending) {
+      _pending = false;
+      _start = nowMs;
+    }
     if (plan == 0) return 0.0;
     final t = (nowMs - _start) / 950.0;
     if (t <= 0.0 || t >= 1.0) return 0.0;

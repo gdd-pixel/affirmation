@@ -199,6 +199,10 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 ## Historique
 
+### 26 décembre 2026, Code, correctifs après l'essai sur le Xiaomi (branche `ecrans-v2`)
+- **Écran rose sur « Manifester »** : dans la vraie app, la page du carnet avait une largeur nulle (le carnet et la barre du bas étaient écrasés). L'écran d'essai du simulateur ne le montrait pas. Corrigé, contrôlé sur le Xiaomi.
+- **Lecture** : glisser d'une affirmation à l'autre provoquait une erreur (mouvement du paysage). Corrigé.
+
 ### 26 décembre 2026, Code, Je manifeste, étape 6 : les animations et les sons (branche `ecrans-v2`)
 - **Ouvrir le carnet** (1,15 s, fiche point 4) : la couverture se redresse, grandit jusqu'à la taille de la page, puis tourne autour de son dos vers soi, avec une légère perspective. L'intérieur de la couverture s'assombrit en passant. **Refermer** fait le chemin inverse (1,1 s), avec un petit écrasement à la fin. Une vibration légère quand le carnet est ouvert.
 - **Tourner une page** (0,72 s) : la page tourne autour de la reliure, avec une ombre qui s'assombrit. En lecture (glisser), du sommaire vers une page, et au retour. Entre deux modes sans sens (lecture ↔ écriture), un fondu.
