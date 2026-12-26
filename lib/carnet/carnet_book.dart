@@ -137,11 +137,8 @@ class CarnetBookState extends State<CarnetBook> {
     _text.text = page.text;
     _feeling.text = page.feeling;
     _step.text = page.step;
+    // Le clavier s'ouvre en touchant la page (capture 03 : pas encore).
     _setMode(BookMode.edit);
-    if (page.kind != CarnetKind.libre && page.text.isEmpty) {
-      // Le clavier s'ouvre en touchant la page ; on y invite tout de suite.
-      _textFocus.requestFocus();
-    }
   }
 
   CarnetPage get _current => _page!.copyWith(
@@ -352,8 +349,8 @@ class CarnetBookState extends State<CarnetBook> {
           curve: Curves.easeOut,
           left: 0.0,
           top: f.top - shift,
-          width: 390.0 * f.k,
-          height: 844.0 * f.k,
+          width: 390.0,
+          height: 844.0,
           child: Transform.scale(
             scale: f.k,
             alignment: Alignment.topLeft,
@@ -626,10 +623,10 @@ class _Sommaire extends StatelessWidget {
         Positioned(
           left: CarnetMetrics.left,
           right: 30.0,
-          top: CarnetFont.newsreader.top(56.5, 28.0, height: 1.2),
+          top: CarnetFont.newsreader.top(56.5, 27.0, height: 1.24),
           child: Text(
             'Que veux-tu écrire aujourd’hui ?',
-            style: CarnetFonts.printed(28.0, toile, height: 1.2),
+            style: CarnetFonts.printed(27.0, toile, height: 1.24),
           ),
         ),
         for (final (i, kind) in CarnetKind.values.indexed) ...[
@@ -648,22 +645,22 @@ class _Sommaire extends StatelessWidget {
                   children: [
                     Positioned(
                       left: 0.0,
-                      top: CarnetFont.newsreader.top(148.0 - 116.0, 23.0),
+                      top: CarnetFont.newsreader.top(145.5 - 116.0, 22.5),
                       child: Text(kind.title,
-                          style: CarnetFonts.printed(23.0, toile)),
+                          style: CarnetFonts.printed(22.5, toile)),
                     ),
                     Positioned(
                       left: 0.0,
-                      top: CarnetFont.rubik.top(175.8 - 116.0, 12.5),
+                      top: CarnetFont.rubik.top(175.8 - 116.0, 13.5),
                       child: Text(kind.subtitle,
                           style: homeV2Text(
-                              12.5, FontWeight.w400, c.texteSecondaire)),
+                              13.5, FontWeight.w400, c.texteSecondaire)),
                     ),
                     Positioned(
-                      right: 6.0,
-                      top: 12.0,
-                      bottom: 18.0,
-                      width: 30.0,
+                      right: 5.0,
+                      top: 8.0,
+                      bottom: 10.0,
+                      width: 38.0,
                       child: Image.asset(c.image(kind.plant).path,
                           fit: BoxFit.contain),
                     ),
@@ -684,8 +681,8 @@ class _Sommaire extends StatelessWidget {
         Positioned(
           left: CarnetMetrics.left,
           right: 24.0,
-          top: 548.0,
-          height: 76.0,
+          top: 552.0,
+          height: 84.0,
           child: Semantics(
             button: true,
             label: 'Un mot de Phil’ pour t’aider ?',
@@ -697,13 +694,13 @@ class _Sommaire extends StatelessWidget {
                   Transform.rotate(
                     angle: -0.05,
                     child: Image.asset(c.image('timbre_calme').path,
-                        width: 40.0, height: 49.0),
+                        width: 64.0, height: 78.0),
                   ),
-                  const SizedBox(width: 22.0),
+                  const SizedBox(width: 21.0),
                   Expanded(
                     child: Text(
                       'Un mot de Phil’\npour t’aider ?',
-                      style: CarnetFonts.hand(19.0, c.encre, height: 1.5),
+                      style: CarnetFonts.hand(22.0, c.encre, height: 1.3),
                     ),
                   ),
                 ],
@@ -792,8 +789,17 @@ class PageEditor extends StatelessWidget {
             ),
           ),
         ),
+        if (text.text.isEmpty && !textFocus.hasFocus && kind != CarnetKind.libre)
+          // Curseur dessiné tant que la page n'est pas touchée.
+          Positioned(
+            left: CarnetMetrics.left - 1.0,
+            top: top + titleOffset + 6.0,
+            width: 1.6,
+            height: 24.0,
+            child: ColoredBox(color: look.carnet.toile),
+          ),
         Positioned(
-          left: CarnetMetrics.left,
+          left: CarnetMetrics.left + (text.text.isEmpty && !textFocus.hasFocus ? 7.0 : 0.0),
           width: CarnetMetrics.textRight,
           top: top + titleOffset,
           height: bottom - top - titleOffset,

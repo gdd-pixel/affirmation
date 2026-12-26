@@ -18,8 +18,9 @@ class CarnetFrame {
   factory CarnetFrame.of(BuildContext context, {double chrome = 78.0}) {
     final mq = MediaQuery.of(context);
     final size = mq.size;
-    final top = mq.padding.top;
-    final bottom = mq.padding.bottom;
+    // viewPadding : ne change pas quand le clavier s'ouvre.
+    final top = mq.viewPadding.top;
+    final bottom = mq.viewPadding.bottom;
     final k = math.min(
       size.width / 390.0,
       (size.height - top - bottom - chrome) / (844.0 - chrome),

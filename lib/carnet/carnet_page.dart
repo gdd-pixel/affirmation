@@ -94,6 +94,27 @@ List<String> splitHandText(
   return parts.isEmpty ? [''] : parts;
 }
 
+/// Pas de mot seul sur la dernière ligne (comme les captures : « de plantes. »,
+/// « samedi matin. ») : on lie les deux derniers mots par une espace insécable.
+String noOrphan(String text, TextStyle style, double width) {
+  final last = text.lastIndexOf(' ');
+  if (last <= 0 || text.contains('\n', last)) return text;
+  final tp = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+  )..layout(maxWidth: width);
+  final lines = tp.computeLineMetrics().length;
+  if (lines < 2) return text;
+  final lastLine = tp.getLineBoundary(TextPosition(offset: text.length - 1));
+  if (text.substring(lastLine.start).trim().contains(' ')) return text;
+  final joined = '${text.substring(0, last)}\u00A0${text.substring(last + 1)}';
+  final check = TextPainter(
+    text: TextSpan(text: joined, style: style),
+    textDirection: TextDirection.ltr,
+  )..layout(maxWidth: width);
+  return check.computeLineMetrics().length == lines ? joined : text;
+}
+
 /// Papier de la page : uni, points ou lignes.
 class PaperPainter extends CustomPainter {
   const PaperPainter(this.paper, this.color, this.dots);
@@ -214,11 +235,11 @@ class CarnetPageCanvas extends StatelessWidget {
             left: CarnetMetrics.left,
             width: width,
             top: top + titleOffset,
-            child: Text(
-              text,
-              style: CarnetFonts.hand(size, c.encre,
-                  height: CarnetMetrics.lineHeight / CarnetMetrics.textSize),
-            ),
+            child: Builder(builder: (context) {
+              final style = CarnetFonts.hand(size, c.encre,
+                  height: CarnetMetrics.lineHeight / CarnetMetrics.textSize);
+              return Text(noOrphan(text, style, width), style: style);
+            }),
           ),
           if (part == 0 && kind == CarnetKind.manifestation) ...[
             _Question('Quand j’y pense, je me sens',
@@ -280,13 +301,16 @@ class _Answer extends StatelessWidget {
         width: CarnetMetrics.textRight,
         top: CarnetFont.hand
             .top(baseline, 24.0, height: CarnetMetrics.lineHeight / 24.0),
-        child: Text(
-          text,
-          maxLines: lines,
-          overflow: TextOverflow.ellipsis,
-          style: CarnetFonts.hand(24.0, color,
-              height: CarnetMetrics.lineHeight / 24.0),
-        ),
+        child: Builder(builder: (context) {
+          final style = CarnetFonts.hand(24.0, color,
+              height: CarnetMetrics.lineHeight / 24.0);
+          return Text(
+            noOrphan(text, style, CarnetMetrics.textRight),
+            maxLines: lines,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          );
+        }),
       );
 }
 

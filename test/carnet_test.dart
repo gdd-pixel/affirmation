@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phil_o/carnet/carnet_page.dart';
 import 'package:phil_o/carnet/carnet_model.dart';
 import 'package:phil_o/carnet/carnet_store.dart';
 import 'package:phil_o/carnet/carnet_theme.dart';
@@ -130,5 +132,14 @@ void main() {
   test('dates du carnet', () {
     expect(carnetDate(DateTime(DateTime.now().year, 12, 1)), '1er décembre');
     expect(carnetDate(DateTime(DateTime.now().year, 12, 26)), '26 décembre');
+  });
+
+  test('pas de mot seul sur la dernière ligne', () {
+    const style = TextStyle(fontSize: 10.0);
+    // Le test utilise une police carrée : 10 par lettre.
+    const text = 'aaaa bbbb cccc';
+    final out = noOrphan(text, style, 100.0);
+    expect(out, 'aaaa bbbb\u00A0cccc');
+    expect(noOrphan('aaaa bbbb', style, 200.0), 'aaaa bbbb');
   });
 }

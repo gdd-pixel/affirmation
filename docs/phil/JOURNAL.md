@@ -180,6 +180,7 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] **Thèmes, couronne** : pas d'image livrée pour la couronne des cartes et du bouton « Débloquer ce thème ». Code la dessine (couronne jaune cernée d'encre). Livrer une image si le dessin ne convient pas.
 - [ ] **Boutique, taille des vignettes dans les cartes** : la fiche dit 88 × 66 (88 × 100 pour les tenues), mais sur les captures les vignettes sont plus grandes que ce cadre. Code les affiche à la taille mesurée : 95 pour les vêtements, 107 pour les tenues, 72 pour les meubles. Confirmer ou corriger.
 - [ ] **Carnet, photo derrière la couverture fermée** (capture 01) : pas d'image livrée. Code met deux cartes unies (blanche et pêche) en provisoire. Livrer l'image, ou dire s'il faut montrer la dernière photo de l'utilisateur.
+- [ ] **Carnet, sortir de la lecture** (capture 06) : pas de bouton retour sur la capture. Code garde le bouton rond « Retour » en haut à gauche. Dire s'il faut un autre moyen (toucher la marge, glisser vers le bas…).
 
 **Pour Antoine**
 - [ ] Je manifeste : valider les animations dans l'app, et dire si les photos doivent être sauvegardées en ligne plus tard (coût et règles Firebase à prévoir).
@@ -194,6 +195,15 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 26 décembre 2026, Code, Je manifeste, étape 2 : l'écriture (branche `ecrans-v2`)
+- **Carnet ouvert** : sommaire des cinq sortes de page (Je manifeste, Gratitude, Ressenti, Affirmation, Page libre), avec leurs plantes, et le mot de Phil' en bas avec le timbre. Signet, tranche, boutons ronds.
+- **Écrire** : date et titre imprimés, texte manuscrit de 26 qui rétrécit jusqu'à 20, puis continue sur la page suivante en lecture. Questions « Quand j'y pense, je me sens » et « Mon petit pas » pour Je manifeste. Le clavier ne s'ouvre qu'en touchant la page (capture 03 : curseur seul, clavier fermé). La taille du carnet ne change pas quand le clavier s'ouvre. Pas de mot seul sur la dernière ligne (« de plantes. », comme les captures).
+- **Rien ne se perd** : brouillon enregistré sur le téléphone pendant l'écriture et repris à la prochaine ouverture. « Garder cette page ? » si on revient en arrière.
+- **Garder la page** : enregistrée dans `myaffirmation` (mêmes écrits qu'avant, champs ajoutés sans rien réécrire). Missions : toute page compte pour « manifestation », une seule fois. Gratitude et Affirmation comptent pour leurs missions. « Créer une intention » ne compte que si le texte, le ressenti et le petit pas sont remplis. Un **Ressenti ne compte dans aucune statistique et ne va jamais dans le widget**. « Ma couverture » est proposée une fois, après la première page.
+- **Lecture** : Modifier, Marque-page, Supprimer (avec confirmation). « C'est arrivé » viendra à l'étape 5.
+- **Contrôlé** sur simulateur, superposé aux captures : 02 sommaire (écart moyen 11 sur 255), 03 page vide (7,1), 06 lecture (12,7 ; l'écart vient surtout des stickers et de la photo, qui arrivent à l'étape 3). 9 tests automatiques.
+- **Différence voulue** : en lecture, la capture 06 n'a pas de bouton retour. Code garde le bouton rond en haut à gauche, sinon on ne peut plus sortir de la page sur iPhone (voir « Pour Studio »).
 
 ### 26 décembre 2026, Code, Je manifeste, étape 1 : couverture et couleurs (branche `ecrans-v2`)
 - **Carnet fermé** (`lib/carnet/`) : fond uni et feuillage teinté, carnet penché de −1,5°, toile et trame, dos, cadre doré, titre, dorure, prénom, élastique, eucalyptus, stylo, « Touche le carnet pour l'ouvrir », nombre de pages et de rêves arrivés, « Changer la couverture ». Il remplace les onglets Apprendre, Pratiquer et Mon journal dans « Je manifeste ». L'ancien écran (`lib/swipe_page_own/`) est gardé dans le code, plus affiché.
