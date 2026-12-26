@@ -5,13 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phil_o/components/breathing_session.dart';
 import 'package:phil_o/respiration/respiration_catalog.dart';
 import 'package:phil_o/respiration/respiration_choice.dart';
+import 'package:phil_o/respiration/respiration_haptics.dart';
 import 'package:phil_o/respiration/respiration_phil.dart';
 import 'package:phil_o/respiration/respiration_session.dart';
 
 void main() {
-  final catalog = RespirationCatalog.parse(jsonDecode(
-          File('assets/jsons/phil_respiration.json').readAsStringSync())
-      as Map<String, dynamic>);
+  final catalog = RespirationCatalog.parse(
+      jsonDecode(File('assets/jsons/phil_respiration.json').readAsStringSync())
+          as Map<String, dynamic>);
 
   test('respiration : 5 exercices, mêmes rythmes, toutes les images', () {
     expect(catalog.order, ['coherence', 'relax', 'sigh', 'bellows', 'square']);
@@ -49,5 +50,31 @@ void main() {
     expect(BreathMoment.at(square, 13.0).word, 'Pause');
     expect(BreathMoment.at(square, 13.0).fill, 0.0);
     expect(BreathMoment.at(square, 5.0).word, 'Retiens');
+  });
+
+  test('vibrations : inspirer et expirer se sentent différemment', () {
+    final inhale = inhalePattern(5.0);
+    final exhale = exhalePattern(5.0);
+    // Inspire : de plus en plus long, fort et rapproché.
+    expect(inhale.first.intensity, closeTo(0.25, 1e-9));
+    expect(inhale.last.intensity, greaterThan(0.8));
+    expect(inhale.last.ms, greaterThan(inhale.first.ms));
+    for (var i = 1; i < inhale.length; i++) {
+      expect(
+          inhale[i].intensity, greaterThanOrEqualTo(inhale[i - 1].intensity));
+    }
+    // Expire : une vague qui s'éloigne, sur 80 % de la phase.
+    expect(exhale.first.intensity, closeTo(0.65, 1e-9));
+    expect(exhale.last.intensity, lessThan(0.2));
+    expect(exhale.first.ms, greaterThan(exhale.last.ms));
+    expect(exhale.last.time, lessThan(4.0));
+    expect(exhale.first.sharpness, lessThan(inhale.first.sharpness));
+    // Reprise au milieu : le motif repart du bon endroit.
+    final resumed = inhalePattern(5.0, from: 2.5);
+    expect(resumed.first.time, 0.0);
+    expect(resumed.first.intensity, closeTo(0.25 + 0.6 * 0.5, 1e-9));
+    // Retiens : deux petits chocs.
+    expect(holdPattern().length, 2);
+    expect(holdPattern(from: 1.0), isEmpty);
   });
 }

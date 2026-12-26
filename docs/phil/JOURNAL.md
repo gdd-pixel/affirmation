@@ -169,6 +169,7 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Quand Antoine aura validé : retirer l'ancien accueil (`daily_goals_home.dart`, météo, anciens paysages) et l'écran d'essai `lib/dev/`.
 
 **Pour Studio**
+- [ ] **Respiration, sons manquants** : `toucher`, `onglet`, `decompte`, `respire_inspire`, `respire_retiens`, `respire_expire`, `respire_fin`, `piece_1` à `piece_4`, `pieces_fin` ne sont pas dans `assets/audios/phil/` (ils venaient avec `phil_ecrans_3.zip`, jamais reçu, comme `vie/FICHE.md`). Code joue seulement le bruit d'air. Les envoyer.
 - [x] **Décors plus hauts** : livrés, `decors/cabane_haut`, `lac_haut`, `foret_haut`, `plage_haut`, `camp_haut` (1170 × 2742, le reste à la même place). En plus, `cabane_vide` pour composer la pièce avec les meubles.
 - [x] **Bouche « sourire »** : livrée, `phil/bouche_sourire.png`.
 - [x] **Hauteur de la tête** : l'aperçu HTML fait foi. La tête n'est pas un enfant du corps, garder le rendu de Code. Les captures ont 1,5 pt d'écart, c'est normal.
@@ -200,6 +201,18 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 27 décembre 2026, Code, respiration v2, étape 5 : les vibrations et les sons (branche `ecrans-v2`)
+- **Vibrations, pour inspirer ET pour expirer** (l'expiration n'est plus silencieuse) : un motif calculé au début de chaque phase et envoyé d'un coup par le canal existant `philo/breath_haptics` (rien de changé côté natif).
+  - Inspire, Inspire encore : impulsions de plus en plus longues (8 → 42 ms), fortes (0,25 → 0,85) et rapprochées (210 → 45 ms).
+  - Retiens, Pause : deux petits chocs (0,25), à 0 et 0,1 s.
+  - Expire : une vague qui s'éloigne sur 80 % de la phase, longue et forte au début (78 ms, 0,65), courte, faible et espacée à la fin (8 ms, 0,10), plus douce (netteté 0,1).
+  - Sans contrôle d'intensité : petit, moyen puis fort choc pour inspirer, l'inverse pour expirer.
+  - Pause, croix, appel, arrière-plan : tout s'arrête. À la reprise, le motif repart du bon endroit de la phase.
+- **Tous les réglages au même endroit** : `lib/respiration/respiration_haptics.dart` (`RespHapticTuning`) pour les vibrations, `RespSoundTuning` dans `respiration_feedback.dart` pour les sons. À régler avec Antoine, téléphone en main.
+- **Sons** : le bruit d'air livré (`air_inspire`, `air_expire`), étiré ou coupé à la durée de la phase (vitesse de 0,5 à 2), fondu de 200 ms, volume bas (0,35). Il respecte le mode silencieux de l'iPhone et ne coupe pas la musique. Pas de bruit pendant Retiens et Pause. Interrupteurs Sons et Vibrations dans la pause.
+- **Contrôlé** : 4 tests automatiques (nouveau : l'inspiration monte, l'expiration descend, la reprise au milieu). **Pas encore ressenti sur un téléphone.**
+- **Manque** : les sons de la fiche, point 6 (`toucher`, `onglet`, `decompte`, `respire_inspire`, `respire_retiens`, `respire_expire`, `respire_fin`, `piece_1` à `piece_4`, `pieces_fin`) ne sont pas dans le dossier : ils devaient venir avec `phil_ecrans_3.zip`, jamais reçu. Voir « Pour Studio ».
 
 ### 27 décembre 2026, Code, respiration v2, étape 4 : la séance (branche `ecrans-v2`)
 - **Entrée** : les calques de la scène avancent, grossissent et disparaissent en 450 ms, pendant que la tête grandit de 0,5 à 1. Puis 3, 2, 1 et « Installe-toi, et suis-moi… ».

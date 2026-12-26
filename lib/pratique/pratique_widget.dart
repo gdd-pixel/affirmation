@@ -83,6 +83,7 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
   void initState() {
     super.initState();
     unawaited(_loadCatalog());
+    RespFeedback.prepare();
     logFirebaseEvent('screen_view', parameters: {'screen_name': 'pratique'});
     _loadPrefs();
     SchedulerBinding.instance.addPostFrameCallback((_) async {
