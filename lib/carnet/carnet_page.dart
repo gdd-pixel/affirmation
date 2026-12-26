@@ -165,6 +165,7 @@ class CarnetPageCanvas extends StatelessWidget {
     this.part = 0,
     this.overlay,
     this.elements,
+    this.drawSeal = true,
   });
 
   final CarnetPage page;
@@ -177,6 +178,9 @@ class CarnetPageCanvas extends StatelessWidget {
 
   /// Éléments collés, dessinés par le parent (sinon rien).
   final Widget? elements;
+
+  /// Faux pendant la chute du sceau (le carnet le dessine en animation).
+  final bool drawSeal;
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +267,7 @@ class CarnetPageCanvas extends StatelessWidget {
                   CarnetElementsLayer(elements: page.elements, look: look),
             ),
           // Sceau d'un rêve arrivé (fiche : posé à (214, 372)).
-          if (part == 0 && page.arrivedAt != null)
+          if (part == 0 && page.arrivedAt != null && drawSeal)
             Positioned(
               left: CarnetSeal.pageLeft,
               top: CarnetSeal.pageTop,

@@ -154,17 +154,19 @@ class ArrivedSheet extends StatelessWidget {
                   Positioned(
                     left: 283.0,
                     top: 33.0,
-                    child: Transform.rotate(
-                      angle: 0.04,
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(boxShadow: [
-                          BoxShadow(
-                              color: Color(0x24000000),
-                              blurRadius: 4,
-                              offset: Offset(0, 2))
-                        ]),
-                        child: Image.asset(c.image(stamp!).path,
-                            width: 84.0, height: 84.0 * 220 / 180),
+                    child: _StampLanding(
+                      child: Transform.rotate(
+                        angle: 0.04,
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(boxShadow: [
+                            BoxShadow(
+                                color: Color(0x24000000),
+                                blurRadius: 4,
+                                offset: Offset(0, 2))
+                          ]),
+                          child: Image.asset(c.image(stamp!).path,
+                              width: 84.0, height: 84.0 * 220 / 180),
+                        ),
                       ),
                     ),
                   ),
@@ -184,6 +186,35 @@ class ArrivedSheet extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Le timbre se pose sur la feuille, 400 ms après qu'elle commence à
+/// monter (1350 ms après le toucher).
+class _StampLanding extends StatelessWidget {
+  const _StampLanding({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 750),
+      builder: (context, v, child) {
+        final p = ((v * 750 - 400) / 350).clamp(0.0, 1.0);
+        if (reduce) return Opacity(opacity: p, child: child);
+        final scale = p < 0.6
+            ? 1.6 - 0.7 * Curves.easeIn.transform(p / 0.6)
+            : 0.9 + 0.1 * Curves.easeOut.transform((p - 0.6) / 0.4);
+        return Opacity(
+          opacity: (p * 3).clamp(0.0, 1.0),
+          child: Transform.scale(scale: scale, child: child),
+        );
+      },
+      child: child,
     );
   }
 }

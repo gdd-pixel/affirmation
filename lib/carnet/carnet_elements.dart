@@ -4,6 +4,8 @@ import '/custom_code/phil_haptics.dart';
 import 'package:flutter/material.dart';
 
 import 'carnet_model.dart';
+import 'carnet_motion.dart';
+import 'carnet_sounds.dart';
 import 'carnet_store.dart';
 import 'carnet_theme.dart';
 
@@ -69,10 +71,16 @@ CarnetWord? wordOf(CarnetCatalog c, String text) =>
 /// Un élément dessiné à sa taille de base (sans rotation ni agrandissement).
 class CarnetElementView extends StatelessWidget {
   const CarnetElementView(
-      {super.key, required this.element, required this.look});
+      {super.key,
+      required this.element,
+      required this.look,
+      this.fresh = false});
 
   final CarnetElement element;
   final CarnetLook look;
+
+  /// Tout juste posé : le ruban d'une photo se déroule.
+  final bool fresh;
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +180,7 @@ class CarnetElementView extends StatelessWidget {
           name: e.ref,
           ribbon: e.ribbon == null ? null : Color(e.ribbon!),
           look: look,
+          unroll: fresh,
         );
     }
     return SizedBox(width: size.width, height: size.height, child: child);
@@ -187,7 +196,11 @@ class PhotoPrint extends StatelessWidget {
     required this.look,
     this.ribbon,
     this.cacheWidth = 420,
+    this.unroll = false,
   });
+
+  /// Le ruban se déroule (photo tout juste posée).
+  final bool unroll;
 
   final String name;
   final CarnetLook look;
@@ -248,10 +261,13 @@ class PhotoPrint extends StatelessWidget {
             child: Center(
               child: Transform.rotate(
                 angle: 0.03,
-                child: Opacity(
-                  opacity: 0.9,
-                  child: TintedImage(c.image('ruban_1').path,
-                      color: ribbon!, width: 66.0, height: 21.0),
+                child: RibbonUnroll(
+                  delayed: unroll,
+                  child: Opacity(
+                    opacity: 0.9,
+                    child: TintedImage(c.image('ruban_1').path,
+                        color: ribbon!, width: 66.0, height: 21.0),
+                  ),
                 ),
               ),
             ),
@@ -276,7 +292,11 @@ class CarnetElementsLayer extends StatelessWidget {
     this.onRemove,
     this.onReorder,
     this.onEditText,
+    this.fresh,
   });
+
+  /// Élément qui vient d'être posé : il arrive en animation.
+  final String? fresh;
 
   final List<CarnetElement> elements;
   final CarnetLook look;
@@ -311,6 +331,7 @@ class CarnetElementsLayer extends StatelessWidget {
                   onRemove: () => onRemove?.call(e.id),
                   onReorder: () => onReorder?.call(e.id),
                   onEditText: () => onEditText?.call(e),
+                  fresh: e.id == fresh,
                 )
               : _placed(e, look, CarnetElementView(element: e, look: look)),
       ],
@@ -352,8 +373,10 @@ class _EditableElement extends StatefulWidget {
     required this.onRemove,
     required this.onReorder,
     required this.onEditText,
+    this.fresh = false,
   });
 
+  final bool fresh;
   final CarnetElement element;
   final CarnetLook look;
   final bool selected;
@@ -378,10 +401,15 @@ class _EditableElementState extends State<_EditableElement> {
     _start = e;
     if (!widget.selected) widget.onSelect();
     setState(() => _lifted = true);
-    PhilHaptics.lightImpact();
+    CarnetSounds.play(CarnetSound.decolle);
   }
 
   void _end() {
+    if (_lifted) {
+      // L'élément se repose : contact.
+      CarnetSounds.play(CarnetSound.colle);
+      PhilHaptics.lightImpact();
+    }
     setState(() => _lifted = false);
     _start = null;
   }
@@ -426,6 +454,30 @@ class _EditableElementState extends State<_EditableElement> {
       rotation: s.rotation + v.direction - _handleStartAngle,
       scale: s.scale * v.distance / _handleStartDist,
     ));
+  }
+
+  /// Animation d'arrivée d'un élément tout juste posé, puis le contact.
+  bool _arrived = false;
+
+  Widget _arrival(Widget child) {
+    if (!widget.fresh || _arrived) return child;
+    final photo = e.type == CarnetElementType.photo;
+    return ElementArrival(
+      photo: photo,
+      onLanded: () {
+        _arrived = true;
+        CarnetSounds.play(CarnetSound.colle);
+        PhilHaptics.lightImpact();
+        if (photo && e.ribbon != null) {
+          // Le ruban se déroule à 620 ms.
+          Future<void>.delayed(const Duration(milliseconds: 20), () {
+            CarnetSounds.play(CarnetSound.ruban);
+            PhilHaptics.selectionClick();
+          });
+        }
+      },
+      child: child,
+    );
   }
 
   @override
@@ -473,9 +525,10 @@ class _EditableElementState extends State<_EditableElement> {
                   child: AnimatedScale(
                     scale: _lifted ? 1.05 : 1.0,
                     duration: const Duration(milliseconds: 160),
-                    child: FittedBox(
-                      child: CarnetElementView(element: e, look: look),
-                    ),
+                    child: _arrival(FittedBox(
+                      child: CarnetElementView(
+                          element: e, look: look, fresh: widget.fresh),
+                    )),
                   ),
                 ),
               ),

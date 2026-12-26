@@ -9,6 +9,8 @@ import 'carnet_chrome.dart';
 import 'carnet_couverture.dart';
 import 'carnet_cover.dart';
 import 'carnet_model.dart';
+import 'carnet_motion.dart';
+import 'carnet_sounds.dart';
 import 'carnet_store.dart';
 import 'carnet_theme.dart';
 
@@ -40,20 +42,40 @@ class CarnetView extends StatefulWidget {
   /// `edit:<kind>` ou `read:<n>` (n-ième page, la plus récente = 0).
   static String debugStart = '';
 
+  /// Développement : couverture figée à cet instant de l'ouverture (0 à 1).
+  static double? debugFlight;
+
   @override
   State<CarnetView> createState() => _CarnetViewState();
 }
 
 enum _Screen { cover, book, couverture }
 
-class _CarnetViewState extends State<CarnetView> {
+class _CarnetViewState extends State<CarnetView>
+    with SingleTickerProviderStateMixin {
   _Screen _screen = _Screen.cover;
   final _book = GlobalKey<CarnetBookState>();
+
+  /// Ouverture (0 → 1, 1150 ms) et fermeture (1 → 0, 1100 ms).
+  late final _flight = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: kOpenMs),
+    reverseDuration: const Duration(milliseconds: kCloseMs),
+  );
+  bool _flying = false;
+  bool _closing = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(CarnetPrefs.instance.load());
+    unawaited(CarnetSounds.prepare());
+    if (CarnetView.debugFlight != null) {
+      _screen = _Screen.book;
+      _flying = true;
+      _flight.value = CarnetView.debugFlight!;
+      return;
+    }
     final debug = CarnetView.debugStart;
     if (debug == 'couverture') {
       _screen = _Screen.couverture;
@@ -76,9 +98,12 @@ class _CarnetViewState extends State<CarnetView> {
 
   @override
   void dispose() {
+    _flight.dispose();
     carnetHidesNav.value = false;
     super.dispose();
   }
+
+  bool get _reduce => MediaQuery.disableAnimationsOf(context);
 
   void _setNavHidden(bool hidden) {
     if (carnetHidesNav.value != hidden) {
@@ -89,13 +114,48 @@ class _CarnetViewState extends State<CarnetView> {
   }
 
   void _open() {
-    PhilHaptics.mediumImpact();
-    setState(() => _screen = _Screen.book);
+    if (_flying) return;
+    CarnetSounds.play(CarnetSound.ouvre);
+    if (_reduce) {
+      PhilHaptics.mediumImpact();
+      setState(() => _screen = _Screen.book);
+      return;
+    }
+    setState(() {
+      _screen = _Screen.book;
+      _flying = true;
+      _closing = false;
+    });
+    _flight.forward(from: 0).whenComplete(() {
+      if (!mounted) return;
+      // La couverture se pose.
+      PhilHaptics.mediumImpact();
+      setState(() => _flying = false);
+    });
   }
 
   void _close() {
-    setState(() => _screen = _Screen.cover);
+    if (_flying) return;
+    CarnetSounds.play(CarnetSound.ferme);
     _setNavHidden(false);
+    if (_reduce) {
+      PhilHaptics.mediumImpact();
+      setState(() => _screen = _Screen.cover);
+      return;
+    }
+    setState(() {
+      _flying = true;
+      _closing = true;
+    });
+    _flight.reverse(from: 1).whenComplete(() {
+      if (!mounted) return;
+      PhilHaptics.mediumImpact();
+      setState(() {
+        _flying = false;
+        _closing = false;
+        _screen = _Screen.cover;
+      });
+    });
   }
 
   Future<void> _openCouverture() async {
@@ -118,25 +178,78 @@ class _CarnetViewState extends State<CarnetView> {
         if (look == null) return const SizedBox.expand();
         return AnimatedCarnetLook(
           look: look,
-          builder: (context, look) => switch (_screen) {
-            _Screen.cover => _CoverScreen(
-                look: look,
-                onOpen: _open,
-                onCustomize: _openCouverture,
-              ),
-            _Screen.couverture => CouvertureScreen(
-                look: look,
-                onClose: _closeCouverture,
-              ),
-            _Screen.book => CarnetBook(
-                key: _book,
-                look: look,
-                initialKind: widget.initialKind,
-                openLessons: widget.openLessons,
-                onClose: _close,
-                onNavHidden: _setNavHidden,
-                onCustomize: _openCouverture,
-              ),
+          builder: (context, look) {
+            final screen = switch (_screen) {
+              _Screen.cover => _CoverScreen(
+                  look: look,
+                  onOpen: _open,
+                  onCustomize: _openCouverture,
+                ),
+              _Screen.couverture => CouvertureScreen(
+                  look: look,
+                  onClose: _closeCouverture,
+                ),
+              _Screen.book => CarnetBook(
+                  key: _book,
+                  look: look,
+                  initialKind: widget.initialKind,
+                  openLessons: widget.openLessons,
+                  onClose: _close,
+                  onNavHidden: _setNavHidden,
+                  onCustomize: _openCouverture,
+                ),
+            };
+            if (!_flying) {
+              // « Réduire les animations » : fondu de 200 ms entre écrans.
+              return AnimatedSwitcher(
+                duration: Duration(milliseconds: _reduce ? 200 : 0),
+                child: KeyedSubtree(key: ValueKey(_screen), child: screen),
+              );
+            }
+            return AnimatedBuilder(
+              animation: _flight,
+              builder: (context, _) {
+                final t = _flight.value;
+                return Stack(
+                  children: [
+                    Positioned.fill(child: CarnetBackdrop(look: look)),
+                    // Textes de la couverture : s'effacent à l'ouverture,
+                    // reviennent à la fermeture.
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: Opacity(
+                          opacity: (1 - t / 0.35).clamp(0.0, 1.0),
+                          child: _CoverScreen(
+                            look: look,
+                            onOpen: () {},
+                            onCustomize: () {},
+                            hideCover: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // La page est dessous dès 420 ms.
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        ignoring: true,
+                        child: Opacity(
+                          opacity: t >= kPageShownAt ? 1.0 : 0.0,
+                          child: screen,
+                        ),
+                      ),
+                    ),
+                    CoverFlight(
+                      t: t,
+                      look: look,
+                      dorure: prefs.dorure,
+                      title: prefs.title,
+                      prenom: prefs.prenom,
+                      closing: _closing,
+                    ),
+                  ],
+                );
+              },
+            );
           },
         );
       },
@@ -150,11 +263,15 @@ class _CoverScreen extends StatelessWidget {
     required this.look,
     required this.onOpen,
     required this.onCustomize,
+    this.hideCover = false,
   });
 
   final CarnetLook look;
   final VoidCallback onOpen;
   final VoidCallback onCustomize;
+
+  /// Pendant l'ouverture : la couverture vole à part.
+  final bool hideCover;
 
   @override
   Widget build(BuildContext context) {
@@ -188,26 +305,27 @@ class _CoverScreen extends StatelessWidget {
                       style: homeV2Text(21.0, FontWeight.w700, ink),
                     ),
                   ),
-                  Positioned(
-                    left: 48.0,
-                    top: 120.0,
-                    child: Semantics(
-                      button: true,
-                      label: 'Ouvrir le carnet',
-                      child: GestureDetector(
-                        onTap: onOpen,
-                        child: Transform.rotate(
-                          angle: -1.5 * 3.14159265 / 180,
-                          child: CarnetCover(
-                            look: look,
-                            dorure: prefs.dorure,
-                            title: prefs.title,
-                            prenom: prefs.prenom,
+                  if (!hideCover)
+                    Positioned(
+                      left: 48.0,
+                      top: 120.0,
+                      child: Semantics(
+                        button: true,
+                        label: 'Ouvrir le carnet',
+                        child: GestureDetector(
+                          onTap: onOpen,
+                          child: Transform.rotate(
+                            angle: -1.5 * 3.14159265 / 180,
+                            child: CarnetCover(
+                              look: look,
+                              dorure: prefs.dorure,
+                              title: prefs.title,
+                              prenom: prefs.prenom,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
                   const Positioned(
                     left: 232.0,
                     top: 452.0,

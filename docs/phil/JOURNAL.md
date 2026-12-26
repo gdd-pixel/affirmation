@@ -151,7 +151,7 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] **E. Pièces au compteur et décors animés** : `vie/FICHE.md`, points 1 et 2.
 - [ ] Déclarer les nouveaux dossiers d’images et `assets/audios/phil/` dans `pubspec.yaml`.
 - [ ] Nouvelle version de test sur le téléphone Android d'Antoine.
-- [ ] **F. Je manifeste, le carnet de rêves** : `manifester/FICHE.md`. Après les demandes 0 et A à E, ou avant si Antoine le demande.
+- [x] **F. Je manifeste, le carnet de rêves** : `manifester/FICHE.md`. Fait en 6 étapes le 26 décembre, à valider par Antoine (voir Historique). Après les demandes 0 et A à E, ou avant si Antoine le demande.
 - [ ] Ne pas toucher aux pop-ups : nouveaux dessins à venir.
 
 Demandes du 23 décembre, à cocher si c'est fait :
@@ -182,6 +182,7 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] **Carnet, photo derrière la couverture fermée** (capture 01) : pas d'image livrée. Code met deux cartes unies (blanche et pêche) en provisoire. Livrer l'image, ou dire s'il faut montrer la dernière photo de l'utilisateur.
 - [ ] **Carnet, pages composées** (captures 12 et 13) : un titre imprimé sur un papier déchiré (« Cet été »), une deuxième partie sur la même page (« Merci pour »). Dire si ce sont de simples exemples, ou s'il faut un outil pour ajouter un titre ou une partie (et lequel, dans quelle barre).
 - [ ] **Carnet, fin des leçons** : la capture 09 ne montre que la leçon « Écrire au présent » (texte inventé, la fiche demande les textes actuels). Code a choisi les boutons « Écrire ma phrase », « Écrire mon rêve », « Écrire un merci » et les phrases des papiers (tirées des leçons). Confirmer ou corriger. Le timbre bleu à la plante de la capture n'est pas livré : livrer l'image, ou garder `timbre_dev`.
+- [ ] **Sons : `vie/FICHE.md` et le son « mission »** : la fiche des sons et réglages n'est pas dans le dossier (`phil_ecrans_3.zip` jamais reçu), et le son « mission » n'est pas livré. Code joue les 7 sons livrés, sans réglage pour les couper. Envoyer la fiche et le son.
 - [ ] **Carnet, sortir de la lecture** (capture 06) : pas de bouton retour sur la capture. Code garde le bouton rond « Retour » en haut à gauche. Dire s'il faut un autre moyen (toucher la marge, glisser vers le bas…).
 
 **Pour Antoine**
@@ -197,6 +198,17 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 26 décembre 2026, Code, Je manifeste, étape 6 : les animations et les sons (branche `ecrans-v2`)
+- **Ouvrir le carnet** (1,15 s, fiche point 4) : la couverture se redresse, grandit jusqu'à la taille de la page, puis tourne autour de son dos vers soi, avec une légère perspective. L'intérieur de la couverture s'assombrit en passant. **Refermer** fait le chemin inverse (1,1 s), avec un petit écrasement à la fin. Une vibration légère quand le carnet est ouvert.
+- **Tourner une page** (0,72 s) : la page tourne autour de la reliure, avec une ombre qui s'assombrit. En lecture (glisser), du sommaire vers une page, et au retour. Entre deux modes sans sens (lecture ↔ écriture), un fondu.
+- **Coller un élément** : un sticker arrive en rebond (0,62 s). Une photo monte depuis le bas en tournant, puis son ruban se déroule. La pochette monte depuis le bas.
+- **Le sceau** : il tombe de haut, s'écrase puis rebondit. Au choc, une onde dorée, dix éclats, la page tremble et le téléphone vibre. La feuille « C'est arrivé » monte ensuite, puis le timbre se pose dessus.
+- Les barres d'outils glissent depuis le bas, les boutons du haut depuis le haut.
+- **« Réduire les animations »** (réglage du téléphone) : tout devient de simples fondus de 0,2 s.
+- **Sons** (les 7 de `assets/audios/phil/`) : ouvrir, fermer, page, décoller, coller, ruban, sceau. Ils respectent le mode silencieux de l'iPhone et ne coupent pas la musique de l'utilisateur.
+- **Contrôlé** sur simulateur : images figées de l'ouverture, chute du sceau, 07 (écart moyen 9,6 sur 255). 13 tests automatiques.
+- **Manque** : le son « mission » n'existe pas dans les fichiers livrés, et il n'y a pas encore de réglage pour couper les sons (la fiche `vie/FICHE.md` citée n'est pas dans le dossier : `phil_ecrans_3.zip` n'a jamais été reçu).
 
 ### 26 décembre 2026, Code, Je manifeste, étape 5 : le sceau et les timbres (branche `ecrans-v2`)
 - **C'est arrivé** (lecture, pages Je manifeste et Page libre seulement, capture 07) : le sceau de cire se pose à (214, 372) dans la page. Il est composé des trois images livrées (cire, creux, relief), teintées aux couleurs du carnet choisi. Puis la feuille monte : « C'est arrivé. », le nombre de jours depuis la date de la page (« Tu l'avais écrit il y a peu. » sous 2 jours), le timbre gagné, et « Refermer le carnet ». Toucher la page referme seulement la feuille.

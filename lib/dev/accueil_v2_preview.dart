@@ -358,6 +358,7 @@ Future<void> _setupCarnet() async {
   );
   // ignore: invalid_use_of_visible_for_testing_member
   CarnetView.debugStart = _env('START', 'cover');
+  CarnetView.debugFlight = double.tryParse(_env('FLIGHT', ''));
   final now = DateTime.now();
   final count = int.parse(_env('PAGES', '12'));
   const samples = [

@@ -17,8 +17,10 @@ import 'carnet_lessons.dart';
 import 'carnet_mes_pages.dart';
 import 'carnet_model.dart';
 import 'carnet_page.dart';
+import 'carnet_motion.dart';
 import 'carnet_pochette.dart';
 import 'carnet_seal.dart';
+import 'carnet_sounds.dart';
 import 'carnet_store.dart';
 import 'carnet_theme.dart';
 import 'carnet_view.dart';
@@ -83,6 +85,13 @@ class CarnetBookState extends State<CarnetBook> {
   /// Feuille « C'est arrivé » ouverte, et timbre gagné.
   bool _arrivedSheet = false;
   String? _arrivedStamp;
+
+  /// Page dont le sceau est en train de tomber, et secousse de la page.
+  String? _sealDropId;
+  int? _shake;
+
+  /// Élément qui vient d'être posé (il arrive en animation).
+  String? _freshId;
 
   /// Décoration : élément choisi, feuille ouverte, dernier outil.
   String? _selected;
@@ -202,9 +211,18 @@ class CarnetBookState extends State<CarnetBook> {
   // Écriture
 
   void _setMode(BookMode mode) {
+    const pages = {BookMode.edit, BookMode.read, BookMode.lessons};
     setState(() {
+      // Du sommaire vers une page : la page tourne en avant ; retour au
+      // sommaire : en arrière ; entre écriture et lecture : fondu.
+      _turnDir = _mode == BookMode.sommaire && pages.contains(mode)
+          ? 1
+          : mode == BookMode.sommaire && pages.contains(_mode)
+              ? -1
+              : 0;
       _mode = mode;
       _arrivedSheet = false;
+      _sealDropId = null;
     });
     widget.onNavHidden(mode != BookMode.sommaire && mode != BookMode.pages);
   }
@@ -256,7 +274,6 @@ class CarnetBookState extends State<CarnetBook> {
         return;
       }
     }
-    PhilHaptics.selectionClick();
   }
 
   // -------------------------------------------------------------------
@@ -279,7 +296,6 @@ class CarnetBookState extends State<CarnetBook> {
   void _turnLesson(int dir) {
     final next = _lesson + dir;
     if (next < 0 || next >= _lessons.length) return;
-    PhilHaptics.selectionClick();
     setState(() {
       _turnDir = dir;
       _lesson = next;
@@ -389,8 +405,16 @@ class CarnetBookState extends State<CarnetBook> {
     setState(() {
       _sheet = null;
       _selected = placed.id;
+      _freshId = placed.id;
+    });
+    Future<void>.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted && _freshId == placed.id) setState(() => _freshId = null);
     });
     _setElements([..._elements, placed]);
+    if (placed.type == CarnetElementType.ruban) {
+      CarnetSounds.play(CarnetSound.ruban);
+      PhilHaptics.selectionClick();
+    }
     if (placed.type == CarnetElementType.papier) _writeOnPaper(placed);
   }
 
@@ -454,6 +478,8 @@ class CarnetBookState extends State<CarnetBook> {
     if (sel != null && sel.type == CarnetElementType.photo) {
       setState(() => _sheet = null);
       _changeElement(sel.copyWith(ribbon: e.color));
+      CarnetSounds.play(CarnetSound.ruban);
+      PhilHaptics.selectionClick();
       return;
     }
     _addElement(e);
@@ -638,7 +664,9 @@ class CarnetBookState extends State<CarnetBook> {
     final store = CarnetStore.instance;
     final catalog = widget.look.catalog;
     final before = store.stamps(catalog);
-    PhilHaptics.heavyImpact();
+    // Le sceau tombe (le son et la vibration partent à l'impact).
+    setState(() => _sealDropId = page.id);
+    final start = DateTime.now();
     final saved = await store.save(page.copyWith(arrivedAt: DateTime.now()));
     await carnetCountArrival(saved);
     final after = store.stamps(catalog);
@@ -647,11 +675,21 @@ class CarnetBookState extends State<CarnetBook> {
       _arrivedStamp =
           after.length > before.length ? 'timbre_${after.last}' : null;
     });
-    // La feuille monte quand le sceau est posé.
-    await Future<void>.delayed(const Duration(milliseconds: 650));
+    // La feuille monte à 950 ms ; le timbre s'y pose à 1350 ms.
+    final wait = 950 - DateTime.now().difference(start).inMilliseconds;
+    if (wait > 0) await Future<void>.delayed(Duration(milliseconds: wait));
     if (!mounted || _mode != BookMode.read) return;
     setState(() => _arrivedSheet = true);
-    if (_arrivedStamp != null) PhilHaptics.mediumImpact();
+    if (_arrivedStamp != null) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (mounted) PhilHaptics.celebrate();
+    }
+  }
+
+  void _sealImpact() {
+    CarnetSounds.play(CarnetSound.sceau);
+    PhilHaptics.heavyImpact();
+    setState(() => _shake = (_shake ?? 0) + 1);
   }
 
   /// Toucher longtemps le sceau le retire (le timbre gagné reste).
@@ -699,6 +737,15 @@ class CarnetBookState extends State<CarnetBook> {
 
   // -------------------------------------------------------------------
   // Interface
+
+  /// Ce qui est sur la page : quand il change, la page tourne.
+  Object get _pageKey => switch (_mode) {
+        BookMode.sommaire => 'sommaire',
+        BookMode.edit => 'edit:${_page?.id ?? 'nouvelle'}',
+        BookMode.read => 'read:$_readId|$_part',
+        BookMode.lessons => 'lesson:$_lesson',
+        BookMode.pages => 'pages',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -749,85 +796,112 @@ class CarnetBookState extends State<CarnetBook> {
                     top: 84.0,
                     width: kPageWidth,
                     height: kPageHeight,
-                    child: switch (_mode) {
-                      BookMode.sommaire => _Sommaire(
-                          look: look,
-                          onPick: _startPage,
-                          onLessons: _openLessons,
-                        ),
-                      BookMode.edit => page == null
-                          ? const SizedBox.shrink()
-                          : PageEditor(
-                              page: page,
+                    child: PageShake(
+                      shakeKey: _shake,
+                      child: PageTurner(
+                        turnKey: _pageKey,
+                        dir: _turnDir,
+                        onTurn: () {
+                          CarnetSounds.play(CarnetSound.page);
+                          PhilHaptics.selectionClick();
+                        },
+                        child: switch (_mode) {
+                          BookMode.sommaire => _Sommaire(
                               look: look,
-                              number: _number(page),
-                              text: _text,
-                              feeling: _feeling,
-                              step: _step,
-                              textFocus: _textFocus,
-                              feelingFocus: _feelingFocus,
-                              stepFocus: _stepFocus,
-                              onBackground: _selected == null
-                                  ? null
-                                  : () => setState(() => _selected = null),
-                              elements: CarnetElementsLayer(
-                                elements: page.elements,
-                                look: look,
-                                selected: _selected,
-                                screenScale: f.k,
-                                onSelect: (id) =>
-                                    setState(() => _selected = id),
-                                onChange: _changeElement,
-                                onRemove: _removeElement,
-                                onReorder: _reorderElement,
-                                onEditText: _writeOnPaper,
-                              ),
+                              onPick: _startPage,
+                              onLessons: _openLessons,
                             ),
-                      BookMode.read => page == null
-                          ? const SizedBox.shrink()
-                          : _Turner(
-                              dir: _turnDir,
-                              onTurn: _turn,
-                              child: CarnetPageCanvas(
-                                key: ValueKey('${page.id}|$_part'),
-                                page: page,
-                                look: look,
-                                number: _number(page),
-                                part: _part,
-                                overlay: page.arrivedAt == null || _part > 0
-                                    ? null
-                                    : Stack(
-                                        children: [
-                                          Positioned(
-                                            left: CarnetSeal.pageLeft,
-                                            top: CarnetSeal.pageTop,
-                                            width: CarnetSeal.pageSize,
-                                            height: CarnetSeal.pageSize,
-                                            child: Semantics(
-                                              label:
-                                                  'Sceau : c’est arrivé. Toucher longtemps pour le retirer.',
-                                              child: GestureDetector(
-                                                onLongPress: _removeSeal,
+                          BookMode.edit => page == null
+                              ? const SizedBox.shrink()
+                              : PageEditor(
+                                  page: page,
+                                  look: look,
+                                  number: _number(page),
+                                  text: _text,
+                                  feeling: _feeling,
+                                  step: _step,
+                                  textFocus: _textFocus,
+                                  feelingFocus: _feelingFocus,
+                                  stepFocus: _stepFocus,
+                                  onBackground: _selected == null
+                                      ? null
+                                      : () => setState(() => _selected = null),
+                                  elements: CarnetElementsLayer(
+                                    elements: page.elements,
+                                    look: look,
+                                    selected: _selected,
+                                    screenScale: f.k,
+                                    onSelect: (id) =>
+                                        setState(() => _selected = id),
+                                    onChange: _changeElement,
+                                    onRemove: _removeElement,
+                                    onReorder: _reorderElement,
+                                    onEditText: _writeOnPaper,
+                                    fresh: _freshId,
+                                  ),
+                                ),
+                          BookMode.read => page == null
+                              ? const SizedBox.shrink()
+                              : _Swipe(
+                                  onTurn: _turn,
+                                  child: CarnetPageCanvas(
+                                    key: ValueKey('${page.id}|$_part'),
+                                    page: page,
+                                    look: look,
+                                    number: _number(page),
+                                    part: _part,
+                                    drawSeal: _sealDropId != page.id,
+                                    overlay: page.arrivedAt == null || _part > 0
+                                        ? null
+                                        : Stack(
+                                            clipBehavior: Clip.none,
+                                            children: [
+                                              if (_sealDropId == page.id)
+                                                Positioned(
+                                                  left: CarnetSeal.pageLeft,
+                                                  top: CarnetSeal.pageTop,
+                                                  width: CarnetSeal.pageSize,
+                                                  height: CarnetSeal.pageSize,
+                                                  child: SealDrop(
+                                                    color: look.carnet.dorure,
+                                                    onImpact: _sealImpact,
+                                                    child: CarnetSeal(
+                                                        look: look,
+                                                        size: CarnetSeal
+                                                            .pageSize),
+                                                  ),
+                                                ),
+                                              Positioned(
+                                                left: CarnetSeal.pageLeft,
+                                                top: CarnetSeal.pageTop,
+                                                width: CarnetSeal.pageSize,
+                                                height: CarnetSeal.pageSize,
+                                                child: Semantics(
+                                                  label:
+                                                      'Sceau : c’est arrivé. Toucher longtemps pour le retirer.',
+                                                  child: GestureDetector(
+                                                    onLongPress: _removeSeal,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
-                              ),
-                            ),
-                      BookMode.lessons => _lessons.isEmpty
-                          ? const SizedBox.shrink()
-                          : _Turner(
-                              dir: _turnDir,
-                              onTurn: _turnLesson,
-                              child: LessonPageCanvas(
-                                key: ValueKey('lesson$_lesson'),
-                                page: _lessons[_lesson],
-                                look: look,
-                              ),
-                            ),
-                      BookMode.pages => const SizedBox.shrink(),
-                    },
+                                  ),
+                                ),
+                          BookMode.lessons => _lessons.isEmpty
+                              ? const SizedBox.shrink()
+                              : _Swipe(
+                                  onTurn: _turnLesson,
+                                  child: LessonPageCanvas(
+                                    key: ValueKey('lesson$_lesson'),
+                                    page: _lessons[_lesson],
+                                    look: look,
+                                  ),
+                                ),
+                          BookMode.pages => const SizedBox.shrink(),
+                        },
+                      ),
+                    ),
                   ),
                   // Ruban du signet, au-dessus de la page.
                   if (_mode != BookMode.sommaire)
@@ -843,39 +917,49 @@ class CarnetBookState extends State<CarnetBook> {
                   Positioned(
                     left: 14.0,
                     top: 20.0,
-                    child: CarnetRoundButton(
-                      icon: CarnetIcon.back,
-                      label: _mode == BookMode.sommaire
-                          ? 'Refermer le carnet'
-                          : 'Retour',
-                      paper: catalog.page,
-                      onTap: _back,
+                    child: SlideIn(
+                      playKey: _mode,
+                      from: -30.0,
+                      ms: 350,
+                      child: CarnetRoundButton(
+                        icon: CarnetIcon.back,
+                        label: _mode == BookMode.sommaire
+                            ? 'Refermer le carnet'
+                            : 'Retour',
+                        paper: catalog.page,
+                        onTap: _back,
+                      ),
                     ),
                   ),
                   Positioned(
                     right: 14.0,
                     top: 20.0,
-                    child: switch (_mode) {
-                      BookMode.sommaire => CarnetRoundButton(
-                          icon: CarnetIcon.grid,
-                          label: 'Mes pages',
-                          paper: catalog.page,
-                          onTap: () => _setMode(BookMode.pages),
-                        ),
-                      BookMode.lessons => CarnetRoundButton(
-                          icon: CarnetIcon.check,
-                          label: 'J’ai lu',
-                          paper: catalog.page,
-                          onTap: () => _finishLesson(),
-                        ),
-                      BookMode.edit => CarnetRoundButton(
-                          icon: CarnetIcon.check,
-                          label: 'Garder la page',
-                          paper: catalog.page,
-                          onTap: _save,
-                        ),
-                      _ => const SizedBox.shrink(),
-                    },
+                    child: SlideIn(
+                      playKey: _mode,
+                      from: -30.0,
+                      ms: 350,
+                      child: switch (_mode) {
+                        BookMode.sommaire => CarnetRoundButton(
+                            icon: CarnetIcon.grid,
+                            label: 'Mes pages',
+                            paper: catalog.page,
+                            onTap: () => _setMode(BookMode.pages),
+                          ),
+                        BookMode.lessons => CarnetRoundButton(
+                            icon: CarnetIcon.check,
+                            label: 'J’ai lu',
+                            paper: catalog.page,
+                            onTap: () => _finishLesson(),
+                          ),
+                        BookMode.edit => CarnetRoundButton(
+                            icon: CarnetIcon.check,
+                            label: 'Garder la page',
+                            paper: catalog.page,
+                            onTap: _save,
+                          ),
+                        _ => const SizedBox.shrink(),
+                      },
+                    ),
                   ),
                   if (_mode == BookMode.lessons && _lessons.isNotEmpty)
                     Positioned(
@@ -906,86 +990,91 @@ class CarnetBookState extends State<CarnetBook> {
             left: 0.0,
             right: 0.0,
             bottom: 0.0,
-            child: _mode == BookMode.edit
-                ? CarnetToolBar(
-                    look: look,
-                    tools: [
-                      CarnetTool(
-                        image: 'outil_ecrire',
-                        label: 'Écrire',
-                        // Outil par défaut (captures 03 et 05).
-                        active: _tool == null,
-                        onTap: () {
-                          setState(() {
-                            _tool = null;
-                            _selected = null;
-                          });
-                          _textFocus.requestFocus();
-                        },
-                      ),
-                      CarnetTool(
-                        image: 'outil_stickers',
-                        label: 'Stickers',
-                        active: _tool == 'stickers',
-                        onTap: () => _openSheet(
-                            CarnetSheet.pochette, 'stickers',
-                            tab: PochetteTab.tout),
-                      ),
-                      CarnetTool(
-                        image: 'outil_photo',
-                        label: 'Photo',
-                        active: _tool == 'photo',
-                        onTap: () => _openSheet(CarnetSheet.pochette, 'photo',
-                            tab: PochetteTab.photos),
-                      ),
-                      CarnetTool(
-                        image: 'outil_ruban',
-                        label: 'Ruban',
-                        active: _tool == 'ruban',
-                        onTap: () => _openSheet(CarnetSheet.rubans, 'ruban'),
-                      ),
-                      CarnetTool(
-                        image: 'outil_papier',
-                        label: 'Papier',
-                        active: _tool == 'papier',
-                        onTap: () => _openSheet(CarnetSheet.papier, 'papier'),
-                      ),
-                    ],
-                  )
-                : CarnetToolBar(
-                    look: look,
-                    tools: [
-                      CarnetTool(
-                        image: 'outil_ecrire',
-                        label: 'Modifier',
-                        onTap: () {
-                          final p = _read;
-                          if (p != null) _edit(p);
-                        },
-                      ),
-                      if (_read != null &&
-                          _read!.kind.canArrive &&
-                          _read!.arrivedAt == null)
+            child: SlideIn(
+              playKey: _mode == BookMode.edit ? 'edit' : 'read',
+              from: 110.0 * f.k,
+              ms: 400,
+              child: _mode == BookMode.edit
+                  ? CarnetToolBar(
+                      look: look,
+                      tools: [
                         CarnetTool(
-                          icon: FittedBox(
-                              child: CarnetSeal(look: look, size: 52.0)),
-                          label: 'C’est arrivé',
-                          onTap: _arrive,
+                          image: 'outil_ecrire',
+                          label: 'Écrire',
+                          // Outil par défaut (captures 03 et 05).
+                          active: _tool == null,
+                          onTap: () {
+                            setState(() {
+                              _tool = null;
+                              _selected = null;
+                            });
+                            _textFocus.requestFocus();
+                          },
                         ),
-                      CarnetTool(
-                        icon: _BookmarkIcon(
-                            color: look.carnet.signetEtCire,
-                            filled: _read?.favorite ?? false),
-                        label: 'Marque-page',
-                        onTap: _toggleBookmark,
-                      ),
-                      CarnetTool(
-                        image: 'outil_supprimer',
-                        label: 'Supprimer',
-                        onTap: _delete,
-                      ),
-                    ],
-                  ),
+                        CarnetTool(
+                          image: 'outil_stickers',
+                          label: 'Stickers',
+                          active: _tool == 'stickers',
+                          onTap: () => _openSheet(
+                              CarnetSheet.pochette, 'stickers',
+                              tab: PochetteTab.tout),
+                        ),
+                        CarnetTool(
+                          image: 'outil_photo',
+                          label: 'Photo',
+                          active: _tool == 'photo',
+                          onTap: () => _openSheet(CarnetSheet.pochette, 'photo',
+                              tab: PochetteTab.photos),
+                        ),
+                        CarnetTool(
+                          image: 'outil_ruban',
+                          label: 'Ruban',
+                          active: _tool == 'ruban',
+                          onTap: () => _openSheet(CarnetSheet.rubans, 'ruban'),
+                        ),
+                        CarnetTool(
+                          image: 'outil_papier',
+                          label: 'Papier',
+                          active: _tool == 'papier',
+                          onTap: () => _openSheet(CarnetSheet.papier, 'papier'),
+                        ),
+                      ],
+                    )
+                  : CarnetToolBar(
+                      look: look,
+                      tools: [
+                        CarnetTool(
+                          image: 'outil_ecrire',
+                          label: 'Modifier',
+                          onTap: () {
+                            final p = _read;
+                            if (p != null) _edit(p);
+                          },
+                        ),
+                        if (_read != null &&
+                            _read!.kind.canArrive &&
+                            _read!.arrivedAt == null)
+                          CarnetTool(
+                            icon: FittedBox(
+                                child: CarnetSeal(look: look, size: 52.0)),
+                            label: 'C’est arrivé',
+                            onTap: _arrive,
+                          ),
+                        CarnetTool(
+                          icon: _BookmarkIcon(
+                              color: look.carnet.signetEtCire,
+                              filled: _read?.favorite ?? false),
+                          label: 'Marque-page',
+                          onTap: _toggleBookmark,
+                        ),
+                        CarnetTool(
+                          image: 'outil_supprimer',
+                          label: 'Supprimer',
+                          onTap: _delete,
+                        ),
+                      ],
+                    ),
+            ),
           ),
         if (_mode == BookMode.read && _arrivedSheet && page != null) ...[
           Positioned.fill(
@@ -998,11 +1087,16 @@ class CarnetBookState extends State<CarnetBook> {
             left: 0.0,
             right: 0.0,
             bottom: 0.0,
-            child: ArrivedSheet(
-              look: look,
-              page: page,
-              stamp: _arrivedStamp,
-              onClose: () => _closeArrived(closeBook: true),
+            child: SlideIn(
+              playKey: 'arrive:${page.id}',
+              from: 300.0,
+              ms: 500,
+              child: ArrivedSheet(
+                look: look,
+                page: page,
+                stamp: _arrivedStamp,
+                onClose: () => _closeArrived(closeBook: true),
+              ),
             ),
           ),
         ],
@@ -1025,23 +1119,28 @@ class CarnetBookState extends State<CarnetBook> {
               onVerticalDragEnd: (d) {
                 if ((d.primaryVelocity ?? 0) > 200) _closeSheet();
               },
-              child: CarnetSheetView(
-                key: ValueKey(_sheet),
-                sheet: _sheet!,
-                look: look,
-                initialTab: _tab,
-                paper: _page?.paper ?? catalog.defaultPaper,
-                photoSelected: _elements.any((e) =>
-                    e.id == _selected && e.type == CarnetElementType.photo),
-                onElement:
-                    _sheet == CarnetSheet.rubans ? _pickRibbon : _addElement,
-                onAddPhoto: () {
-                  _closeSheet();
-                  _addPhoto();
-                },
-                onPaper: (id) {
-                  if (_page != null) updatePage(_page!.copyWith(paper: id));
-                },
+              child: SlideIn(
+                playKey: _sheet!,
+                from: 320.0,
+                ms: 320,
+                child: CarnetSheetView(
+                  key: ValueKey(_sheet),
+                  sheet: _sheet!,
+                  look: look,
+                  initialTab: _tab,
+                  paper: _page?.paper ?? catalog.defaultPaper,
+                  photoSelected: _elements.any((e) =>
+                      e.id == _selected && e.type == CarnetElementType.photo),
+                  onElement:
+                      _sheet == CarnetSheet.rubans ? _pickRibbon : _addElement,
+                  onAddPhoto: () {
+                    _closeSheet();
+                    _addPhoto();
+                  },
+                  onPaper: (id) {
+                    if (_page != null) updatePage(_page!.copyWith(paper: id));
+                  },
+                ),
               ),
             ),
           ),
@@ -1068,43 +1167,23 @@ class CarnetBookState extends State<CarnetBook> {
   }
 }
 
-/// Glisser à gauche ou à droite tourne la page. Fondu en attendant
-/// l'animation de page tournée (étape 6).
-class _Turner extends StatelessWidget {
-  const _Turner({required this.dir, required this.onTurn, required this.child});
+/// Glisser à gauche ou à droite tourne la page.
+class _Swipe extends StatelessWidget {
+  const _Swipe({required this.onTurn, required this.child});
 
-  final int dir;
   final ValueChanged<int> onTurn;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
-        if (v < -150) onTurn(1);
-        if (v > 150) onTurn(-1);
-      },
-      child: AnimatedSwitcher(
-        duration: Duration(milliseconds: reduce ? 200 : 260),
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: reduce
-              ? child
-              : SlideTransition(
-                  position: Tween(
-                    begin: Offset(0.04 * dir, 0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-        ),
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (v < -150) onTurn(1);
+          if (v > 150) onTurn(-1);
+        },
         child: child,
-      ),
-    );
-  }
+      );
 }
 
 /// Toile, marge gauche, tranche et page du carnet ouvert (captures 02 à
