@@ -5,6 +5,9 @@
 //   --dart-define=DECOR=cabane --dart-define=DONE=0 --dart-define=COINS=120
 //
 // Toucher une mission l'accomplit (jauge, pièces, saut, nouvelle humeur).
+import '/respiration/respiration_catalog.dart';
+import '/respiration/respiration_choice.dart';
+import '/respiration/respiration_phil.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -118,6 +121,12 @@ Future<void> main() async {
       }
     });
   }
+  // Respiration : EX=coherence|relax|sigh|bellows|square MIN=3
+  final resp = await RespirationCatalog.load();
+  if (_env('DRAG', '') != '') {
+    RespirationChoice.debugDrag = double.parse(_env('DRAG', '0'));
+  }
+  await loadRespirationImages(resp);
   runApp(const _Preview());
 }
 
@@ -145,6 +154,7 @@ class _Preview extends StatelessWidget {
             initialColor: _env('COLOR', '') == '' ? null : _env('COLOR', '')),
         'categories' => const _Categories(),
         'carnet' => const _Carnet(),
+        'respirer' => const _Respirer(),
         'lecture' => const _Lecture(),
         'themes' => const ThemesPage(),
         'apercu' => ThemePreviewPage(
@@ -342,7 +352,6 @@ class _CategoriesState extends State<_Categories> {
   }
 }
 
-
 Future<void> _setupCarnet() async {
   final catalog = await CarnetCatalog.load();
   // ignore: invalid_use_of_visible_for_testing_member
@@ -362,11 +371,20 @@ Future<void> _setupCarnet() async {
   final now = DateTime.now();
   final count = int.parse(_env('PAGES', '12'));
   const samples = [
-    (CarnetKind.manifestation, 'un appartement lumineux, avec un balcon plein de plantes.',
-        'libre et fière.', 'visiter deux annonces samedi matin.'),
+    (
+      CarnetKind.manifestation,
+      'un appartement lumineux, avec un balcon plein de plantes.',
+      'libre et fière.',
+      'visiter deux annonces samedi matin.'
+    ),
     (CarnetKind.gratitude, 'le café avec Lina, le soleil du matin.', '', ''),
     (CarnetKind.affirmation, 'plus forte que mes peurs.', '', ''),
-    (CarnetKind.ressenti, 'J’ai eu peur de l’entretien, et j’y suis allée quand même.', '', ''),
+    (
+      CarnetKind.ressenti,
+      'J’ai eu peur de l’entretien, et j’y suis allée quand même.',
+      '',
+      ''
+    ),
   ];
   final pages = [
     for (var i = 0; i < count; i++)
@@ -447,6 +465,37 @@ Future<void> _setupCarnet() async {
     ..debugArrived = 1;
   CarnetStore.instance = store;
   CarnetPages.reset();
+}
+
+/// Respiration v2, écran de choix (sans Firebase).
+class _Respirer extends StatefulWidget {
+  const _Respirer();
+
+  @override
+  State<_Respirer> createState() => _RespirerState();
+}
+
+class _RespirerState extends State<_Respirer> {
+  String _ex = _env('EX', 'coherence');
+  int _min = int.parse(_env('MIN', '3'));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: RespirationChoice(
+          catalog: RespirationCatalog.loaded!,
+          exercise: _ex,
+          minutes: _min,
+          onExercise: (id) => setState(() => _ex = id),
+          onMinutes: () => setState(() => _min = _min == 5 ? 1 : _min + 2),
+          onStart: () {},
+          navBar: HomeNavBar(
+            decor: homeDecor.value,
+            color: const Color(0x47140A28),
+            selected: HomeNavTab.breathe,
+            onTap: (_) {},
+          ),
+        ),
+      );
 }
 
 const _sx = 86.0, _sy = 303.0, _sr = -0.13, _ss = 0.95;

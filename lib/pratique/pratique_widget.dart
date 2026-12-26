@@ -8,6 +8,11 @@ import '/backend/grammatical_gender.dart';
 import '/components/daily_missions_ui.dart';
 import '/components/phil_style.dart';
 import '/components/breathing_session.dart';
+import '/components/accueil_v2/home_chrome_v2.dart';
+import '/components/accueil_v2/home_v2_style.dart';
+import '/respiration/respiration_catalog.dart';
+import '/respiration/respiration_choice.dart';
+import '/respiration/respiration_phil.dart';
 import '/components/daily_goals_home.dart' show kHomeLandscape;
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/custom_code/phil_haptics.dart';
@@ -23,7 +28,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Exercice de respiration (« Pratique du jour », mission Respiration).
 ///
 /// 1. Préparation : l'utilisateur choisit un exercice selon son besoin (se
-///    calmer, se relaxer, apaiser l'anxiété, s'énergiser, se réveiller : voir
+///    calmer, s'endormir, apaiser l'anxiété, s'énergiser, se réveiller : voir
 ///    `kBreathingRhythms`) et une durée ; le choix est retenu.
 /// 2. Séance guidée (`BreathingSession`, la même que dans l'onboarding),
 ///    après un décompte de 3 s ; pause et arrêt possibles.
@@ -63,9 +68,16 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
   List<String> _affirmations = _fallbackAffirmations;
   String? _feeling;
 
+  /// Respiration v2 : fichier de Studio et images décodées.
+  RespirationCatalog? _catalog;
+
+  /// Ancien écran de préparation, gardé jusqu'à la validation d'Antoine.
+  static const _oldSetup = false;
+
   @override
   void initState() {
     super.initState();
+    unawaited(_loadCatalog());
     logFirebaseEvent('screen_view', parameters: {'screen_name': 'pratique'});
     _loadPrefs();
     SchedulerBinding.instance.addPostFrameCallback((_) async {
@@ -76,6 +88,31 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
       ));
       await _loadAffirmations();
     });
+  }
+
+  Future<void> _loadCatalog() async {
+    try {
+      final catalog = await RespirationCatalog.load();
+      await loadRespirationImages(catalog);
+      if (mounted) setState(() => _catalog = catalog);
+    } catch (_) {}
+  }
+
+  /// Barre de navigation : un autre onglet ferme Respirer et s'ouvre.
+  Widget _navBar() => HomeNavBar(
+        decor: homeDecor.value,
+        selected: HomeNavTab.breathe,
+        color: const Color(0x47140A28),
+        onTap: (tab) {
+          if (tab == HomeNavTab.breathe) return;
+          context.pop(tab);
+        },
+      );
+
+  void _nextMinutes() {
+    PhilHaptics.selectionClick();
+    final i = _durations.indexOf(_minutes);
+    setState(() => _minutes = _durations[(i + 1) % _durations.length]);
   }
 
   Future<void> _loadPrefs() async {
@@ -197,6 +234,19 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
                   context.safePop();
                 },
               ),
+            _Stage.setup when !_oldSetup => _catalog == null
+                ? const SizedBox.expand(key: ValueKey('loading'))
+                : RespirationChoice(
+                    key: const ValueKey('choice'),
+                    catalog: _catalog!,
+                    exercise: _rhythm.id,
+                    minutes: _minutes,
+                    onExercise: (id) => setState(() => _rhythm = rhythmOf(id)),
+                    onMinutes: _nextMinutes,
+                    onStart: _start,
+                    onTap: PhilHaptics.selectionClick,
+                    navBar: _navBar(),
+                  ),
             _Stage.setup => _SetupView(
                 key: const ValueKey('setup'),
                 rhythm: _rhythm,

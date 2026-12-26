@@ -201,6 +201,14 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 ## Historique
 
+### 26 décembre 2026, Code, respiration v2, étape 2 : l'écran de choix (branche `ecrans-v2`)
+- **Respirer** (`lib/respiration/`) : le décor de l'exercice en plein écran, Phil' en situation (calques du rig de l'accueil, nouvelles pièces de `rig/`, accessoire de l'exercice), titre, phrase, « Commencer », la durée (1, 3, 5 min à chaque toucher), les cinq vignettes en boucle, technique et chiffres, barre de navigation sombre transparente. Tout vient de `phil_respiration.json`.
+- **Changer d'exercice** : toucher une vignette ou glisser. Chaque calque glisse de `60 + 300 × prof` en 750 ms, la scène fond en 450 ms ; avec le doigt, les calques suivent le geste.
+- **Barre de navigation** : toucher un autre onglet ferme Respirer et ouvre cet onglet.
+- **Gardé** : choix et durée retenus, statistiques, mission. « Se relaxer » devient « S'endormir » (seul endroit où il s'affichait). L'ancien écran de préparation est gardé dans le code, plus affiché.
+- **Contrôlé** sur simulateur, superposé aux captures : 01 (écart moyen 8,2 sur 255), 02 (13,0), 03 (11,4), 06 (8,5), 07 (8,9). Les écarts viennent des poses de Phil', animées à l'étape 3. 2 tests automatiques (fichier complet et images présentes, « S'endormir », avertissement du soufflet).
+- **Choix de Code** : « Respiration 4-7-8 » s'affiche sans répéter les chiffres (comme la capture 02). Les vignettes cadrent la tête dans un carré de 900 unités du repère de Phil'.
+
 ### 26 décembre 2026, Code, respiration v2, étape 1 : le sceau (branche `ecrans-v2`)
 - **Dossier de Studio installé** : `respirer_v2/` (scenes, tete, rig déclarés dans `pubspec.yaml`), `phil_respiration.json`, les deux sons d'air, la fiche et les références. Journal fusionné (entrées de Code gardées).
 - **Sceau qui s'agitait (demande G)** : au choc, la secousse de la page reconstruisait la page entière, donc le sceau recommençait sa chute, ce qui relançait une secousse… Maintenant la secousse ne touche plus la page : le sceau tombe une fois (500 ms, onde et éclats jusqu'à 1,1 s), puis le sceau dessiné avec la page prend le relais, immobile. Il est incliné de −8°, à (214, 372). Une page déjà arrivée s'ouvre avec le sceau posé, sans animation.

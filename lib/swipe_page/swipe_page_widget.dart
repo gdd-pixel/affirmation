@@ -689,11 +689,38 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     setState(() => _tab = _Tab.home);
   }
 
+  /// Barre de navigation.
+  void _onNav(HomeNavTab destination) {
+    switch (destination) {
+      case HomeNavTab.home:
+        _showHome();
+      case HomeNavTab.affirmations:
+        _showFeed(_Feed.forYou);
+      case HomeNavTab.manifest:
+        // Carnet fermé (aucune mission en cours).
+        if (_tab != _Tab.manifest) _showManifest();
+      case HomeNavTab.breathe:
+        unawaited(_openBreathing());
+      case HomeNavTab.shop:
+        // Boutique en plein écran, sans la barre.
+        unawaited(openBoutique(context));
+    }
+  }
+
+  /// Respirer : écran à part, qui a sa propre barre de navigation. Un
+  /// onglet touché là-bas revient ici et s'ouvre.
+  Future<void> _openBreathing() async {
+    final result =
+        await context.pushNamed<HomeNavTab>(PratiqueWidget.routeName);
+    if (!mounted || result == null || result == HomeNavTab.breathe) return;
+    _onNav(result);
+  }
+
   /// Ouvre l'écran d'une mission depuis l'accueil.
   void _openMission(DailyMission mission) {
     switch (mission) {
       case DailyMission.breathing:
-        context.pushNamed(PratiqueWidget.routeName);
+        unawaited(_openBreathing());
       // Carnet de rêves : la page à écrire, ou le sommaire.
       case DailyMission.manifestations:
         _showManifest(book: true);
@@ -725,7 +752,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   bool _carnetLessons = false;
   int _carnetOpenings = 0;
 
-  void _showManifest({CarnetKind? kind, bool book = false, bool lessons = false}) {
+  void _showManifest(
+      {CarnetKind? kind, bool book = false, bool lessons = false}) {
     setState(() {
       _carnetKind = kind;
       _carnetBook = book;
@@ -789,9 +817,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
         final lecture = !intro && tab == _Tab.feed && scene != null;
         // Carnet de rêves (docs/phil/manifester) : plein écran, fond et barre
         // aux couleurs choisies par l'utilisateur.
-        final carnet = !intro && tab == _Tab.manifest
-            ? CarnetPrefs.instance.look
-            : null;
+        final carnet =
+            !intro && tab == _Tab.manifest ? CarnetPrefs.instance.look : null;
 
         return StreamBuilder<List<FavoritesRecord>>(
           stream: _favoritesStream,
@@ -835,22 +862,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                   // Plus d'onglet : ouvert par les missions.
                                   _Tab.widgets => null,
                                 },
-                          onTap: (destination) {
-                            switch (destination) {
-                              case HomeNavTab.home:
-                                _showHome();
-                              case HomeNavTab.affirmations:
-                                _showFeed(_Feed.forYou);
-                              case HomeNavTab.manifest:
-                                // Carnet fermé (aucune mission en cours).
-                                if (_tab != _Tab.manifest) _showManifest();
-                              case HomeNavTab.breathe:
-                                context.pushNamed(PratiqueWidget.routeName);
-                              case HomeNavTab.shop:
-                                // Boutique en plein écran, sans la barre.
-                                unawaited(openBoutique(context));
-                            }
-                          },
+                          onTap: _onNav,
                         ),
                       ),
                     ),
@@ -867,28 +879,28 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                 backgroundColor: skyOnly
                     ? kHomeSky
                     : carnet != null
-                    ? carnet.fond.fond
-                    : lecture
-                        ? scene.skyColors.first
-                        : home || tab == _Tab.shop
-                        ? homeDecor.value.ground
-                        : plain
-                            ? theme.primary
-                            : look.background,
+                        ? carnet.fond.fond
+                        : lecture
+                            ? scene.skyColors.first
+                            : home || tab == _Tab.shop
+                                ? homeDecor.value.ground
+                                : plain
+                                    ? theme.primary
+                                    : look.background,
                 body: AnimatedContainer(
                   duration: const Duration(milliseconds: 400),
                   decoration: skyOnly
                       ? const BoxDecoration(color: kHomeSky)
                       : carnet != null
-                      ? BoxDecoration(color: carnet.fond.fond)
-                      : lecture
-                          ? BoxDecoration(color: scene.skyColors.first)
-                          : home || tab == _Tab.shop
-                          // Accueil v2 : le sol du décor.
-                          ? BoxDecoration(color: homeDecor.value.ground)
-                          : plain
-                              ? BoxDecoration(color: theme.primary)
-                              : look.decoration,
+                          ? BoxDecoration(color: carnet.fond.fond)
+                          : lecture
+                              ? BoxDecoration(color: scene.skyColors.first)
+                              : home || tab == _Tab.shop
+                                  // Accueil v2 : le sol du décor.
+                                  ? BoxDecoration(color: homeDecor.value.ground)
+                                  : plain
+                                      ? BoxDecoration(color: theme.primary)
+                                      : look.decoration,
                   child: Stack(
                     children: [
                       // Ciel nuageux de l'introduction, sous tout le reste
@@ -899,8 +911,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                         ),
                       if (lecture)
                         Positioned.fill(
-                          child: LandscapeBackground(
-                              scene: scene, nudge: _nudge),
+                          child:
+                              LandscapeBackground(scene: scene, nudge: _nudge),
                         ),
                       if (carnet != null)
                         Positioned.fill(
@@ -926,9 +938,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                   LectureHeader(
                                     scene: scene,
                                     favorites: _feed == _Feed.favorites,
-                                    onFeed: (fav) => _showFeed(fav
-                                        ? _Feed.favorites
-                                        : _Feed.forYou),
+                                    onFeed: (fav) => _showFeed(
+                                        fav ? _Feed.favorites : _Feed.forYou),
                                     onCategories: () =>
                                         _showTab(_Tab.categories),
                                     onSettings: _openSettings,
@@ -991,59 +1002,58 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                           ],
                                         )
                                       : tab == _Tab.shop
-                                          ? HomeShopPage(
-                                              decor: homeDecor.value)
-                                      : tab == _Tab.categories
-                                          ? CategoryWidget(
-                                              embedded: true,
-                                              onBack: () =>
-                                                  _showFeed(_Feed.forYou))
-                                          : tab == _Tab.manifest
-                                              // Le carnet est posé en
-                                              // plein écran (plus haut). Il
-                                              // garde toute la largeur : sans
-                                              // elle, la page s'écrase à 0.
-                                              ? const SizedBox.expand()
-                                              : tab == _Tab.widgets
-                                                  ? const WidgetsPageWidget(
-                                                      embedded: true)
-                                                  : favorites == null
-                                                      ? Center(
-                                                          child:
-                                                              CircularProgressIndicator
-                                                                  .adaptive(
-                                                            valueColor:
-                                                                AlwaysStoppedAnimation<
-                                                                        Color>(
-                                                                    look.text),
-                                                          ),
-                                                        )
-                                                      : intro
-                                                          ? AnimatedOpacity(
-                                                              opacity:
-                                                                  _slidesFading
-                                                                      ? 0.0
-                                                                      : 1.0,
-                                                              duration:
-                                                                  const Duration(
+                                          ? HomeShopPage(decor: homeDecor.value)
+                                          : tab == _Tab.categories
+                                              ? CategoryWidget(
+                                                  embedded: true,
+                                                  onBack: () =>
+                                                      _showFeed(_Feed.forYou))
+                                              : tab == _Tab.manifest
+                                                  // Le carnet est posé en
+                                                  // plein écran (plus haut). Il
+                                                  // garde toute la largeur : sans
+                                                  // elle, la page s'écrase à 0.
+                                                  ? const SizedBox.expand()
+                                                  : tab == _Tab.widgets
+                                                      ? const WidgetsPageWidget(
+                                                          embedded: true)
+                                                      : favorites == null
+                                                          ? Center(
+                                                              child:
+                                                                  CircularProgressIndicator
+                                                                      .adaptive(
+                                                                valueColor:
+                                                                    AlwaysStoppedAnimation<
+                                                                            Color>(
+                                                                        look.text),
+                                                              ),
+                                                            )
+                                                          : intro
+                                                              ? AnimatedOpacity(
+                                                                  opacity:
+                                                                      _slidesFading
+                                                                          ? 0.0
+                                                                          : 1.0,
+                                                                  duration: const Duration(
                                                                       milliseconds:
                                                                           900),
-                                                              child:
-                                                                  _buildIntro(
-                                                                      look),
-                                                            )
-                                                          : lecture
-                                                              ? _buildLectureFeed(
-                                                                  scene,
-                                                                  favorites)
-                                                          : _feed ==
-                                                                  _Feed.forYou
-                                                              ? _buildForYouFeed(
-                                                                  look,
-                                                                  favorites)
-                                                              : _buildFavoritesFeed(
-                                                                  look,
-                                                                  favorites),
+                                                                  child:
+                                                                      _buildIntro(
+                                                                          look),
+                                                                )
+                                                              : lecture
+                                                                  ? _buildLectureFeed(
+                                                                      scene,
+                                                                      favorites)
+                                                                  : _feed ==
+                                                                          _Feed
+                                                                              .forYou
+                                                                      ? _buildForYouFeed(
+                                                                          look,
+                                                                          favorites)
+                                                                      : _buildFavoritesFeed(
+                                                                          look,
+                                                                          favorites),
                                 ),
                                 // Autres onglets : la barre sous la page.
                                 // Sur l'accueil, elle est posée sur la page

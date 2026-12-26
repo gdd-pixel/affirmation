@@ -77,7 +77,7 @@ const kBreathingRhythms = [
   ),
   BreathingRhythm(
     'relax',
-    'Se relaxer',
+    'S\'endormir',
     'Respiration 4-7-8',
     'La méthode du Dr Andrew Weil : l\'expiration longue détend le corps '
         'et prépare au sommeil.',
