@@ -5,14 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phil_o/carnet/carnet_elements.dart';
 import 'package:phil_o/carnet/carnet_lessons.dart';
 import 'package:phil_o/carnet/carnet_page.dart';
+import 'package:phil_o/carnet/carnet_seal.dart';
 import 'package:phil_o/carnet/carnet_model.dart';
 import 'package:phil_o/carnet/carnet_store.dart';
 import 'package:phil_o/carnet/carnet_theme.dart';
 import 'package:phil_o/swipe_page_own/manifest_learn.dart';
 
 void main() {
-  final catalog =
-      CarnetCatalog.parse(File('assets/jsons/phil_carnet.json').readAsStringSync());
+  final catalog = CarnetCatalog.parse(
+      File('assets/jsons/phil_carnet.json').readAsStringSync());
 
   test('le catalogue du carnet est complet et toutes ses images existent', () {
     expect(catalog.carnets.length, 5);
@@ -37,7 +38,8 @@ void main() {
   test('carnet et fond se mélangent librement', () {
     for (final c in catalog.carnets) {
       for (final f in catalog.fonds) {
-        final look = CarnetLook(catalog, catalog.carnet(c.id), catalog.fond(f.id));
+        final look =
+            CarnetLook(catalog, catalog.carnet(c.id), catalog.fond(f.id));
         expect(look.carnet.id, c.id);
         expect(look.fond.id, f.id);
       }
@@ -60,11 +62,15 @@ void main() {
   });
 
   test('un ressenti ne va jamais dans le widget', () {
-    expect(CarnetPage.showInWidget({'kind': 'ressenti', 'text': 'intime'}), isFalse);
-    expect(CarnetPage.showInWidget({'kind': 'gratitude', 'text': 'merci'}), isFalse);
+    expect(CarnetPage.showInWidget({'kind': 'ressenti', 'text': 'intime'}),
+        isFalse);
+    expect(CarnetPage.showInWidget({'kind': 'gratitude', 'text': 'merci'}),
+        isFalse);
     expect(CarnetPage.showInWidget({'kind': 'libre', 'text': ''}), isFalse);
-    expect(CarnetPage.showInWidget({'kind': 'libre', 'text': 'un rêve'}), isTrue);
-    expect(CarnetPage.showInWidget({'kind': 'manifestation', 'text': 'x'}), isTrue);
+    expect(
+        CarnetPage.showInWidget({'kind': 'libre', 'text': 'un rêve'}), isTrue);
+    expect(CarnetPage.showInWidget({'kind': 'manifestation', 'text': 'x'}),
+        isTrue);
     expect(CarnetPage.showInWidget({'text': 'ancien'}), isTrue);
   });
 
@@ -151,8 +157,11 @@ void main() {
     expect(photoRatio('abc_4000x500.jpg'), 1.6);
     expect(photoRatio('ancien.jpg'), 0.8);
     const e = CarnetElement(
-        id: 'a', type: CarnetElementType.sticker, ref: 'herbier_cosmos',
-        x: -80, y: 900);
+        id: 'a',
+        type: CarnetElementType.sticker,
+        ref: 'herbier_cosmos',
+        x: -80,
+        y: 900);
     final kept = keepInPage(e);
     expect(kept.x, 0);
     expect(kept.y, kPageHeight);
@@ -163,8 +172,11 @@ void main() {
   testWidgets('déplacer et enlever un élément de la page', (tester) async {
     final look = CarnetLook(catalog, catalog.carnet(null), catalog.fond(null));
     var element = const CarnetElement(
-        id: 'a', type: CarnetElementType.timbre, ref: 'timbre_calme',
-        x: 170, y: 300);
+        id: 'a',
+        type: CarnetElementType.timbre,
+        ref: 'timbre_calme',
+        x: 170,
+        y: 300);
     String? removed;
     String? selected;
     Future<void> pump() => tester.pumpWidget(MaterialApp(
@@ -198,7 +210,9 @@ void main() {
     expect(removed, 'a');
   });
 
-  test('le mot de Phil\' : les 4 leçons, mêmes textes, sur une ou plusieurs pages', () {
+  test(
+      'le mot de Phil\' : les 4 leçons, mêmes textes, sur une ou plusieurs pages',
+      () {
     final pages = lessonPages();
     expect(pages.where((p) => p.first).length, kManifestLessons.length);
     for (final lesson in kManifestLessons) {
@@ -206,8 +220,36 @@ void main() {
       expect(mine.first.first, isTrue);
       expect(mine.last.last, isTrue);
       expect(kLessonEnds.containsKey(lesson.id), isTrue);
-      final texts = [for (final p in mine) for (final b in p.blocks) b.$2];
+      final texts = [
+        for (final p in mine)
+          for (final b in p.blocks) b.$2
+      ];
       expect(texts.length, lesson.sections.length * 2);
     }
+  });
+
+  test('c\'est arrivé : la phrase, et un rêve compte une seule fois', () async {
+    final now = DateTime(2026, 12, 26, 20);
+    final page = CarnetPage(
+        kind: CarnetKind.manifestation, createdAt: DateTime(2026, 10, 9, 8));
+    expect(ArrivedSheet.message(page, stamp: true, now: now),
+        'Tu l’avais écrit il y a 78 jours. Le sceau marque la page, et tu gagnes un nouveau timbre.');
+    expect(
+        ArrivedSheet.message(page.copyWith(createdAt: DateTime(2026, 12, 25)),
+            stamp: false, now: now),
+        'Tu l’avais écrit il y a peu. Le sceau marque la page.');
+    expect(CarnetKind.gratitude.canArrive, isFalse);
+    expect(CarnetKind.libre.canArrive, isTrue);
+
+    final store = MemoryCarnetStore();
+    CarnetStore.instance = store;
+    final saved = await store.save(page.copyWith(arrivedAt: now));
+    await carnetCountArrival(saved);
+    final stamps = store.stamps(catalog).length;
+    // Sceau retiré puis reposé : pas de deuxième timbre.
+    await store.save(saved.copyWith(clearArrived: true));
+    await carnetCountArrival(saved);
+    expect(store.arrivedCount, 1);
+    expect(store.stamps(catalog).length, stamps);
   });
 }

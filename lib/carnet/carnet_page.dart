@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'carnet_chrome.dart';
 import 'carnet_elements.dart';
 import 'carnet_model.dart';
+import 'carnet_seal.dart';
 import 'carnet_theme.dart';
 
 /// Mise en page d'une page du carnet, en unités de page (340 × 640).
@@ -260,6 +261,13 @@ class CarnetPageCanvas extends StatelessWidget {
             Positioned.fill(
               child: elements ??
                   CarnetElementsLayer(elements: page.elements, look: look),
+            ),
+          // Sceau d'un rêve arrivé (fiche : posé à (214, 372)).
+          if (part == 0 && page.arrivedAt != null)
+            Positioned(
+              left: CarnetSeal.pageLeft,
+              top: CarnetSeal.pageTop,
+              child: CarnetSeal(look: look, size: CarnetSeal.pageSize),
             ),
           if (overlay != null) Positioned.fill(child: overlay!),
           Positioned(

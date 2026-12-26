@@ -198,6 +198,14 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 ## Historique
 
+### 26 décembre 2026, Code, Je manifeste, étape 5 : le sceau et les timbres (branche `ecrans-v2`)
+- **C'est arrivé** (lecture, pages Je manifeste et Page libre seulement, capture 07) : le sceau de cire se pose à (214, 372) dans la page. Il est composé des trois images livrées (cire, creux, relief), teintées aux couleurs du carnet choisi. Puis la feuille monte : « C'est arrivé. », le nombre de jours depuis la date de la page (« Tu l'avais écrit il y a peu. » sous 2 jours), le timbre gagné, et « Refermer le carnet ». Toucher la page referme seulement la feuille.
+- **Retirer le sceau** : le toucher longtemps, puis confirmer. Le timbre gagné reste. Un rêve arrivé ne compte qu'une fois, même si le sceau est retiré puis reposé.
+- **Timbres** : 4 au départ, un toutes les 3 pages gardées, un par rêve arrivé, dans l'ordre du JSON. Ils sont dans la pochette (les autres en gris avec « encore N pages »). Quand il n'y en a plus à gagner, la feuille n'en parle plus. Le sceau se voit aussi sur la vignette dans « Mes pages ».
+- L'outil « C'est arrivé » de la barre de lecture est le sceau en petit. Il disparaît quand le sceau est posé.
+- **Contrôlé** sur simulateur : 07 (écart moyen 9,2 sur 255). 13 tests automatiques (nouveau : la phrase de la feuille et un rêve compté une seule fois).
+- **Plus tard (étape 6)** : la chute du sceau, l'onde dorée, les éclats et le tremblement de la page (capture 07a), et les sons.
+
 ### 26 décembre 2026, Code, Je manifeste, étape 4 : la lecture, « Mes pages » et le mot de Phil' (branche `ecrans-v2`)
 - **Lecture** : glisser à gauche ou à droite tourne les pages du carnet (de la plus ancienne à la plus récente). Un texte trop long continue sur les pages suivantes. Pour l'instant, un fondu avec un léger glissement ; la vraie page qui tourne arrive à l'étape 6.
 - **Mes pages** (bouton en haut à droite du sommaire, capture 10) : trois colonnes de vignettes 108 × 146, la plus récente en premier, filtres Toutes, Marque-pages, Arrivés. Chaque vignette est le haut de la vraie page en petit, dessinée une fois puis gardée en image (les 80 dernières). La barre de navigation reste visible. Toucher une vignette ouvre la page ; le retour ramène à « Mes pages ».

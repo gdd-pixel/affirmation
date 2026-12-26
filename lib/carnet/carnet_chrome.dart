@@ -284,7 +284,7 @@ class CarnetFilledButton extends StatelessWidget {
           ),
           child: Text(label,
               maxLines: 1,
-              style: homeV2Text(15.0, FontWeight.w600, Colors.white)),
+              style: homeV2Text(16.0, FontWeight.w600, Colors.white)),
         ),
       ),
     );

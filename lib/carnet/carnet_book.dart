@@ -18,6 +18,7 @@ import 'carnet_mes_pages.dart';
 import 'carnet_model.dart';
 import 'carnet_page.dart';
 import 'carnet_pochette.dart';
+import 'carnet_seal.dart';
 import 'carnet_store.dart';
 import 'carnet_theme.dart';
 import 'carnet_view.dart';
@@ -79,6 +80,10 @@ class CarnetBookState extends State<CarnetBook> {
   /// Sens du dernier tour de page (pour l'animation).
   int _turnDir = 1;
 
+  /// Feuille « C'est arrivé » ouverte, et timbre gagné.
+  bool _arrivedSheet = false;
+  String? _arrivedStamp;
+
   /// Décoration : élément choisi, feuille ouverte, dernier outil.
   String? _selected;
   CarnetSheet? _sheet;
@@ -115,6 +120,15 @@ class CarnetBookState extends State<CarnetBook> {
     if (debug.startsWith('edit:')) {
       WidgetsBinding.instance.addPostFrameCallback(
           (_) => _startPage(CarnetKind.of(debug.substring(5))));
+    } else if (debug.startsWith('arrive:')) {
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (!mounted) return;
+        final i = int.tryParse(debug.substring(7)) ?? 0;
+        if (i < _pages.length) {
+          _open(_pages[i]);
+          _arrive();
+        }
+      });
     } else if (debug.startsWith('read:')) {
       Future.delayed(const Duration(milliseconds: 300), () {
         if (!mounted) return;
@@ -188,7 +202,10 @@ class CarnetBookState extends State<CarnetBook> {
   // Écriture
 
   void _setMode(BookMode mode) {
-    setState(() => _mode = mode);
+    setState(() {
+      _mode = mode;
+      _arrivedSheet = false;
+    });
     widget.onNavHidden(mode != BookMode.sommaire && mode != BookMode.pages);
   }
 
@@ -613,6 +630,50 @@ class CarnetBookState extends State<CarnetBook> {
     return i < 0 ? _pages.length + 1 : _pages.length - i;
   }
 
+  /// « C'est arrivé » : le sceau se pose, la feuille monte. Le rêve arrivé
+  /// compte une seule fois, même si le sceau est retiré puis reposé.
+  Future<void> _arrive() async {
+    final page = _read;
+    if (page == null || !page.kind.canArrive || page.arrivedAt != null) return;
+    final store = CarnetStore.instance;
+    final catalog = widget.look.catalog;
+    final before = store.stamps(catalog);
+    PhilHaptics.heavyImpact();
+    final saved = await store.save(page.copyWith(arrivedAt: DateTime.now()));
+    await carnetCountArrival(saved);
+    final after = store.stamps(catalog);
+    if (!mounted) return;
+    setState(() {
+      _arrivedStamp =
+          after.length > before.length ? 'timbre_${after.last}' : null;
+    });
+    // La feuille monte quand le sceau est posé.
+    await Future<void>.delayed(const Duration(milliseconds: 650));
+    if (!mounted || _mode != BookMode.read) return;
+    setState(() => _arrivedSheet = true);
+    if (_arrivedStamp != null) PhilHaptics.mediumImpact();
+  }
+
+  /// Toucher longtemps le sceau le retire (le timbre gagné reste).
+  Future<void> _removeSeal() async {
+    final page = _read;
+    if (page == null || page.arrivedAt == null) return;
+    PhilHaptics.mediumImpact();
+    final ok = await _confirm(
+      title: 'Retirer le sceau ?',
+      message: 'La page ne sera plus marquée comme arrivée.',
+      yes: 'Retirer',
+      no: 'Annuler',
+    );
+    if (ok != true) return;
+    await CarnetStore.instance.save(page.copyWith(clearArrived: true));
+  }
+
+  void _closeArrived({bool closeBook = false}) {
+    setState(() => _arrivedSheet = false);
+    if (closeBook) widget.onClose();
+  }
+
   Future<void> _toggleBookmark() async {
     final page = _read;
     if (page == null) return;
@@ -733,6 +794,25 @@ class CarnetBookState extends State<CarnetBook> {
                                 look: look,
                                 number: _number(page),
                                 part: _part,
+                                overlay: page.arrivedAt == null || _part > 0
+                                    ? null
+                                    : Stack(
+                                        children: [
+                                          Positioned(
+                                            left: CarnetSeal.pageLeft,
+                                            top: CarnetSeal.pageTop,
+                                            width: CarnetSeal.pageSize,
+                                            height: CarnetSeal.pageSize,
+                                            child: Semantics(
+                                              label:
+                                                  'Sceau : c’est arrivé. Toucher longtemps pour le retirer.',
+                                              child: GestureDetector(
+                                                onLongPress: _removeSeal,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                               ),
                             ),
                       BookMode.lessons => _lessons.isEmpty
@@ -820,7 +900,8 @@ class CarnetBookState extends State<CarnetBook> {
         ),
         if ((_mode == BookMode.edit || _mode == BookMode.read) &&
             keyboard == 0 &&
-            _sheet == null)
+            _sheet == null &&
+            !_arrivedSheet)
           Positioned(
             left: 0.0,
             right: 0.0,
@@ -882,6 +963,15 @@ class CarnetBookState extends State<CarnetBook> {
                           if (p != null) _edit(p);
                         },
                       ),
+                      if (_read != null &&
+                          _read!.kind.canArrive &&
+                          _read!.arrivedAt == null)
+                        CarnetTool(
+                          icon: FittedBox(
+                              child: CarnetSeal(look: look, size: 52.0)),
+                          label: 'C’est arrivé',
+                          onTap: _arrive,
+                        ),
                       CarnetTool(
                         icon: _BookmarkIcon(
                             color: look.carnet.signetEtCire,
@@ -897,6 +987,25 @@ class CarnetBookState extends State<CarnetBook> {
                     ],
                   ),
           ),
+        if (_mode == BookMode.read && _arrivedSheet && page != null) ...[
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _closeArrived,
+            ),
+          ),
+          Positioned(
+            left: 0.0,
+            right: 0.0,
+            bottom: 0.0,
+            child: ArrivedSheet(
+              look: look,
+              page: page,
+              stamp: _arrivedStamp,
+              onClose: () => _closeArrived(closeBook: true),
+            ),
+          ),
+        ],
         if (editing && _sheet != null) ...[
           // Toucher la page referme la feuille.
           Positioned.fill(
