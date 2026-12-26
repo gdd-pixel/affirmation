@@ -194,7 +194,7 @@ class _RespirationChoiceState extends State<RespirationChoice>
               painter: RespScenePainter(
                 catalog: widget.catalog,
                 exercise: e,
-                state: sceneStateAt(e, _time.value, still: reduce),
+                state: () => sceneStateAt(e, _time.value, still: reduce),
                 origin: f.origin,
                 scale: f.k,
                 slide: reduce ? 0.0 : slide,

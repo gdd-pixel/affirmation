@@ -244,7 +244,9 @@ class RespScenePainter extends CustomPainter {
 
   final RespirationCatalog catalog;
   final RespExercise exercise;
-  final SceneState state;
+
+  /// État de la scène, demandé à chaque image.
+  final SceneState Function() state;
   final Offset origin;
   final double scale;
   final double slide;
@@ -263,7 +265,7 @@ class RespScenePainter extends CustomPainter {
     canvas.save();
     canvas.translate(origin.dx, origin.dy);
     canvas.scale(scale);
-    paintRespScene(canvas, catalog, exercise, state,
+    paintRespScene(canvas, catalog, exercise, state(),
         slide: slide, advance: advance);
     canvas.restore();
     if (layer) canvas.restore();

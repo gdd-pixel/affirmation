@@ -201,6 +201,16 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 ## Historique
 
+### 27 décembre 2026, Code, respiration v2, étape 3 : les cinq scènes animées (branche `ecrans-v2`)
+- **Se calmer** (boucle de 9 s) : Phil' monte et descend de 3 dans l'eau, yeux ouverts puis baissés, souffle de 2 à 3,4 s, grand sourire à 7,6 s.
+- **S'endormir** (6 s) : yeux clos, tête penchée de −5°, bâillement, souffle de 3 à 5,4 s. La couette monte de 9 quand il inspire.
+- **Apaiser l'anxiété** (9 s) : une seule valeur de tempête pilote tout. Triste et tremblant, puis il inspire par le nez (joues qui gonflent), souffle : la tempête se calme, le nuage s'en va avec ses gouttes, le soleil et l'arc-en-ciel apparaissent, il sourit. Vagues dessinées dans le code (motif de la fiche), barque et Phil' qui tanguent ensemble.
+- **S'énergiser** (0,86 s) : saute de 66, s'écrase à l'atterrissage, la toile du trampoline descend de 7, bras de 24° à 50°, tête ± 5°, visage qui rit. Les rayons font un tour en 26 s.
+- **Se réveiller** (7 s) : endormi, s'étire en bâillant (bras à 48° avec un petit tremblement), ouvre grand les yeux et sourit. Rideaux qui se balancent, réveil qui sonne toutes les 6,5 s, fumée de la tasse.
+- **« Réduire les animations »** : chaque scène s'arrête sur une pose choisie, sans glissement des calques.
+- **Contrôlé** sur simulateur : suites d'images de chaque scène, comparées aux images extraites de la vidéo (toutes les 0,25 s).
+- **À voir avec Antoine** : les bras levés de « Se réveiller » (48° selon la fiche) paraissent plus écartés que sur la vidéo. La fumée de la tasse n'a pas de règle dans la fiche : Code la fait monter et s'effacer en 1,8 s.
+
 ### 26 décembre 2026, Code, respiration v2, étape 2 : l'écran de choix (branche `ecrans-v2`)
 - **Respirer** (`lib/respiration/`) : le décor de l'exercice en plein écran, Phil' en situation (calques du rig de l'accueil, nouvelles pièces de `rig/`, accessoire de l'exercice), titre, phrase, « Commencer », la durée (1, 3, 5 min à chaque toucher), les cinq vignettes en boucle, technique et chiffres, barre de navigation sombre transparente. Tout vient de `phil_respiration.json`.
 - **Changer d'exercice** : toucher une vignette ou glisser. Chaque calque glisse de `60 + 300 × prof` en 750 ms, la scène fond en 450 ms ; avec le doigt, les calques suivent le geste.
