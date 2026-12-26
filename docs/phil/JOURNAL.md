@@ -150,7 +150,7 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] **D. Respiration de A à Z** : `respiration/FICHE.md`.
 - [ ] **E. Pièces au compteur et décors animés** : `vie/FICHE.md`, points 1 et 2.
 - [ ] Déclarer les nouveaux dossiers d’images et `assets/audios/phil/` dans `pubspec.yaml`.
-- [ ] Nouvelle version de test sur le téléphone Android d'Antoine.
+- [x] Nouvelle version de test sur le téléphone Android d'Antoine. Installée sur le Xiaomi le 26 décembre (Je manifeste, étapes 1 à 6).
 - [x] **F. Je manifeste, le carnet de rêves** : `manifester/FICHE.md`. Fait en 6 étapes le 26 décembre, à valider par Antoine (voir Historique). Après les demandes 0 et A à E, ou avant si Antoine le demande.
 - [ ] Ne pas toucher aux pop-ups : nouveaux dessins à venir.
 
