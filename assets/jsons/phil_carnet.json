@@ -1,0 +1,601 @@
+{
+ "note": "Voir docs/phil/manifester/FICHE.md. Les images blanches (bureau_feuillage, toile_trame, dorure_*, sceau_*, ruban_*, papier_dechire_*) se teintent dans l’app.",
+ "couleurs_fixes": {
+  "page": "#fbf9f3",
+  "tranche_1": "#f1ecdf",
+  "tranche_2": "#e4ddcc",
+  "marge_gauche": "#f3efe4",
+  "encre_manuscrite": "#1d2f86",
+  "texte_imprime": "#3a3a34",
+  "texte_secondaire": "#6d6f68",
+  "filet": "#ddd8ca",
+  "points": "#c9c3b2",
+  "pochette": "#fff6e6",
+  "dorure_sur_clair": "#c98600"
+ },
+ "carnets": [
+  {
+   "id": "cobalt",
+   "nom": "Cobalt",
+   "toile": "#2b45d4",
+   "tranche_et_barre": "#2036ad",
+   "trame": "#4460ea",
+   "elastique": "#ffd34d",
+   "signet_et_cire": "#ffb400",
+   "cire_creux": "#dd9500",
+   "cire_relief": "#ffd76a",
+   "dorure": "#ffd95e"
+  },
+  {
+   "id": "vert",
+   "nom": "Vert",
+   "toile": "#08754f",
+   "tranche_et_barre": "#06603f",
+   "trame": "#1a8860",
+   "elastique": "#ff5a3c",
+   "signet_et_cire": "#ff5a3c",
+   "cire_creux": "#d93c20",
+   "cire_relief": "#ff8a70",
+   "dorure": "#ffd95e"
+  },
+  {
+   "id": "framboise",
+   "nom": "Framboise",
+   "toile": "#c9215f",
+   "tranche_et_barre": "#a8184e",
+   "trame": "#d93c74",
+   "elastique": "#7a58f2",
+   "signet_et_cire": "#7a58f2",
+   "cire_creux": "#5f3fd6",
+   "cire_relief": "#a78fff",
+   "dorure": "#ffd95e"
+  },
+  {
+   "id": "violet",
+   "nom": "Violet",
+   "toile": "#6b35c9",
+   "tranche_et_barre": "#5626a8",
+   "trame": "#7f4bdc",
+   "elastique": "#ffd34d",
+   "signet_et_cire": "#ff6b57",
+   "cire_creux": "#d93c20",
+   "cire_relief": "#ff9d8c",
+   "dorure": "#ffd95e"
+  },
+  {
+   "id": "corail",
+   "nom": "Corail",
+   "toile": "#d63f24",
+   "tranche_et_barre": "#b8321a",
+   "trame": "#e5583f",
+   "elastique": "#2b45d4",
+   "signet_et_cire": "#2b45d4",
+   "cire_creux": "#2036ad",
+   "cire_relief": "#7f94ff",
+   "dorure": "#ffe07a"
+  }
+ ],
+ "fonds": [
+  {
+   "id": "rose",
+   "nom": "Rose",
+   "fond": "#ffb6cf",
+   "feuillage": "#ffa3c1",
+   "texte": "#1b2560",
+   "texte_2": "#3a3f7a"
+  },
+  {
+   "id": "menthe",
+   "nom": "Menthe",
+   "fond": "#9be3c1",
+   "feuillage": "#85d8b2",
+   "texte": "#0b3a29",
+   "texte_2": "#1d5a42"
+  },
+  {
+   "id": "soleil",
+   "nom": "Soleil",
+   "fond": "#ffd45e",
+   "feuillage": "#ffc93d",
+   "texte": "#4a2a08",
+   "texte_2": "#6b4416"
+  },
+  {
+   "id": "lilas",
+   "nom": "Lilas",
+   "fond": "#d6caff",
+   "feuillage": "#c6b6ff",
+   "texte": "#2d1560",
+   "texte_2": "#4a3383"
+  },
+  {
+   "id": "ciel",
+   "nom": "Ciel",
+   "fond": "#9fe0f7",
+   "feuillage": "#86d4f0",
+   "texte": "#0f3a4f",
+   "texte_2": "#255468"
+  },
+  {
+   "id": "peche",
+   "nom": "Pêche",
+   "fond": "#ffd2b0",
+   "feuillage": "#ffc398",
+   "texte": "#4d2413",
+   "texte_2": "#6f3d28"
+  }
+ ],
+ "par_defaut": {
+  "carnet": "cobalt",
+  "fond": "rose",
+  "dorure": "phil",
+  "papier": "uni"
+ },
+ "timbres": {
+  "au_depart": [
+   "calme",
+   "confiance",
+   "amour",
+   "dev"
+  ],
+  "a_gagner": [
+   "favoris",
+   "carriere",
+   "foi",
+   "general",
+   "sarcasme"
+  ]
+ },
+ "dorures": [
+  "phil",
+  "eucalyptus",
+  "cosmos",
+  "lune",
+  "ginkgo"
+ ],
+ "papiers": [
+  {
+   "id": "uni"
+  },
+  {
+   "id": "points",
+   "pas": 18,
+   "rayon": 0.9
+  },
+  {
+   "id": "lignes",
+   "pas": 33
+  }
+ ],
+ "papiers_dechires": [
+  "#b5efd3",
+  "#ffc9ba",
+  "#d9ccff",
+  "#ffffff"
+ ],
+ "rubans": [
+  "#ffd34d",
+  "#ff6b57",
+  "#b39cff"
+ ],
+ "mots": [
+  {
+   "texte": "merci",
+   "fond": "toile",
+   "couleur": "#ffffff"
+  },
+  {
+   "texte": "possible",
+   "fond": "#ffffff",
+   "couleur": "toile"
+  },
+  {
+   "texte": "un jour",
+   "fond": "#ff6b57",
+   "couleur": "#35211a"
+  },
+  {
+   "texte": "oui",
+   "fond": "#ffd34d",
+   "couleur": "#3a3a34"
+  }
+ ],
+ "images": {
+  "bureau_feuillage": {
+   "image": "bureau_feuillage.webp",
+   "taille": [
+    390,
+    914
+   ],
+   "origine": [
+    0,
+    -70
+   ]
+  },
+  "dorure_phil": {
+   "image": "dorure_phil.webp",
+   "taille": [
+    120.0,
+    111.0
+   ],
+   "origine": [
+    15.0,
+    21.0
+   ]
+  },
+  "dorure_eucalyptus": {
+   "image": "dorure_eucalyptus.webp",
+   "taille": [
+    60.3,
+    211.0
+   ],
+   "origine": [
+    21.3,
+    0.0
+   ]
+  },
+  "dorure_cosmos": {
+   "image": "dorure_cosmos.webp",
+   "taille": [
+    88.3,
+    200.7
+   ],
+   "origine": [
+    8.3,
+    10.3
+   ]
+  },
+  "dorure_lune": {
+   "image": "dorure_lune.webp",
+   "taille": [
+    105.0,
+    108.0
+   ],
+   "origine": [
+    24.0,
+    21.0
+   ]
+  },
+  "dorure_ginkgo": {
+   "image": "dorure_ginkgo.webp",
+   "taille": [
+    101.0,
+    157.0
+   ],
+   "origine": [
+    2.0,
+    21.0
+   ]
+  },
+  "herbier_eucalyptus": {
+   "image": "herbier_eucalyptus.webp",
+   "taille": [
+    115.3,
+    402.7
+   ],
+   "origine": [
+    40.3,
+    0.0
+   ]
+  },
+  "herbier_cosmos": {
+   "image": "herbier_cosmos.webp",
+   "taille": [
+    168.0,
+    382.3
+   ],
+   "origine": [
+    16.0,
+    20.0
+   ]
+  },
+  "herbier_lavande": {
+   "image": "herbier_lavande.webp",
+   "taille": [
+    166.7,
+    390.3
+   ],
+   "origine": [
+    15.3,
+    12.0
+   ]
+  },
+  "herbier_fougere": {
+   "image": "herbier_fougere.webp",
+   "taille": [
+    127.3,
+    384.7
+   ],
+   "origine": [
+    37.3,
+    15.7
+   ]
+  },
+  "herbier_ginkgo": {
+   "image": "herbier_ginkgo.webp",
+   "taille": [
+    192.0,
+    299.0
+   ],
+   "origine": [
+    4.0,
+    40.0
+   ]
+  },
+  "timbre_general": {
+   "image": "timbre_general.webp",
+   "taille": [
+    180.0,
+    220.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "timbre_favoris": {
+   "image": "timbre_favoris.webp",
+   "taille": [
+    180.0,
+    220.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "timbre_calme": {
+   "image": "timbre_calme.webp",
+   "taille": [
+    180.0,
+    220.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "timbre_confiance": {
+   "image": "timbre_confiance.webp",
+   "taille": [
+    180.0,
+    220.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "timbre_amour": {
+   "image": "timbre_amour.webp",
+   "taille": [
+    180.0,
+    220.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "timbre_foi": {
+   "image": "timbre_foi.webp",
+   "taille": [
+    180.0,
+    220.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "timbre_sarcasme": {
+   "image": "timbre_sarcasme.webp",
+   "taille": [
+    180.0,
+    220.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "timbre_carriere": {
+   "image": "timbre_carriere.webp",
+   "taille": [
+    180.0,
+    220.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "timbre_dev": {
+   "image": "timbre_dev.webp",
+   "taille": [
+    180.0,
+    220.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "sceau_1_cire": {
+   "image": "sceau_1_cire.webp",
+   "taille": [
+    224.3,
+    224.0
+   ],
+   "origine": [
+    6.7,
+    7.3
+   ]
+  },
+  "sceau_2_creux": {
+   "image": "sceau_2_creux.webp",
+   "taille": [
+    168.0,
+    168.0
+   ],
+   "origine": [
+    36.0,
+    36.0
+   ]
+  },
+  "sceau_3_relief": {
+   "image": "sceau_3_relief.webp",
+   "taille": [
+    127.7,
+    137.0
+   ],
+   "origine": [
+    35.7,
+    22.0
+   ]
+  },
+  "stylo": {
+   "image": "stylo.webp",
+   "taille": [
+    188.3,
+    15.3
+   ],
+   "origine": [
+    0.0,
+    1.0
+   ]
+  },
+  "outil_ecrire": {
+   "image": "outil_ecrire.webp",
+   "taille": [
+    96.0,
+    117.3
+   ],
+   "origine": [
+    33.7,
+    3.0
+   ]
+  },
+  "outil_stickers": {
+   "image": "outil_stickers.webp",
+   "taille": [
+    96.0,
+    108.0
+   ],
+   "origine": [
+    24.0,
+    18.0
+   ]
+  },
+  "outil_photo": {
+   "image": "outil_photo.webp",
+   "taille": [
+    102.0,
+    120.0
+   ],
+   "origine": [
+    21.0,
+    12.0
+   ]
+  },
+  "outil_ruban": {
+   "image": "outil_ruban.webp",
+   "taille": [
+    125.3,
+    112.7
+   ],
+   "origine": [
+    9.7,
+    18.7
+   ]
+  },
+  "outil_papier": {
+   "image": "outil_papier.webp",
+   "taille": [
+    105.0,
+    120.0
+   ],
+   "origine": [
+    18.0,
+    15.0
+   ]
+  },
+  "outil_supprimer": {
+   "image": "outil_supprimer.webp",
+   "taille": [
+    84.0,
+    114.0
+   ],
+   "origine": [
+    30.0,
+    18.0
+   ]
+  },
+  "ruban_1": {
+   "image": "ruban_1.webp",
+   "taille": [
+    132.0,
+    42.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "ruban_2": {
+   "image": "ruban_2.webp",
+   "taille": [
+    180.0,
+    42.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "ruban_3": {
+   "image": "ruban_3.webp",
+   "taille": [
+    260.0,
+    42.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "papier_dechire_1": {
+   "image": "papier_dechire_1.webp",
+   "taille": [
+    298.0,
+    112.0
+   ],
+   "origine": [
+    0.0,
+    0.0
+   ]
+  },
+  "papier_dechire_2": {
+   "image": "papier_dechire_2.webp",
+   "taille": [
+    176.0,
+    165.7
+   ],
+   "origine": [
+    0.0,
+    0.3
+   ]
+  },
+  "papier_dechire_3": {
+   "image": "papier_dechire_3.webp",
+   "taille": [
+    184.0,
+    65.7
+   ],
+   "origine": [
+    0.0,
+    0.3
+   ]
+  }
+ }
+}

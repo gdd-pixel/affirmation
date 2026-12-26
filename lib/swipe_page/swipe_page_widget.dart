@@ -33,7 +33,9 @@ import '/index.dart';
 import '/lecture/lecture_feed.dart';
 import '/lecture/paysages.dart';
 import '/lecture/themes_page.dart';
-import '/swipe_page_own/swipe_page_own_widget.dart' show ManifestSection;
+import '/carnet/carnet_model.dart';
+import '/carnet/carnet_theme.dart';
+import '/carnet/carnet_view.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -204,6 +206,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     unawaited(loadHomeDecor());
     // Écran de lecture : paysage choisi et heure (jour / nuit).
     LectureTheme.instance.addListener(_onLectureTheme);
+    CarnetPrefs.instance.addListener(_onCarnet);
+    carnetHidesNav.addListener(_onCarnet);
+    unawaited(CarnetPrefs.instance.load());
     unawaited(LectureTheme.instance.load());
     unawaited(loadShopSeen());
     _accessChecked = SwipePageWidget.onboardingJustFinished ||
@@ -342,6 +347,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   void dispose() {
     homeDecor.removeListener(_onHomeWeather);
     LectureTheme.instance.removeListener(_onLectureTheme);
+    CarnetPrefs.instance.removeListener(_onCarnet);
+    carnetHidesNav.removeListener(_onCarnet);
     _nudge.dispose();
     philHomeRequests.removeListener(_showHome);
     _lifecycle.dispose();
@@ -687,14 +694,17 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     switch (mission) {
       case DailyMission.breathing:
         context.pushNamed(PratiqueWidget.routeName);
-      case DailyMission.manifestations ||
-            DailyMission.gratitude ||
-            DailyMission.selfAffirmation:
-        _showManifest(ManifestSection.journal);
+      // Carnet de rêves : la page à écrire, ou le sommaire.
+      case DailyMission.manifestations:
+        _showManifest(book: true);
+      case DailyMission.gratitude:
+        _showManifest(kind: CarnetKind.gratitude);
+      case DailyMission.selfAffirmation:
+        _showManifest(kind: CarnetKind.affirmation);
       case DailyMission.practice:
-        _showManifest(ManifestSection.practice);
+        _showManifest(kind: CarnetKind.manifestation);
       case DailyMission.lesson:
-        _showManifest(ManifestSection.learn);
+        _showManifest(lessons: true);
       case DailyMission.widget:
         _showTab(_Tab.widgets);
       case DailyMission.likes || DailyMission.readAffirmations:
@@ -708,13 +718,24 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     }
   }
 
-  /// Partie de « Je manifeste » ouverte depuis une mission.
-  ManifestSection _manifestSection = ManifestSection.learn;
+  /// Carnet de rêves ouvert depuis une mission : page à écrire, sommaire
+  /// ou « Le mot de Phil' ».
+  CarnetKind? _carnetKind;
+  bool _carnetBook = false;
+  bool _carnetLessons = false;
+  int _carnetOpenings = 0;
 
-  void _showManifest(ManifestSection section) {
-    setState(() => _manifestSection = section);
+  void _showManifest({CarnetKind? kind, bool book = false, bool lessons = false}) {
+    setState(() {
+      _carnetKind = kind;
+      _carnetBook = book;
+      _carnetLessons = lessons;
+      _carnetOpenings++;
+    });
     _showTab(_Tab.manifest);
   }
+
+  void _onCarnet() => safeSetState(() {});
 
   void _showTab(_Tab tab) {
     if (_tab == tab) {
@@ -766,6 +787,11 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
         // Écran de lecture (docs/phil/lecture) : paysage, en-tête et fil.
         final scene = LectureTheme.instance.scene;
         final lecture = !intro && tab == _Tab.feed && scene != null;
+        // Carnet de rêves (docs/phil/manifester) : plein écran, fond et barre
+        // aux couleurs choisies par l'utilisateur.
+        final carnet = !intro && tab == _Tab.manifest
+            ? CarnetPrefs.instance.look
+            : null;
 
         return StreamBuilder<List<FavoritesRecord>>(
           stream: _favoritesStream,
@@ -774,7 +800,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
 
             // Barre de navigation sans fond. Cachée quand le clavier est
             // ouvert (saisie d'une manifestation).
-            final Widget? navBar = MediaQuery.viewInsetsOf(context).bottom == 0
+            final Widget? navBar = MediaQuery.viewInsetsOf(context).bottom ==
+                        0 &&
+                    !(carnet != null && carnetHidesNav.value)
                 // Descente du ciel : sous la barre encore cachée, c'est
                 // l'herbe des collines qui monte (DailyGoalsHome), sans bloc
                 // de couleur.
@@ -791,7 +819,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                         // onglets (accueil v2).
                         child: HomeNavBar(
                           decor: homeDecor.value,
-                          color: lecture ? scene.bar : null,
+                          color: lecture
+                              ? scene.bar
+                              : carnet?.carnet.trancheEtBarre,
                           selected: intro
                               ? null
                               : switch (tab) {
@@ -812,7 +842,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                               case HomeNavTab.affirmations:
                                 _showFeed(_Feed.forYou);
                               case HomeNavTab.manifest:
-                                _showTab(_Tab.manifest);
+                                // Carnet fermé (aucune mission en cours).
+                                if (_tab != _Tab.manifest) _showManifest();
                               case HomeNavTab.breathe:
                                 context.pushNamed(PratiqueWidget.routeName);
                               case HomeNavTab.shop:
@@ -835,6 +866,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                 key: scaffoldKey,
                 backgroundColor: skyOnly
                     ? kHomeSky
+                    : carnet != null
+                    ? carnet.fond.fond
                     : lecture
                         ? scene.skyColors.first
                         : home || tab == _Tab.shop
@@ -846,6 +879,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                   duration: const Duration(milliseconds: 400),
                   decoration: skyOnly
                       ? const BoxDecoration(color: kHomeSky)
+                      : carnet != null
+                      ? BoxDecoration(color: carnet.fond.fond)
                       : lecture
                           ? BoxDecoration(color: scene.skyColors.first)
                           : home || tab == _Tab.shop
@@ -866,6 +901,15 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                         Positioned.fill(
                           child: LandscapeBackground(
                               scene: scene, nudge: _nudge),
+                        ),
+                      if (carnet != null)
+                        Positioned.fill(
+                          child: CarnetView(
+                            key: ValueKey(_carnetOpenings),
+                            initialKind: _carnetKind,
+                            openBook: _carnetBook,
+                            openLessons: _carnetLessons,
+                          ),
                         ),
                       SafeArea(
                         // Accueil : le ciel passe sous la barre d'état. La barre
@@ -955,13 +999,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                               onBack: () =>
                                                   _showFeed(_Feed.forYou))
                                           : tab == _Tab.manifest
-                                              ? SwipePageOwnWidget(
-                                                  key: ValueKey(
-                                                      _manifestSection),
-                                                  embedded: true,
-                                                  initialSection:
-                                                      _manifestSection,
-                                                )
+                                              // Le carnet est posé en
+                                              // plein écran (plus haut).
+                                              ? const SizedBox.shrink()
                                               : tab == _Tab.widgets
                                                   ? const WidgetsPageWidget(
                                                       embedded: true)
@@ -1006,11 +1046,17 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                 // Autres onglets : la barre sous la page.
                                 // Sur l'accueil, elle est posée sur la page
                                 // (plus bas), qui défile dessous.
-                                if (navBar != null && !home && tab != _Tab.shop)
+                                if (navBar != null &&
+                                    !home &&
+                                    tab != _Tab.shop &&
+                                    tab != _Tab.manifest)
                                   navBar,
                               ],
                             ),
-                            if (navBar != null && (home || tab == _Tab.shop))
+                            if (navBar != null &&
+                                (home ||
+                                    tab == _Tab.shop ||
+                                    tab == _Tab.manifest))
                               Positioned(
                                 left: 0.0,
                                 right: 0.0,

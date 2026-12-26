@@ -16,6 +16,10 @@ import '/components/accueil_v2/daily_goals_home_v2.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/accueil_v2/phil_rig.dart';
 import '/backend/schema/enums/enums.dart';
+import '/carnet/carnet_model.dart';
+import '/carnet/carnet_store.dart';
+import '/carnet/carnet_theme.dart';
+import '/carnet/carnet_view.dart';
 import '/categories/categories_mosaic.dart';
 import '/components/category_meta.dart';
 import '/lecture/lecture_feed.dart';
@@ -99,6 +103,8 @@ Future<void> main() async {
   // ignore: invalid_use_of_visible_for_testing_member
   LectureTheme.instance.debugSet(_env('LIEU', 'collines'),
       LandscapeMode.values.firstWhere((m) => m.name == _env('MODE', 'auto')));
+  // Carnet : CARNET=cobalt FOND=rose DORURE=phil START=sommaire|edit:...
+  await _setupCarnet();
   // AUTO=1 : la mission suivante est accomplie après 4 s (comme au retour
   // d'un exercice).
   if (_env('AUTO', '0') == '1') {
@@ -138,6 +144,7 @@ class _Preview extends StatelessWidget {
             item: PhilShop.instance.catalog!.item(_env('ITEM', 'pull'))!,
             initialColor: _env('COLOR', '') == '' ? null : _env('COLOR', '')),
         'categories' => const _Categories(),
+        'carnet' => const _Carnet(),
         'lecture' => const _Lecture(),
         'themes' => const ThemesPage(),
         'apercu' => ThemePreviewPage(
@@ -331,6 +338,87 @@ class _CategoriesState extends State<_Categories> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+Future<void> _setupCarnet() async {
+  final catalog = await CarnetCatalog.load();
+  // ignore: invalid_use_of_visible_for_testing_member
+  CarnetPrefs.instance.debugSet(
+    catalog,
+    CarnetChoice(
+      carnet: _env('CARNET', 'cobalt'),
+      fond: _env('FOND', 'rose'),
+      dorure: _env('DORURE', 'phil'),
+      prenom: _env('PRENOM', 'Camille'),
+      coverOffered: true,
+    ),
+  );
+  // ignore: invalid_use_of_visible_for_testing_member
+  CarnetView.debugStart = _env('START', 'cover');
+  final now = DateTime.now();
+  final count = int.parse(_env('PAGES', '12'));
+  const samples = [
+    (CarnetKind.manifestation, 'un appartement lumineux, avec un balcon plein de plantes.',
+        'libre et fière.', 'visiter deux annonces samedi matin.'),
+    (CarnetKind.gratitude, 'le café avec Lina, le soleil du matin.', '', ''),
+    (CarnetKind.affirmation, 'plus forte que mes peurs.', '', ''),
+    (CarnetKind.ressenti, 'J’ai eu peur de l’entretien, et j’y suis allée quand même.', '', ''),
+  ];
+  final pages = [
+    for (var i = 0; i < count; i++)
+      CarnetPage(
+        id: 'p$i',
+        kind: samples[i % samples.length].$1,
+        text: samples[i % samples.length].$2,
+        feeling: samples[i % samples.length].$3,
+        step: samples[i % samples.length].$4,
+        createdAt: now.subtract(Duration(days: 2 + i * 3)),
+        paper: 'uni',
+        arrivedAt: i == 3 ? now : null,
+      ),
+  ];
+  final store = MemoryCarnetStore(pages)
+    ..debugPagesKept = count
+    ..debugArrived = 1;
+  CarnetStore.instance = store;
+  CarnetPages.reset();
+}
+
+/// Carnet de rêves, comme dans l'onglet « Je manifeste ».
+class _Carnet extends StatelessWidget {
+  const _Carnet();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([CarnetPrefs.instance, carnetHidesNav]),
+      builder: (context, _) {
+        final look = CarnetPrefs.instance.look!;
+        return Scaffold(
+          backgroundColor: look.fond.fond,
+          resizeToAvoidBottomInset: false,
+          body: Stack(
+            children: [
+              const Positioned.fill(child: CarnetView()),
+              if (!carnetHidesNav.value)
+                Positioned(
+                  left: 0.0,
+                  right: 0.0,
+                  bottom: 0.0,
+                  child: HomeNavBar(
+                    decor: homeDecor.value,
+                    color: look.carnet.trancheEtBarre,
+                    selected: HomeNavTab.manifest,
+                    onTap: (_) {},
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -1,6 +1,8 @@
 import '/backend/phil_coins.dart';
 import '/backend/phil_shop.dart';
 import '/lecture/paysages.dart';
+import '/carnet/carnet_store.dart';
+import '/carnet/carnet_theme.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
@@ -77,6 +79,9 @@ class _MyAppState extends State<MyApp> {
     PhilCoins.instance.onUserDocument(user);
     PhilShop.instance.onUserDocument(user);
     LectureTheme.instance.onUserDocument(user);
+    CarnetPrefs.instance.onUserDocument(user);
+    final carnetStore = CarnetStore.instance;
+    if (carnetStore is FirestoreCarnetStore) carnetStore.onUserDocument(user);
   });
   final fcmTokenSub = fcmTokenUserStream.listen((_) {});
 

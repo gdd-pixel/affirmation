@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '/carnet/carnet_store.dart';
+
 /// Sous-collections de `users/{uid}` (favoris, playlists, check-ins…).
 const _userCollections = [
   'favorites',
@@ -33,6 +35,8 @@ Future<DeleteAccountResult> deleteAccount() async {
         await doc.reference.delete();
       }
     }
+    // Photos du carnet, gardées seulement sur le téléphone.
+    await CarnetPhotos.deleteAll();
     try {
       await user.delete();
     } on FirebaseAuthException catch (e) {

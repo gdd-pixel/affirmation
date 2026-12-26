@@ -78,9 +78,12 @@ dependencies:
   google_sign_in_platform_interface: 2.5.0
   google_sign_in_web: 0.12.4+4
   home_widget: 0.7.0
+  image: 4.2.0
+  image_picker: 1.2.3
   in_app_review: ^2.0.12
   intl: 0.20.2
   json_path: 0.7.2
+  just_audio: 0.10.6
   lottie: 3.1.2
   page_transition: 2.1.0
   path_provider: 2.1.4
@@ -137,7 +140,6 @@ dependency_overrides:
 dev_dependencies:
   flutter_launcher_icons: 0.13.1
   flutter_lints: 4.0.0
-  image: 4.2.0
   lints: 4.0.0
   flutter_test:
     sdk: flutter
@@ -175,12 +177,14 @@ flutter:
     - assets/images/boutique/meubles/
     - assets/images/boutique/vetements/
     - assets/images/boutique/vignettes/
+    - assets/images/carnet/
     - assets/images/categories/
     - assets/images/lecture/
     - assets/images/lecture/paysages/
     - assets/images/lecture/vignettes/
     - assets/videos/
     - assets/audios/
+    - assets/audios/phil/
     - assets/rive_animations/
     - assets/pdfs/
     - assets/jsons/
@@ -196,6 +200,14 @@ flutter:
     - family: 'Motter Corpus'
       fonts:
         - asset: assets/fonts/Motter_Corpus_ITC_Regular.otf
+    - family: 'Newsreader'
+      fonts:
+        - asset: assets/fonts/Newsreader-VF.ttf
+        - asset: assets/fonts/Newsreader-Italic-VF.ttf
+          style: italic
+    - family: 'La Belle Aurore'
+      fonts:
+        - asset: assets/fonts/LaBelleAurore-Regular.ttf
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

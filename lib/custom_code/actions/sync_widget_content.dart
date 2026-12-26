@@ -16,6 +16,7 @@ import 'package:home_widget/home_widget.dart';
 
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/grammatical_gender.dart';
+import '/carnet/carnet_model.dart';
 
 Future<String> syncWidgetContent() async {
   // IMPORTANT :
@@ -297,9 +298,10 @@ Future<List<String>> _loadSubcollectionTexts({
 
     final Map<String, dynamic> data = rawData;
 
-    // Les gratitudes du journal ne sont pas des affirmations : pas sur le
-    // widget.
-    if (data['kind'] == 'gratitude') {
+    // Les gratitudes du journal ne sont pas des affirmations, et les
+    // ressentis du carnet sont intimes : jamais sur le widget (ni une page
+    // libre sans texte).
+    if (!CarnetPage.showInWidget(data)) {
       continue;
     }
 

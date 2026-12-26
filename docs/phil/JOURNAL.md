@@ -32,12 +32,15 @@ Phil'O est un compagnon dont on prend soin pour sa santé mentale. Pas de suivi 
 | Partie | Contenu | Visuel |
 |---|---|---|
 | Accueil | Phil' vit dans son décor, son humeur suit les missions | **Validé**, voir `accueil/FICHE.md` |
-| Boutique, vêtements | 12 vêtements et 3 tenues, 6 couleurs, à essayer et acheter | **À coder**, voir `boutique/FICHE.md` |
+| Boutique, vêtements | 12 vêtements et 3 tenues, 6 couleurs, à essayer et acheter | **À coder**, voir `boutique/FICHE.md` puis `boutique/ANIMATIONS.md` |
 | Boutique, meubles | 10 meubles, 6 couleurs, posés dans la cabane. Seul endroit où le décor change | **À coder**, voir `boutique/FICHE.md` |
 | Lecture des affirmations et thèmes | 8 paysages, jour et nuit | **À coder**, voir `lecture/FICHE.md` |
 | Catégories | Mosaïque, Phil' en scène dans chaque catégorie | **À coder**, voir `categories/FICHE.md` |
 | Missions | Moteur existant de l'app, rapportent des pièces et font monter l'humeur | **Validé** sur l'accueil |
-| Respiration | Phil' guide inspire, retiens, expire | Animations validées dans l'aperçu |
+| Respiration | Choix du rythme, séance guidée par Phil', fin | **À refaire de A à Z**, voir `respiration/FICHE.md` |
+| Vie de l'app | Pièces qui volent, décors animés, vibrations, sons | **À coder**, voir `vie/FICHE.md` |
+| Pop-ups | Mission accomplie, série de jours, missions du jour finies | En cours de dessin, Studio et Antoine. Ne pas commencer |
+| Je manifeste | Un carnet de rêves à remplir et à décorer, carnet cobalt sur fond rose par défaut | **À coder**, voir `manifester/FICHE.md`. Design choisi, animations à valider dans l'app |
 | Série de jours | Jours passés ensemble | À valider |
 
 Antoine valide d'abord avec Studio les visuels de l'accueil, de la boutique et des animations de base. Le reste se fait en autonomie.
@@ -55,7 +58,9 @@ S'inspirer des mécaniques de Catzy, sans reprendre ses dessins, ses textes ni s
 - Expressions : actuelle, neutre, joie, grand rire, tendresse, tristesse, surprise, plus ronchon et joyeux dessinées pour l'accueil.
 - L'humeur de Phil' suit les missions du jour : triste à zéro, aux anges quand tout est fait.
 - Style : stickers à bande blanche épaisse, sol uni derrière l'interface, décors à grandes formes simples, boutons en relief, police Rubik.
-- Rien ne bouge en permanence dans la page Catégories : Phil' y réagit seulement au défilement.
+- **Aucune animation à l'intérieur des cartes de catégories** (24 décembre, remplace le mouvement au défilement).
+- Une app vivante : retours au toucher, vibrations, petits bruitages, quelques éléments de décor animés, sans en faire trop.
+- Je manifeste : un vrai carnet, adulte et coloré, pas une suite de boutons. L'utilisateur change la couleur du carnet et le fond dans l'app, séparément.
 - Bras et jambes gardent toujours les mêmes proportions, quelle que soit la pose.
 - S'inspirer de Finch et de Catzy pour la façon de faire, sans copier : pas de menu burger, pas de trois petits points sur les missions.
 
@@ -97,7 +102,7 @@ Pour toute autre transition, passer par le plus court chemin, environ 170 ms par
 
 « Fait » veut dire reporté dans Rive et contrôlé sur image fixe. Antoine n'a pas encore validé le rendu en mouvement dans Rive.
 
-Respiration : 3 cycles de `breathe_in`, `breathe_hold`, `breathe_out`, puis `ask_happy`.
+Respiration dans l'app : une seule valeur pilote Phil', voir `respiration/FICHE.md`, point 2.
 
 ## À savoir pour l'intégration
 
@@ -116,7 +121,10 @@ Respiration : 3 cycles de `breathe_in`, `breathe_hold`, `breathe_out`, puis `ask
 | `accueil/animations.json` | Pivots, clés et durées de toutes les animations |
 | `accueil/pluie.json` | Gouttes de la forêt |
 | `accueil/sources_svg/` | Sources vectorielles des images |
-| `boutique/`, `lecture/`, `categories/` | Une fiche et ses captures par écran |
+| `boutique/`, `lecture/`, `categories/`, `respiration/`, `vie/`, `manifester/` | Fiches, captures et vidéos |
+| `../../assets/jsons/phil_boutique_animations.json`, `phil_decor_vivant.json`, `phil_respiration.json` | Animations de la boutique, décors animés, séance |
+| `../../assets/jsons/phil_carnet.json`, `../../assets/images/carnet/` | Couleurs, listes et images du carnet |
+| `../../assets/audios/phil/` | Bruitages |
 | `../../assets/images/boutique/`, `lecture/`, `categories/` | Images de ces écrans |
 | `../../assets/jsons/phil_boutique.json`, `phil_paysages.json`, `phil_categories.json` | Catalogue, paysages et mosaïque, à lire dans l'app |
 | `../../assets/images/accueil_v2/` | Images à utiliser dans l'app : `decors/`, `stickers/`, `phil/` |
@@ -135,12 +143,24 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 ## Demandes ouvertes
 
 **Pour Code**
+- [x] **0. Pousser sur GitHub** la branche `ecrans-v2` et le journal. Fait le 24 décembre, puis le 26 décembre (`c20f155`).
+- [ ] **A. Catégories** : retirer tout mouvement dans les cartes, `categories/FICHE.md`, point 4. Rapide, à faire en premier.
+- [ ] **B. Sons, vibrations et leurs réglages** : `vie/FICHE.md`, points 3 et 4. Les écrans suivants s'en servent.
+- [ ] **C. Animations de la boutique** : `boutique/ANIMATIONS.md`.
+- [ ] **D. Respiration de A à Z** : `respiration/FICHE.md`.
+- [ ] **E. Pièces au compteur et décors animés** : `vie/FICHE.md`, points 1 et 2.
+- [ ] Déclarer les nouveaux dossiers d’images et `assets/audios/phil/` dans `pubspec.yaml`.
+- [ ] Nouvelle version de test sur le téléphone Android d'Antoine.
+- [ ] **F. Je manifeste, le carnet de rêves** : `manifester/FICHE.md`. Après les demandes 0 et A à E, ou avant si Antoine le demande.
+- [ ] Ne pas toucher aux pop-ups : nouveaux dessins à venir.
+
+Demandes du 23 décembre, à cocher si c'est fait :
 - [x] **1. Boutique**, en suivant `boutique/FICHE.md`. Commencer par la fusion des pièces (point 6 de la fiche) : la règle actuelle peut rendre les pièces dépensées. Fait, à valider par Antoine (voir Historique, 24 décembre, Code).
 - [x] **2. Lecture des affirmations et thèmes**, en suivant `lecture/FICHE.md`. Fait, à valider par Antoine (voir Historique, 24 décembre, Code, lecture).
 - [x] **3. Catégories**, en suivant `categories/FICHE.md`. Fait, à valider par Antoine (voir Historique, 24 décembre, Code, catégories).
 - [x] **4. Accueil** (fait avec la boutique, voir Historique, 24 décembre, Code, boutique) : remplacer les cinq décors par les versions `*_haut.png` (390 × 914, posées à y = −70) et retirer le miroir. Utiliser `bouche_sourire` pour la joie. Afficher les vêtements portés et les meubles choisis.
 - [x] Déclarer les nouveaux dossiers d'images dans `pubspec.yaml`.
-- [ ] Préparer une nouvelle version de test pour le téléphone d'Antoine.
+- [x] Préparer une nouvelle version de test pour le téléphone d'Antoine. Installée sur le Xiaomi le 24 décembre.
 - [x] **Priorité : intégrer le nouvel accueil** en suivant `accueil/FICHE.md`, sur la branche `accueil-v2`. Fait, à valider par Antoine (voir Historique, 23 décembre, Code).
 - [x] Préparer une version de test pour le téléphone d'Antoine.
 - [x] Noter ici ce qui n'a pas pu être fait à l'identique (voir Historique).
@@ -159,8 +179,12 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] **Boutique, cœurs et étoiles de l'achat** : pas d'image livrée. Code les dessine (cœur rose bordé de blanc, étoile jaune pâle à quatre branches, d'après la capture 05). Livrer des images si le dessin ne convient pas.
 - [ ] **Thèmes, couronne** : pas d'image livrée pour la couronne des cartes et du bouton « Débloquer ce thème ». Code la dessine (couronne jaune cernée d'encre). Livrer une image si le dessin ne convient pas.
 - [ ] **Boutique, taille des vignettes dans les cartes** : la fiche dit 88 × 66 (88 × 100 pour les tenues), mais sur les captures les vignettes sont plus grandes que ce cadre. Code les affiche à la taille mesurée : 95 pour les vêtements, 107 pour les tenues, 72 pour les meubles. Confirmer ou corriger.
+- [ ] **Carnet, photo derrière la couverture fermée** (capture 01) : pas d'image livrée. Code met deux cartes unies (blanche et pêche) en provisoire. Livrer l'image, ou dire s'il faut montrer la dernière photo de l'utilisateur.
 
 **Pour Antoine**
+- [ ] Je manifeste : valider les animations dans l'app, et dire si les photos doivent être sauvegardées en ligne plus tard (coût et règles Firebase à prévoir).
+- [ ] Écouter les bruitages et dire lesquels changer.
+- [ ] Respiration : une couleur par rythme, proposition de Studio à confirmer dans l'app.
 - [ ] Tester l'accueil dans l'app (version de test installée sur l'iPhone, voir Historique).
 - [ ] Confirmer les choix de la section 9 de la fiche : décor affiché, pièces, onglets, bouton plus.
 - [ ] Boutique : un achat par couleur, ou un achat débloque les six ? En attendant, un achat par couleur.
@@ -170,6 +194,29 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 26 décembre 2026, Code, Je manifeste, étape 1 : couverture et couleurs (branche `ecrans-v2`)
+- **Carnet fermé** (`lib/carnet/`) : fond uni et feuillage teinté, carnet penché de −1,5°, toile et trame, dos, cadre doré, titre, dorure, prénom, élastique, eucalyptus, stylo, « Touche le carnet pour l'ouvrir », nombre de pages et de rêves arrivés, « Changer la couverture ». Il remplace les onglets Apprendre, Pratiquer et Mon journal dans « Je manifeste ». L'ancien écran (`lib/swipe_page_own/`) est gardé dans le code, plus affiché.
+- **Couleurs** : tout vient de `phil_carnet.json` (aucune couleur du carnet en dur). Carnet et fond se choisissent séparément dans « Ma couverture », avec la dorure, le titre et le prénom (24 caractères). Fondu de 350 ms, 200 ms si « Réduire les animations ». Enregistré dans `users.carnet`, et aussi sur le téléphone. La barre de navigation prend la couleur `tranche_et_barre` du carnet.
+- **Polices embarquées** : Newsreader (police variable, la taille optique suit la taille du texte) et La Belle Aurore. Les accents, œ, l'apostrophe et le point médian sont présents dans les deux.
+- **Mise à l'échelle** : les captures sont placées sous la barre d'état, puis réduites pour tenir sur l'écran (×0,89 sur un iPhone 16e).
+- **Contrôlé** sur simulateur, superposé aux captures : 01 (écart moyen 15 sur 255, surtout la barre d'état absente des captures), 08 (6,8) et 08c Framboise sur Soleil (11,8). 8 tests automatiques : catalogue complet et images présentes, les 30 mélanges carnet × fond, anciens écrits lus sans réécriture, ressentis jamais dans le widget, brouillon, timbres, mission « Créer une intention », dates.
+- **Provisoire** : la photo qui dépasse derrière le carnet fermé (aucune image livrée, voir « Pour Studio »). Le champ « Prénom » est sous « Titre » dans « Ma couverture » : il faut faire défiler le panneau pour le voir (la capture 08 ne montre que le titre).
+
+### 26 décembre 2026, Studio, Je manifeste
+- **Choix d'Antoine** : le carnet cobalt sur fond rose, avec la couleur du carnet et le fond modifiables dans l'app. Il a écarté une première version trop enfantine et une deuxième aux couleurs trop ternes : garder un rendu adulte et des couleurs vives.
+- **Livré** : une fiche, 20 captures, une vidéo avec les sons, 37 images, 7 sons, `phil_carnet.json`.
+- **Décidé par Studio, à confirmer** : photos gardées sur le téléphone, ressentis jamais dans le widget, timbre toutes les 3 pages, leçons rangées dans « Le mot de Phil' ».
+- **Non contrôlé** : rien n'a été testé dans l'app. Les sons n'ont pas été écoutés.
+- **Attendu de Code** : la demande F, avec un compte rendu ici.
+
+### 24 décembre 2026, Studio, boutique animée, respiration et vie de l'app
+- **Retour d'Antoine** après le test sur son téléphone Android : la boutique manque d'animation (vendeurs, changement de vêtement), les catégories doivent rester fixes. Il demande aussi la respiration à refaire de A à Z, des pièces qui vont au compteur, quelques décors animés, des vibrations et des bruitages. Envoyé à coder à sa demande.
+- **Livré** : 3 fiches, la fiche des catégories corrigée, 3 vidéos avec le son, 28 captures, les marchands en calques, les décors séparés, les images de la respiration, 24 bruitages, 3 fichiers de réglages.
+- **Contrôlé** : vidéos relues image par image, décors et marchands recomposés à partir des fichiers livrés.
+- **Non contrôlé** : rien n'a été testé dans l'app ni sur un téléphone. Les sons n'ont pas été écoutés. Antoine n'a pas encore vu ces versions au moment de l'envoi.
+- **En cours avec Antoine** : les pop-ups (mission accomplie, série, missions du jour) et la refonte de « Je manifeste ».
+- **Attendu de Code** : les demandes 0, puis A à E, avec un compte rendu ici après chacune.
 
 ### 24 décembre 2026, Code, catégories (branche `ecrans-v2`)
 - **Mosaïque** (`lib/categories/categories_mosaic.dart`) : 12 cartes placées d'après `phil_categories.json` (rien en dur), agrandies d'après la largeur de l'écran. Chaque carte a trois calques : fond, Phil' qui dépasse en haut, devant. Contour blanc, ou jaune si la carte est cochée, inclinaison, titre sur une ou deux lignes. En haut à droite : coche, couronne ou chevron pour les favoris. Au toucher, la carte et la coche rebondissent.
