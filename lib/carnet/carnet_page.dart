@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'carnet_chrome.dart';
+import 'carnet_elements.dart';
 import 'carnet_model.dart';
 import 'carnet_theme.dart';
 
@@ -230,7 +231,6 @@ class CarnetPageCanvas extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: CarnetFonts.printed(19.0, c.texteImprime)),
             ),
-          if (elements != null) Positioned.fill(child: elements!),
           Positioned(
             left: CarnetMetrics.left,
             width: width,
@@ -255,6 +255,12 @@ class CarnetPageCanvas extends StatelessWidget {
                 CarnetMetrics.stepBaseline + CarnetMetrics.answerGap, c.encre,
                 lines: 2),
           ],
+          // Éléments posés : par-dessus le texte, comme dans un vrai carnet.
+          if (part == 0)
+            Positioned.fill(
+              child: elements ??
+                  CarnetElementsLayer(elements: page.elements, look: look),
+            ),
           if (overlay != null) Positioned.fill(child: overlay!),
           Positioned(
             left: 0.0,

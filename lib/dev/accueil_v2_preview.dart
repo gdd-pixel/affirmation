@@ -376,8 +376,69 @@ Future<void> _setupCarnet() async {
         feeling: samples[i % samples.length].$3,
         step: samples[i % samples.length].$4,
         createdAt: now.subtract(Duration(days: 2 + i * 3)),
-        paper: 'uni',
-        arrivedAt: i == 3 ? now : null,
+        paper: i == 3 ? 'points' : 'uni',
+        arrivedAt: i == 4 ? now : null,
+        elements: i == 0
+            ? const [
+                CarnetElement(
+                    id: 'e1',
+                    type: CarnetElementType.sticker,
+                    ref: 'herbier_eucalyptus',
+                    x: _sx,
+                    y: _sy,
+                    rotation: _sr,
+                    scale: _ss),
+                CarnetElement(
+                    id: 'e2',
+                    type: CarnetElementType.photo,
+                    ref: 'exemple_900x1000.jpg',
+                    x: 216.0,
+                    y: 311.0,
+                    rotation: 0.04,
+                    scale: 1.11,
+                    order: 1,
+                    ribbon: 0xFFFFD34D),
+              ]
+            : i == 3
+                ? const [
+                    CarnetElement(
+                        id: 'f1',
+                        type: CarnetElementType.papier,
+                        ref: 'papier_dechire_1',
+                        x: 115.5,
+                        y: 237.0,
+                        rotation: -0.01,
+                        color: 0xFFD9CCFF,
+                        text: 'fière de moi'),
+                    CarnetElement(
+                        id: 'f2',
+                        type: CarnetElementType.sticker,
+                        ref: 'herbier_lavande',
+                        x: 271.5,
+                        y: 260.5,
+                        scale: 1.06,
+                        order: 1),
+                    CarnetElement(
+                        id: 'f3',
+                        type: CarnetElementType.photo,
+                        ref: 'exemple_900x1000.jpg',
+                        x: 273.0,
+                        y: 423.5,
+                        rotation: 0.05,
+                        scale: 0.71,
+                        order: 2,
+                        ribbon: 0xFFB39CFF),
+                    CarnetElement(
+                        id: 'f4',
+                        type: CarnetElementType.timbre,
+                        ref: 'timbre_confiance',
+                        x: 63.0,
+                        y: 546.0,
+                        rotation: -0.06,
+                        scale: 1.05,
+                        order: 3),
+                  ]
+                : const [],
       ),
   ];
   final store = MemoryCarnetStore(pages)
@@ -386,6 +447,8 @@ Future<void> _setupCarnet() async {
   CarnetStore.instance = store;
   CarnetPages.reset();
 }
+
+const _sx = 86.0, _sy = 303.0, _sr = -0.13, _ss = 0.95;
 
 /// Carnet de rêves, comme dans l'onglet « Je manifeste ».
 class _Carnet extends StatelessWidget {

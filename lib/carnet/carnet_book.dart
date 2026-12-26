@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '/backend/daily_missions.dart';
 import '/backend/user_stats.dart';
@@ -7,10 +8,13 @@ import '/components/daily_missions_ui.dart';
 import '/custom_code/actions/index.dart' as actions;
 import '/custom_code/phil_haptics.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'carnet_chrome.dart';
+import 'carnet_elements.dart';
 import 'carnet_model.dart';
 import 'carnet_page.dart';
+import 'carnet_pochette.dart';
 import 'carnet_store.dart';
 import 'carnet_theme.dart';
 import 'carnet_view.dart';
@@ -62,6 +66,14 @@ class CarnetBookState extends State<CarnetBook> {
   /// Page lue (identifiant).
   String? _readId;
 
+  /// Décoration : élément choisi, feuille ouverte, dernier outil.
+  String? _selected;
+  CarnetSheet? _sheet;
+  PochetteTab _tab = PochetteTab.tout;
+  String? _tool;
+  bool _picking = false;
+  final _random = math.Random();
+
   @override
   void initState() {
     super.initState();
@@ -72,8 +84,20 @@ class CarnetBookState extends State<CarnetBook> {
       c.addListener(_onEdit);
     }
     for (final f in [_textFocus, _feelingFocus, _stepFocus]) {
-      f.addListener(() => setState(() {}));
+      f.addListener(() {
+        // Écrire désélectionne l'élément choisi.
+        if (f.hasFocus) {
+          _selected = null;
+          _sheet = null;
+          _tool = null;
+        }
+        setState(() {});
+      });
     }
+    // Dossier des photos prêt : les tirages s'affichent sans attendre.
+    unawaited(CarnetPhotos.dir().then((_) {
+      if (mounted) setState(() {});
+    }));
     final debug = CarnetView.debugStart;
     if (debug.startsWith('edit:')) {
       WidgetsBinding.instance.addPostFrameCallback(
@@ -86,6 +110,33 @@ class CarnetBookState extends State<CarnetBook> {
           _readId = _pages[i].id;
           _setMode(BookMode.read);
         }
+      });
+    } else if (debug.startsWith('page:')) {
+      // Aperçu : page:0, page:0:pochette, page:0:select (écriture).
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (!mounted) return;
+        final parts = debug.split(':');
+        final i = int.tryParse(parts[1]) ?? 0;
+        if (i >= _pages.length) return;
+        _edit(_pages[i]);
+        final extra = parts.length > 2 ? parts[2] : '';
+        setState(() {
+          if (extra == 'pochette' || extra == 'timbres') {
+            _sheet = CarnetSheet.pochette;
+            _tool = 'stickers';
+            _tab = extra == 'timbres' ? PochetteTab.timbres : PochetteTab.tout;
+          } else if (extra == 'papier' || extra == 'rubans') {
+            _sheet =
+                extra == 'papier' ? CarnetSheet.papier : CarnetSheet.rubans;
+            _tool = extra == 'papier' ? 'papier' : 'ruban';
+          } else if (extra == 'select') {
+            _tool = 'photo';
+            _selected = _elements
+                .where((e) => e.type == CarnetElementType.photo)
+                .firstOrNull
+                ?.id;
+          }
+        });
       });
     } else if (debug == 'sommaire') {
       // Rien : le sommaire.
@@ -137,6 +188,9 @@ class CarnetBookState extends State<CarnetBook> {
     _text.text = page.text;
     _feeling.text = page.feeling;
     _step.text = page.step;
+    _selected = null;
+    _sheet = null;
+    _tool = null;
     // Le clavier s'ouvre en touchant la page (capture 03 : pas encore).
     _setMode(BookMode.edit);
   }
@@ -164,6 +218,153 @@ class CarnetBookState extends State<CarnetBook> {
   void updatePage(CarnetPage page) {
     setState(() => _page = page);
     _onEdit();
+  }
+
+  // -------------------------------------------------------------------
+  // Décoration
+
+  List<CarnetElement> get _elements => _page?.elements ?? const [];
+
+  void _setElements(List<CarnetElement> list) {
+    if (_page == null) return;
+    updatePage(_page!.copyWith(elements: list));
+  }
+
+  void _openSheet(CarnetSheet sheet, String tool, {PochetteTab? tab}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    PhilHaptics.selectionClick();
+    setState(() {
+      _sheet = sheet;
+      _tool = tool;
+      if (tab != null) _tab = tab;
+    });
+  }
+
+  void _closeSheet() => setState(() => _sheet = null);
+
+  /// Pose un élément choisi dans une feuille : vers le milieu de la page,
+  /// un peu de travers, devant les autres.
+  void _addElement(CarnetElement e) {
+    final top = _elements.fold<int>(0, (m, x) => math.max(m, x.order));
+    double jitter(double v) => (_random.nextDouble() * 2 - 1) * v;
+    final placed = CarnetElement(
+      id: e.id,
+      type: e.type,
+      ref: e.ref,
+      x: kPageWidth / 2 + jitter(30.0),
+      y: 330.0 + jitter(50.0),
+      rotation: jitter(e.type == CarnetElementType.photo ? 0.05 : 0.09),
+      order: top + 1,
+      text: e.text,
+      color: e.color,
+      ribbon: e.ribbon,
+    );
+    setState(() {
+      _sheet = null;
+      _selected = placed.id;
+    });
+    _setElements([..._elements, placed]);
+    if (placed.type == CarnetElementType.papier) _writeOnPaper(placed);
+  }
+
+  void _changeElement(CarnetElement e) =>
+      _setElements([for (final x in _elements) x.id == e.id ? e : x]);
+
+  void _removeElement(String id) {
+    setState(() => _selected = null);
+    _setElements([
+      for (final x in _elements)
+        if (x.id != id) x
+    ]);
+  }
+
+  /// Poignée « devant ou derrière » : passe devant tout, ou derrière tout
+  /// s'il est déjà devant.
+  void _reorderElement(String id) {
+    final list = _elements;
+    final e = list.firstWhere((x) => x.id == id);
+    final top = list.fold<int>(e.order, (m, x) => math.max(m, x.order));
+    final bottom = list.fold<int>(e.order, (m, x) => math.min(m, x.order));
+    final front =
+        e.order == top && list.where((x) => x.order == top).length == 1;
+    _changeElement(e.copyWith(order: front ? bottom - 1 : top + 1));
+  }
+
+  Future<void> _addPhoto() async {
+    if (_picking) return;
+    _picking = true;
+    try {
+      // Sélecteur du système : il ne demande pas l'accès à toute la galerie.
+      final picked = await ImagePicker()
+          .pickImage(source: ImageSource.gallery, maxWidth: 2400);
+      if (picked == null || !mounted) return;
+      final name = await CarnetPhotos.import(picked.path);
+      if (name == null || !mounted) return;
+      final ribbons = widget.look.catalog.ribbonColors;
+      final count =
+          _elements.where((e) => e.type == CarnetElementType.photo).length;
+      _addElement(CarnetElement(
+        id: newCarnetId(),
+        type: CarnetElementType.photo,
+        ref: name,
+        x: 0,
+        y: 0,
+        ribbon: ribbons[count % ribbons.length].toARGB32(),
+      ));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+            content: Text('Cette photo n’a pas pu être ajoutée.')));
+      }
+    } finally {
+      _picking = false;
+    }
+  }
+
+  /// Ruban choisi : sur la photo choisie, sinon collé seul.
+  void _pickRibbon(CarnetElement e) {
+    final sel = _elements.where((x) => x.id == _selected).firstOrNull;
+    if (sel != null && sel.type == CarnetElementType.photo) {
+      setState(() => _sheet = null);
+      _changeElement(sel.copyWith(ribbon: e.color));
+      return;
+    }
+    _addElement(e);
+  }
+
+  Future<void> _writeOnPaper(CarnetElement e) async {
+    final c = widget.look.catalog;
+    final controller = TextEditingController(text: e.text ?? '');
+    final text = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: c.page,
+        title: Text('Écrire sur le papier',
+            style: CarnetFonts.printed(20.0, widget.look.carnet.toile)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 80,
+          maxLines: 3,
+          minLines: 1,
+          cursorColor: widget.look.carnet.toile,
+          style: CarnetFonts.hand(24.0, c.encre),
+          decoration: const InputDecoration(border: InputBorder.none),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annuler')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              child: const Text('OK')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || !mounted) return;
+    final current = _elements.where((x) => x.id == e.id).firstOrNull;
+    if (current != null) _changeElement(current.copyWith(text: text));
   }
 
   Future<void> _save() async {
@@ -384,6 +585,21 @@ class CarnetBookState extends State<CarnetBook> {
                               textFocus: _textFocus,
                               feelingFocus: _feelingFocus,
                               stepFocus: _stepFocus,
+                              onBackground: _selected == null
+                                  ? null
+                                  : () => setState(() => _selected = null),
+                              elements: CarnetElementsLayer(
+                                elements: page.elements,
+                                look: look,
+                                selected: _selected,
+                                screenScale: f.k,
+                                onSelect: (id) =>
+                                    setState(() => _selected = id),
+                                onChange: _changeElement,
+                                onRemove: _removeElement,
+                                onReorder: _reorderElement,
+                                onEditText: _writeOnPaper,
+                              ),
                             ),
                       BookMode.read => page == null
                           ? const SizedBox.shrink()
@@ -441,7 +657,7 @@ class CarnetBookState extends State<CarnetBook> {
             ),
           ),
         ),
-        if (_mode != BookMode.sommaire && keyboard == 0)
+        if (_mode != BookMode.sommaire && keyboard == 0 && _sheet == null)
           Positioned(
             left: 0.0,
             right: 0.0,
@@ -453,21 +669,43 @@ class CarnetBookState extends State<CarnetBook> {
                       CarnetTool(
                         image: 'outil_ecrire',
                         label: 'Écrire',
-                        active: _textFocus.hasFocus ||
-                            _feelingFocus.hasFocus ||
-                            _stepFocus.hasFocus,
-                        onTap: () => _textFocus.requestFocus(),
+                        // Outil par défaut (captures 03 et 05).
+                        active: _tool == null,
+                        onTap: () {
+                          setState(() {
+                            _tool = null;
+                            _selected = null;
+                          });
+                          _textFocus.requestFocus();
+                        },
                       ),
                       CarnetTool(
-                          image: 'outil_stickers',
-                          label: 'Stickers',
-                          onTap: () {}),
+                        image: 'outil_stickers',
+                        label: 'Stickers',
+                        active: _tool == 'stickers',
+                        onTap: () => _openSheet(
+                            CarnetSheet.pochette, 'stickers',
+                            tab: PochetteTab.tout),
+                      ),
                       CarnetTool(
-                          image: 'outil_photo', label: 'Photo', onTap: () {}),
+                        image: 'outil_photo',
+                        label: 'Photo',
+                        active: _tool == 'photo',
+                        onTap: () => _openSheet(CarnetSheet.pochette, 'photo',
+                            tab: PochetteTab.photos),
+                      ),
                       CarnetTool(
-                          image: 'outil_ruban', label: 'Ruban', onTap: () {}),
+                        image: 'outil_ruban',
+                        label: 'Ruban',
+                        active: _tool == 'ruban',
+                        onTap: () => _openSheet(CarnetSheet.rubans, 'ruban'),
+                      ),
                       CarnetTool(
-                          image: 'outil_papier', label: 'Papier', onTap: () {}),
+                        image: 'outil_papier',
+                        label: 'Papier',
+                        active: _tool == 'papier',
+                        onTap: () => _openSheet(CarnetSheet.papier, 'papier'),
+                      ),
                     ],
                   )
                 : CarnetToolBar(
@@ -496,6 +734,46 @@ class CarnetBookState extends State<CarnetBook> {
                     ],
                   ),
           ),
+        if (editing && _sheet != null) ...[
+          // Toucher la page referme la feuille.
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _closeSheet,
+              onVerticalDragEnd: (d) {
+                if ((d.primaryVelocity ?? 0) > 200) _closeSheet();
+              },
+            ),
+          ),
+          Positioned(
+            left: 0.0,
+            right: 0.0,
+            bottom: 0.0,
+            child: GestureDetector(
+              onVerticalDragEnd: (d) {
+                if ((d.primaryVelocity ?? 0) > 200) _closeSheet();
+              },
+              child: CarnetSheetView(
+                key: ValueKey(_sheet),
+                sheet: _sheet!,
+                look: look,
+                initialTab: _tab,
+                paper: _page?.paper ?? catalog.defaultPaper,
+                photoSelected: _elements.any((e) =>
+                    e.id == _selected && e.type == CarnetElementType.photo),
+                onElement:
+                    _sheet == CarnetSheet.rubans ? _pickRibbon : _addElement,
+                onAddPhoto: () {
+                  _closeSheet();
+                  _addPhoto();
+                },
+                onPaper: (id) {
+                  if (_page != null) updatePage(_page!.copyWith(paper: id));
+                },
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -745,6 +1023,7 @@ class PageEditor extends StatelessWidget {
     required this.feelingFocus,
     required this.stepFocus,
     this.elements,
+    this.onBackground,
   });
 
   final CarnetPage page;
@@ -758,6 +1037,9 @@ class PageEditor extends StatelessWidget {
   final FocusNode stepFocus;
   final Widget? elements;
 
+  /// Toucher la page hors d'un élément (désélectionne).
+  final VoidCallback? onBackground;
+
   @override
   Widget build(BuildContext context) {
     final c = look.catalog;
@@ -767,7 +1049,8 @@ class PageEditor extends StatelessWidget {
     final titleOffset = page.title.isNotEmpty ? 30.0 : 0.0;
     final size = fitHandSize(
         text.text, CarnetMetrics.textRight, bottom - top - titleOffset);
-    final empty = page.copyWith(text: '', feeling: '', step: '');
+    final empty =
+        page.copyWith(text: '', feeling: '', step: '', elements: const []);
     return Stack(
       children: [
         // Fond, date, titre et questions, sans les réponses.
@@ -775,6 +1058,10 @@ class PageEditor extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
+              if (onBackground != null) {
+                onBackground!();
+                return;
+              }
               if (kind != CarnetKind.libre || text.text.isNotEmpty) {
                 textFocus.requestFocus();
               } else {
@@ -785,11 +1072,13 @@ class PageEditor extends StatelessWidget {
               page: empty,
               look: look,
               number: number,
-              elements: elements,
+              elements: const SizedBox.shrink(),
             ),
           ),
         ),
-        if (text.text.isEmpty && !textFocus.hasFocus && kind != CarnetKind.libre)
+        if (text.text.isEmpty &&
+            !textFocus.hasFocus &&
+            kind != CarnetKind.libre)
           // Curseur dessiné tant que la page n'est pas touchée.
           Positioned(
             left: CarnetMetrics.left - 1.0,
@@ -799,7 +1088,8 @@ class PageEditor extends StatelessWidget {
             child: ColoredBox(color: look.carnet.toile),
           ),
         Positioned(
-          left: CarnetMetrics.left + (text.text.isEmpty && !textFocus.hasFocus ? 7.0 : 0.0),
+          left: CarnetMetrics.left +
+              (text.text.isEmpty && !textFocus.hasFocus ? 7.0 : 0.0),
           width: CarnetMetrics.textRight,
           top: top + titleOffset,
           height: bottom - top - titleOffset,
@@ -854,6 +1144,7 @@ class PageEditor extends StatelessWidget {
             ),
           ),
         ],
+        if (elements != null) Positioned.fill(child: elements!),
       ],
     );
   }
@@ -885,10 +1176,16 @@ class _HandInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Texte principal : l'interligne suit la taille (33 à 26). Réponses :
+    // interligne de 33, comme en lecture.
     final style = CarnetFonts.hand(size, ink,
-        height:
-            CarnetMetrics.lineHeight * size / CarnetMetrics.textSize / size);
-    return Semantics(
+        height: maxLines == null
+            ? CarnetMetrics.lineHeight / CarnetMetrics.textSize
+            : CarnetMetrics.lineHeight / size);
+    // Hors écriture, le texte est affiché comme en lecture (pas de mot seul
+    // sur la dernière ligne) ; le champ reste dessous pour le toucher.
+    final still = !focus.hasFocus && controller.text.isNotEmpty;
+    final field = Semantics(
       label: label,
       textField: true,
       child: TextField(
@@ -900,7 +1197,7 @@ class _HandInput extends StatelessWidget {
         textCapitalization: TextCapitalization.sentences,
         cursorColor: caret,
         cursorWidth: 1.6,
-        style: style,
+        style: still ? style.copyWith(color: Colors.transparent) : style,
         decoration: InputDecoration(
           isCollapsed: true,
           border: InputBorder.none,
@@ -908,6 +1205,26 @@ class _HandInput extends StatelessWidget {
           hintStyle: style.copyWith(color: hintColor.withValues(alpha: 0.75)),
           contentPadding: EdgeInsets.zero,
         ),
+      ),
+    );
+    if (!still) return field;
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        children: [
+          Positioned.fill(child: field),
+          IgnorePointer(
+            child: ExcludeSemantics(
+              child: Text(
+                noOrphan(controller.text, style, box.maxWidth),
+                maxLines: maxLines,
+                overflow: maxLines == null
+                    ? TextOverflow.clip
+                    : TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

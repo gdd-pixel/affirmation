@@ -180,6 +180,7 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] **Thèmes, couronne** : pas d'image livrée pour la couronne des cartes et du bouton « Débloquer ce thème ». Code la dessine (couronne jaune cernée d'encre). Livrer une image si le dessin ne convient pas.
 - [ ] **Boutique, taille des vignettes dans les cartes** : la fiche dit 88 × 66 (88 × 100 pour les tenues), mais sur les captures les vignettes sont plus grandes que ce cadre. Code les affiche à la taille mesurée : 95 pour les vêtements, 107 pour les tenues, 72 pour les meubles. Confirmer ou corriger.
 - [ ] **Carnet, photo derrière la couverture fermée** (capture 01) : pas d'image livrée. Code met deux cartes unies (blanche et pêche) en provisoire. Livrer l'image, ou dire s'il faut montrer la dernière photo de l'utilisateur.
+- [ ] **Carnet, pages composées** (captures 12 et 13) : un titre imprimé sur un papier déchiré (« Cet été »), une deuxième partie sur la même page (« Merci pour »). Dire si ce sont de simples exemples, ou s'il faut un outil pour ajouter un titre ou une partie (et lequel, dans quelle barre).
 - [ ] **Carnet, sortir de la lecture** (capture 06) : pas de bouton retour sur la capture. Code garde le bouton rond « Retour » en haut à gauche. Dire s'il faut un autre moyen (toucher la marge, glisser vers le bas…).
 
 **Pour Antoine**
@@ -195,6 +196,17 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 26 décembre 2026, Code, Je manifeste, étape 3 : la décoration (branche `ecrans-v2`)
+- **Ma pochette** (Stickers, ou Photo qui ouvre l'onglet Photos) : feuille de 488, onglets Tout, Photos, Herbier, Mots, Timbres, quatre colonnes. Les timbres à gagner sont en gris avec « encore N pages ». « + » ouvre le sélecteur de photos du système (pas d'accès à toute la galerie).
+- **Photos** : copiées dans le dossier privé de l'app, réduites à 1600 px, sans les données de lieu, jamais envoyées en ligne. Tirage à bord blanc de 7 et ruban en haut (une couleur par photo). Photo absente : tirage vide « Photo restée sur ton autre téléphone ». Effacées avec le compte (déjà fait à l'étape 1). Phrase d'autorisation iOS ajoutée.
+- **Ruban** : trois longueurs et trois couleurs du JSON. Si une photo est choisie, le ruban va sur la photo, sinon il est collé seul.
+- **Papier** : papier de la page (uni, points, lignes) et papiers déchirés des quatre couleurs du JSON. Après l'avoir posé, on écrit dessus ; toucher un papier déjà choisi permet de réécrire.
+- **Déplacer** (capture 11) : toucher choisit l'élément (pointillé et trois poignées : enlever, devant ou derrière, tourner et agrandir). Un doigt déplace, deux doigts tournent et agrandissent, de 0,4 à 2,5. L'élément se soulève un peu pendant qu'on le tient. Toucher ailleurs ou se remettre à écrire désélectionne. Le centre de l'élément ne sort jamais de la page.
+- **Éléments par-dessus le texte**, en lecture comme en écriture : ce qu'on colle se voit tel quel. Positions en unités de page (340 × 640), identiques sur tous les téléphones. Tout est gardé dans le brouillon et dans la page.
+- **Contrôlé** sur simulateur, superposé aux captures : 04 pochette (écart moyen 8,6 sur 255), 05 page écrite (12,2), 06 lecture (12,2), 11 déplacer (12,6), 13 papier à points (11,9). Les écarts restants viennent surtout des photos d'exemple (dans l'app, ce sont celles de l'utilisateur). 11 tests automatiques (2 nouveaux : déplacer et enlever un élément, proportions des photos et limites de la page).
+- **Pas fait à l'identique** : les captures 12 et 13 montrent des pages composées (titre imprimé « Cet été » sur un papier déchiré, deuxième partie « Merci pour » sous le ressenti). Le carnet propose une seule partie écrite par page et du texte manuscrit sur les papiers déchirés. Voir « Pour Studio ». Le texte de la capture 13 est aussi plus petit que 26 : le carnet garde la règle de la fiche (26, réduit seulement s'il ne tient pas).
+- **Provisoire** : les icônes des poignées (croix, flèche ↕, flèche ronde) sont dessinées par Code d'après la capture 11.
 
 ### 26 décembre 2026, Code, Je manifeste, étape 2 : l'écriture (branche `ecrans-v2`)
 - **Carnet ouvert** : sommaire des cinq sortes de page (Je manifeste, Gratitude, Ressenti, Affirmation, Page libre), avec leurs plantes, et le mot de Phil' en bas avec le timbre. Signet, tranche, boutons ronds.

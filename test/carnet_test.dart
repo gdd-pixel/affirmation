@@ -1,7 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/painting.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phil_o/carnet/carnet_elements.dart';
 import 'package:phil_o/carnet/carnet_page.dart';
 import 'package:phil_o/carnet/carnet_model.dart';
 import 'package:phil_o/carnet/carnet_store.dart';
@@ -141,5 +142,57 @@ void main() {
     final out = noOrphan(text, style, 100.0);
     expect(out, 'aaaa bbbb\u00A0cccc');
     expect(noOrphan('aaaa bbbb', style, 200.0), 'aaaa bbbb');
+  });
+
+  test('une photo garde ses proportions, un élément reste dans la page', () {
+    expect(photoRatio('abc_1200x1600.jpg'), closeTo(0.75, 0.001));
+    expect(photoRatio('abc_4000x500.jpg'), 1.6);
+    expect(photoRatio('ancien.jpg'), 0.8);
+    const e = CarnetElement(
+        id: 'a', type: CarnetElementType.sticker, ref: 'herbier_cosmos',
+        x: -80, y: 900);
+    final kept = keepInPage(e);
+    expect(kept.x, 0);
+    expect(kept.y, kPageHeight);
+    expect(e.copyWith(scale: 9).scale, CarnetElement.maxScale);
+    expect(e.copyWith(scale: 0.1).scale, CarnetElement.minScale);
+  });
+
+  testWidgets('déplacer et enlever un élément de la page', (tester) async {
+    final look = CarnetLook(catalog, catalog.carnet(null), catalog.fond(null));
+    var element = const CarnetElement(
+        id: 'a', type: CarnetElementType.timbre, ref: 'timbre_calme',
+        x: 170, y: 300);
+    String? removed;
+    String? selected;
+    Future<void> pump() => tester.pumpWidget(MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: kPageWidth,
+              height: kPageHeight,
+              child: CarnetElementsLayer(
+                elements: [element],
+                look: look,
+                selected: selected,
+                onSelect: (id) => selected = id,
+                onChange: (e) => element = e,
+                onRemove: (id) => removed = id,
+                onReorder: (_) {},
+              ),
+            ),
+          ),
+        ));
+    await pump();
+    final start = tester.getCenter(find.bySemanticsLabel('Timbre'));
+    final gesture = await tester.startGesture(start);
+    await gesture.moveBy(const Offset(30, 0));
+    await gesture.moveBy(const Offset(30, 20));
+    await gesture.up();
+    expect(selected, 'a');
+    expect(element.x, greaterThan(185));
+    expect(element.y, greaterThan(305));
+    await pump();
+    await tester.tap(find.bySemanticsLabel('Enlever'));
+    expect(removed, 'a');
   });
 }

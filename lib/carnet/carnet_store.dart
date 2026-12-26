@@ -283,11 +283,13 @@ abstract final class CarnetPhotos {
   /// Copie une photo choisie : réduite, réencodée sans métadonnées (lieu).
   static Future<String?> import(String sourcePath) async {
     final d = await dir();
-    final name = '${newCarnetId()}.jpg';
     final bytes = await File(sourcePath).readAsBytes();
     final out = await compute(_shrink, bytes);
     if (out == null) return null;
-    await File('${d.path}/$name').writeAsBytes(out, flush: true);
+    // Les proportions sont gardées dans le nom : le tirage a la bonne
+    // forme avant même que la photo soit lue.
+    final name = '${newCarnetId()}_${out.width}x${out.height}.jpg';
+    await File('${d.path}/$name').writeAsBytes(out.bytes, flush: true);
     return name;
   }
 
@@ -301,7 +303,7 @@ abstract final class CarnetPhotos {
   }
 }
 
-Uint8List? _shrink(Uint8List bytes) {
+({Uint8List bytes, int width, int height})? _shrink(Uint8List bytes) {
   var image = img.decodeImage(bytes);
   if (image == null) return null;
   image = img.bakeOrientation(image);
@@ -313,5 +315,9 @@ Uint8List? _shrink(Uint8List bytes) {
   }
   // Aucune donnée EXIF (lieu, appareil) dans le fichier gardé.
   image.exif = img.ExifData();
-  return img.encodeJpg(image, quality: 85);
+  return (
+    bytes: img.encodeJpg(image, quality: 85),
+    width: image.width,
+    height: image.height,
+  );
 }
