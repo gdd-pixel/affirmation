@@ -202,6 +202,14 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 ## Historique
 
+### 27 décembre 2026, Code, respiration v2, étape 6 : la fin (branche `ecrans-v2`)
+- **Écran « Bravo ! Tu te sens mieux ? »** : la scène de l'exercice, calme (tempête finie, Phil' réveillé), le compteur de pièces en haut à droite, la bulle et trois réponses : « Oui, bien mieux », « Un petit peu », « Pas encore ». Phil' rit et saute deux fois en arrivant (moins haut pour « S'endormir »).
+- **Après la réponse** : Phil' ferme les yeux et sourit. Bulle « Garde cette sensation avec toi aujourd'hui. » (ou, pour « Pas encore » : « C'est normal. On peut recommencer, ou juste souffler. »). Boutons « Écrire dans mon carnet » (ouvre une page « Aujourd'hui » du carnet Je manifeste), « Encore une fois » (relance la même séance), « Terminer » en jaune.
+- **La réponse n'est pas enregistrée** (pas de suivi d'humeur, règle du journal).
+- **Mission et pièces** : comme avant, la mission « Respirer » est validée à la fin de la séance (les pièces arrivent par la pop-up actuelle, non modifiée). L'onglet Respirer et la mission ouvrent tous les deux ce nouvel écran.
+- **Contrôlé** sur simulateur, superposé aux captures : 12 (6,4 sur 255, Phil' pris à un autre moment du saut), 13 (3,5). 18 tests automatiques (carnet et respiration).
+- **Manque** : le vol des pièces vers le compteur (captures 12 et 13 : 120 → 140) est décrit dans `vie/FICHE.md`, jamais reçu. Le compteur ne bouge donc pas sur cet écran.
+
 ### 27 décembre 2026, Code, respiration v2, étape 5 : les vibrations et les sons (branche `ecrans-v2`)
 - **Vibrations, pour inspirer ET pour expirer** (l'expiration n'est plus silencieuse) : un motif calculé au début de chaque phase et envoyé d'un coup par le canal existant `philo/breath_haptics` (rien de changé côté natif).
   - Inspire, Inspire encore : impulsions de plus en plus longues (8 → 42 ms), fortes (0,25 → 0,85) et rapprochées (210 → 45 ms).

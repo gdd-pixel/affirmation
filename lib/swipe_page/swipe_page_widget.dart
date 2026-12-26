@@ -710,10 +710,14 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   /// Respirer : écran à part, qui a sa propre barre de navigation. Un
   /// onglet touché là-bas revient ici et s'ouvre.
   Future<void> _openBreathing() async {
-    final result =
-        await context.pushNamed<HomeNavTab>(PratiqueWidget.routeName);
-    if (!mounted || result == null || result == HomeNavTab.breathe) return;
-    _onNav(result);
+    final result = await context.pushNamed<Object>(PratiqueWidget.routeName);
+    if (!mounted) return;
+    if (result == kBreathingWriteResult) {
+      // Fin de la respiration : « Écrire dans mon carnet ».
+      _showManifest(kind: CarnetKind.ressenti);
+    } else if (result is HomeNavTab && result != HomeNavTab.breathe) {
+      _onNav(result);
+    }
   }
 
   /// Ouvre l'écran d'une mission depuis l'accueil.

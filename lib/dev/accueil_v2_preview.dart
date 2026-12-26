@@ -10,6 +10,7 @@ import '/respiration/respiration_choice.dart';
 import '/respiration/respiration_phil.dart';
 import '/respiration/respiration_feedback.dart';
 import '/respiration/respiration_session.dart';
+import '/respiration/respiration_end.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -133,6 +134,10 @@ Future<void> main() async {
     RespirationSession.debugCount = int.parse(_env('COUNT', '3'));
   }
   RespirationSession.debugPaused = _env('PAUSED', '0') == '1';
+  // Fin : STAGE=fin ANSWER=0|1|2
+  if (_env('ANSWER', '') != '') {
+    RespirationEnd.debugAnswer = int.parse(_env('ANSWER', '0'));
+  }
   if (_env('DRAG', '') != '') {
     RespirationChoice.debugDrag = double.parse(_env('DRAG', '0'));
   }
@@ -491,7 +496,15 @@ class _RespirerState extends State<_Respirer> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: _env('STAGE', '') == 'seance'
+        body: _env('STAGE', '') == 'fin'
+            ? RespirationEnd(
+                catalog: RespirationCatalog.loaded!,
+                exercise: RespirationCatalog.loaded!.exercises[_ex]!,
+                onWrite: () {},
+                onAgain: () {},
+                onFinish: () {},
+              )
+            : _env('STAGE', '') == 'seance'
             ? RespirationSession(
                 catalog: RespirationCatalog.loaded!,
                 exercise: RespirationCatalog.loaded!.exercises[_ex]!,

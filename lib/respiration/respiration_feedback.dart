@@ -111,15 +111,15 @@ class RespFeedback implements BreathFeedback {
   }
 
   /// Bruit d'air sur [left] secondes (phase de [duration] s).
-  Future<void> _playAir(String name, double left, double duration,
-      bool Function() active) async {
+  Future<void> _playAir(
+      String name, double left, double duration, bool Function() active) async {
     try {
       await _prepare();
       await _stopAir();
       final p = _air[name];
       if (p == null || !active()) return;
-      final speed = (RespSoundTuning.airSeconds / duration).clamp(
-          RespSoundTuning.minSpeed, RespSoundTuning.maxSpeed);
+      final speed = (RespSoundTuning.airSeconds / duration)
+          .clamp(RespSoundTuning.minSpeed, RespSoundTuning.maxSpeed);
       // Reprise au milieu de la phase : on part du même endroit du son.
       final offset = (duration - left) * speed;
       await p.setSpeed(speed);

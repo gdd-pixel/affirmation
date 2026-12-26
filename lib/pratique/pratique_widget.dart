@@ -15,6 +15,7 @@ import '/respiration/respiration_choice.dart';
 import '/respiration/respiration_phil.dart';
 import '/respiration/respiration_feedback.dart';
 import '/respiration/respiration_session.dart';
+import '/respiration/respiration_end.dart';
 import '/components/daily_goals_home.dart' show kHomeLandscape;
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/custom_code/phil_haptics.dart';
@@ -48,6 +49,9 @@ class PratiqueWidget extends StatefulWidget {
 
 enum _Stage { setup, session, done }
 
+/// Résultat de Respirer quand l'utilisateur veut écrire dans son carnet.
+const kBreathingWriteResult = 'carnet:ressenti';
+
 /// Durées proposées, en minutes.
 const _durations = [1, 3, 5];
 
@@ -76,6 +80,7 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
   /// Anciens écrans, gardés jusqu'à la validation d'Antoine.
   static const _oldSetup = false;
   static const _oldSession = false;
+  static const _oldDone = false;
 
   final _feedback = RespFeedback();
 
@@ -239,6 +244,19 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
                 onFinished: _finish,
                 padding: EdgeInsets.fromLTRB(
                     16.0, safe.top + 8.0, 16.0, safe.bottom + 16.0),
+              ),
+            _Stage.done when !_oldDone && _catalog != null => RespirationEnd(
+                key: const ValueKey('fin'),
+                catalog: _catalog!,
+                exercise: _catalog!.exercises[_rhythm.id]!,
+                onTap: PhilHaptics.selectionClick,
+                // Une nouvelle page « Aujourd'hui » dans le carnet.
+                onWrite: () => context.pop(kBreathingWriteResult),
+                onAgain: _start,
+                onFinish: () {
+                  PhilHaptics.mediumImpact();
+                  context.safePop();
+                },
               ),
             _Stage.done => _DoneView(
                 key: const ValueKey('done'),
