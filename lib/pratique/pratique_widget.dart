@@ -13,6 +13,8 @@ import '/components/accueil_v2/home_v2_style.dart';
 import '/respiration/respiration_catalog.dart';
 import '/respiration/respiration_choice.dart';
 import '/respiration/respiration_phil.dart';
+import '/respiration/respiration_feedback.dart';
+import '/respiration/respiration_session.dart';
 import '/components/daily_goals_home.dart' show kHomeLandscape;
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/custom_code/phil_haptics.dart';
@@ -71,8 +73,11 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
   /// Respiration v2 : fichier de Studio et images décodées.
   RespirationCatalog? _catalog;
 
-  /// Ancien écran de préparation, gardé jusqu'à la validation d'Antoine.
+  /// Anciens écrans, gardés jusqu'à la validation d'Antoine.
   static const _oldSetup = false;
+  static const _oldSession = false;
+
+  final _feedback = RespFeedback();
 
   @override
   void initState() {
@@ -165,6 +170,13 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
     setState(() => _stage = _Stage.session);
   }
 
+  /// La croix de la nouvelle séance : arrête tout de suite, sans valider
+  /// la mission, et revient au choix.
+  void _stopNow() {
+    UserStats.increment('content.breathingStopped');
+    setState(() => _stage = _Stage.setup);
+  }
+
   Future<bool> _confirmStop() async {
     final confirmed = await showPhilConfirmDialog(
       context,
@@ -207,6 +219,16 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
           switchInCurve: Curves.easeOut,
           switchOutCurve: Curves.easeIn,
           child: switch (_stage) {
+            _Stage.session when !_oldSession && _catalog != null =>
+              RespirationSession(
+                key: const ValueKey('seance'),
+                catalog: _catalog!,
+                exercise: _catalog!.exercises[_rhythm.id]!,
+                cycles: _cycles,
+                feedback: _feedback,
+                onFinished: _finish,
+                onStop: _stopNow,
+              ),
             _Stage.session => BreathingSession(
                 key: const ValueKey('session'),
                 rhythm: _rhythm,

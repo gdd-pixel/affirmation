@@ -201,6 +201,16 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 ## Historique
 
+### 27 décembre 2026, Code, respiration v2, étape 4 : la séance (branche `ecrans-v2`)
+- **Entrée** : les calques de la scène avancent, grossissent et disparaissent en 450 ms, pendant que la tête grandit de 0,5 à 1. Puis 3, 2, 1 et « Installe-toi, et suis-moi… ».
+- **Soufflet** : le texte est remplacé par « Respire vite et fort. Arrête-toi si la tête tourne. » (avertissement gardé).
+- **Pendant la séance, seulement la tête, le cercle et le mot** : fond et sol de l'exercice, « Encore N respirations » (accordé au singulier), disque, cercle qui se remplit depuis le haut, mot et secondes. Rien d'autre (pas d'affirmation, pas de pièces). Pour « Se réveiller », le soleil se lève derrière le sol au fil de la séance.
+- **La tête** : images `tete/`, taille et hauteur selon le remplissage, joues qui gonflent, visage par phase (Inspire : grands yeux puis clos ; Retiens : serrés, tremble à peine ; Expire : serrés puis baissés, sourire à la fin, trois bouffées blanches ; Pause : clos et sourire). Elle est découpée au bord du cercle : elle ne peut jamais en dépasser, accessoire compris.
+- **Pause** (bouton, appel, arrière-plan) : tout s'arrête, carte « On fait une pause » avec Sons et Vibrations, « Reprendre » repart au bon endroit de la phase. **La croix** arrête tout de suite et revient au choix, sans valider la mission.
+- **L'écran reste allumé** pendant la séance (paquet `wakelock_plus`, ajouté).
+- **Contrôlé** sur simulateur, superposé aux captures : 08 (2,2 sur 255), 09 (4,9), 10 (3,4), 11 (2,3), 14 (2,7), 15 (4,9), 16 (3,9), 17 (4,7), 18 (5,4), 19 (2,6), 20 (8,3, la pause est prise à un autre instant). 3 tests automatiques (nouveau : phases, remplissage, mots, secondes).
+- **L'onboarding** garde l'ancienne séance (`BreathingSession`), inchangée. L'ancienne séance de Respirer est gardée dans le code, plus affichée.
+
 ### 27 décembre 2026, Code, respiration v2, étape 3 : les cinq scènes animées (branche `ecrans-v2`)
 - **Se calmer** (boucle de 9 s) : Phil' monte et descend de 3 dans l'eau, yeux ouverts puis baissés, souffle de 2 à 3,4 s, grand sourire à 7,6 s.
 - **S'endormir** (6 s) : yeux clos, tête penchée de −5°, bâillement, souffle de 3 à 5,4 s. La couette monte de 9 quand il inspire.

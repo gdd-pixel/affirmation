@@ -8,6 +8,8 @@
 import '/respiration/respiration_catalog.dart';
 import '/respiration/respiration_choice.dart';
 import '/respiration/respiration_phil.dart';
+import '/respiration/respiration_feedback.dart';
+import '/respiration/respiration_session.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -123,6 +125,14 @@ Future<void> main() async {
   }
   // Respiration : EX=coherence|relax|sigh|bellows|square MIN=3
   final resp = await RespirationCatalog.load();
+  // Séance : STAGE=seance ELAPSED=2.5 (figée) COUNT=2 PAUSED=1
+  if (_env('ELAPSED', '') != '') {
+    RespirationSession.debugElapsed = double.parse(_env('ELAPSED', '0'));
+  }
+  if (_env('COUNT', '') != '') {
+    RespirationSession.debugCount = int.parse(_env('COUNT', '3'));
+  }
+  RespirationSession.debugPaused = _env('PAUSED', '0') == '1';
   if (_env('DRAG', '') != '') {
     RespirationChoice.debugDrag = double.parse(_env('DRAG', '0'));
   }
@@ -481,20 +491,30 @@ class _RespirerState extends State<_Respirer> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: RespirationChoice(
-          catalog: RespirationCatalog.loaded!,
-          exercise: _ex,
-          minutes: _min,
-          onExercise: (id) => setState(() => _ex = id),
-          onMinutes: () => setState(() => _min = _min == 5 ? 1 : _min + 2),
-          onStart: () {},
-          navBar: HomeNavBar(
-            decor: homeDecor.value,
-            color: const Color(0x47140A28),
-            selected: HomeNavTab.breathe,
-            onTap: (_) {},
-          ),
-        ),
+        body: _env('STAGE', '') == 'seance'
+            ? RespirationSession(
+                catalog: RespirationCatalog.loaded!,
+                exercise: RespirationCatalog.loaded!.exercises[_ex]!,
+                cycles: int.parse(_env('CYCLES', '2')),
+                feedback: RespFeedback(),
+                onFinished: () {},
+                onStop: () {},
+              )
+            : RespirationChoice(
+                catalog: RespirationCatalog.loaded!,
+                exercise: _ex,
+                minutes: _min,
+                onExercise: (id) => setState(() => _ex = id),
+                onMinutes: () =>
+                    setState(() => _min = _min == 5 ? 1 : _min + 2),
+                onStart: () {},
+                navBar: HomeNavBar(
+                  decor: homeDecor.value,
+                  color: const Color(0x47140A28),
+                  selected: HomeNavTab.breathe,
+                  onTap: (_) {},
+                ),
+              ),
       );
 }
 
