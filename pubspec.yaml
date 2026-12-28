@@ -175,6 +175,11 @@ flutter:
     - assets/images/accueil_v2/decors/
     - assets/images/accueil_v2/phil/
     - assets/images/accueil_v2/stickers/
+    - assets/images/accueil_v2/vivant/
+    - assets/images/capy/
+    - assets/images/capy/icones/
+    - assets/images/capy/categories/
+    - assets/images/capy/decors/
     - assets/images/boutique/etal/
     - assets/images/boutique/meubles/
     - assets/images/boutique/vetements/

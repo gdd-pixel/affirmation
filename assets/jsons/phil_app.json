@@ -1,0 +1,1251 @@
+{
+ "note": "Voir docs/phil/app/FICHE.md. {masculin|féminin} s’accorde avec le genre.",
+ "missions": {
+  "breathing": [
+   "Exercice de respiration",
+   "Exercice de respiration",
+   20,
+   1,
+   "mission_breathing",
+   "respirer"
+  ],
+  "manifestations": [
+   "Écrire 3 manifestations",
+   "Écrire 3 manifestations",
+   15,
+   3,
+   "mission_manifestations",
+   "manifester"
+  ],
+  "widget": [
+   "Installer ton widget",
+   "Installe ton widget",
+   10,
+   1,
+   "mission_widget",
+   "widgets"
+  ],
+  "likes": [
+   "Aimer 5 affirmations",
+   "Aime 5 affirmations",
+   5,
+   5,
+   "mission_likes",
+   "affirmations"
+  ],
+  "gratitude": [
+   "Écrire une gratitude",
+   "Écrire une gratitude",
+   15,
+   1,
+   "mission_gratitude",
+   "manifester"
+  ],
+  "selfAffirmation": [
+   "Écrire ton affirmation",
+   "Écrire ton affirmation",
+   10,
+   1,
+   "mission_selfAffirmation",
+   "manifester"
+  ],
+  "readAffirmations": [
+   "Lire 10 affirmations",
+   "Lire 10 affirmations",
+   10,
+   10,
+   "mission_readAffirmations",
+   "affirmations"
+  ],
+  "lesson": [
+   "Lire un mot de Phil’",
+   "Lire un mot de Phil’",
+   15,
+   1,
+   "mission_lesson",
+   "manifester"
+  ],
+  "practice": [
+   "Écrire un rêve complet",
+   "Écrire un rêve complet",
+   20,
+   1,
+   "mission_practice",
+   "manifester"
+  ],
+  "categories": [
+   "Choisir une catégorie",
+   "Choisir une catégorie",
+   5,
+   1,
+   "mission_categories",
+   "categories"
+  ],
+  "theme": [
+   "Changer de thème",
+   "Changer de thème",
+   5,
+   1,
+   "mission_theme",
+   "themes"
+  ],
+  "favorites": [
+   "Relire 3 favoris",
+   "Relire 3 favoris",
+   5,
+   3,
+   "mission_favorites",
+   "affirmations"
+  ]
+ },
+ "semaine": [
+  [
+   "breathing",
+   "manifestations",
+   "widget",
+   "likes"
+  ],
+  [
+   "breathing",
+   "gratitude",
+   "readAffirmations",
+   "categories"
+  ],
+  [
+   "practice",
+   "lesson",
+   "selfAffirmation",
+   "likes"
+  ],
+  [
+   "breathing",
+   "manifestations",
+   "readAffirmations",
+   "theme"
+  ],
+  [
+   "practice",
+   "gratitude",
+   "widget",
+   "favorites"
+  ],
+  [
+   "breathing",
+   "lesson",
+   "selfAffirmation",
+   "likes"
+  ],
+  [
+   "practice",
+   "gratitude",
+   "readAffirmations",
+   "categories"
+  ]
+ ],
+ "humeurs": {
+  "triste": 0,
+  "ronchon": 1,
+  "content": 2,
+  "joyeux": 3,
+  "aux_anges": 4,
+  "calme": 5,
+  "dort": 6,
+  "fatigue": 7,
+  "ecrit": 8,
+  "danse": 9,
+  "debout": 10,
+  "marche": 11
+ },
+ "tenues_rive": {
+  "chapeau": [
+   "",
+   "bonnet",
+   "paille",
+   "serviette",
+   "couronne",
+   "nuit",
+   "bandeau",
+   "beret",
+   "fleur",
+   "feuille",
+   "casque"
+  ],
+  "lunettes": [
+   "",
+   "soleil",
+   "jaunes",
+   "coeur",
+   "rondes",
+   "masque"
+  ],
+  "cou": [
+   "",
+   "echarpe",
+   "noeud"
+  ],
+  "dos": [
+   "",
+   "cape",
+   "sac"
+  ],
+  "haut": [
+   "",
+   "raye",
+   "mariniere",
+   "pyjama",
+   "hoodie",
+   "tricot"
+  ]
+ },
+ "articles": {
+  "chapeau": {
+   "bandeau": [
+    "Bandeau",
+    25
+   ],
+   "serviette": [
+    "Serviette chaude",
+    30
+   ],
+   "feuille": [
+    "Petite feuille",
+    35
+   ],
+   "fleur": [
+    "Couronne de fleurs",
+    60
+   ],
+   "bonnet": [
+    "Bonnet à pompon",
+    45
+   ],
+   "beret": [
+    "Béret",
+    55
+   ],
+   "paille": [
+    "Chapeau de paille",
+    70
+   ],
+   "casque": [
+    "Casque audio",
+    95
+   ],
+   "nuit": [
+    "Bonnet de nuit",
+    80
+   ],
+   "couronne": [
+    "Couronne",
+    250
+   ]
+  },
+  "lunettes": {
+   "jaunes": [
+    "Lunettes jaunes",
+    40
+   ],
+   "rondes": [
+    "Lunettes rondes",
+    50
+   ],
+   "soleil": [
+    "Lunettes de soleil",
+    65
+   ],
+   "coeur": [
+    "Lunettes cœur",
+    75
+   ],
+   "masque": [
+    "Masque de héros",
+    90
+   ]
+  },
+  "cou": {
+   "noeud": [
+    "Nœud papillon",
+    30
+   ],
+   "echarpe": [
+    "Écharpe",
+    60
+   ]
+  },
+  "haut": {
+   "raye": [
+    "Pull rayé",
+    120
+   ],
+   "mariniere": [
+    "Marinière",
+    110
+   ],
+   "tricot": [
+    "Pull tricoté",
+    130
+   ],
+   "hoodie": [
+    "Sweat vert",
+    140
+   ],
+   "pyjama": [
+    "Pyjama étoilé",
+    150
+   ]
+  },
+  "dos": {
+   "sac": [
+    "Sac à dos",
+    100
+   ],
+   "cape": [
+    "Cape",
+    160
+   ]
+  }
+ },
+ "tenues": [
+  [
+   "hiver",
+   "Grand froid",
+   [
+    [
+     "chapeau",
+     "bonnet"
+    ],
+    [
+     "cou",
+     "echarpe"
+    ],
+    [
+     "haut",
+     "tricot"
+    ]
+   ]
+  ],
+  [
+   "nuit",
+   "Soirée pyjama",
+   [
+    [
+     "chapeau",
+     "nuit"
+    ],
+    [
+     "haut",
+     "pyjama"
+    ]
+   ]
+  ],
+  [
+   "vacances",
+   "Vacances",
+   [
+    [
+     "chapeau",
+     "paille"
+    ],
+    [
+     "lunettes",
+     "soleil"
+    ]
+   ]
+  ],
+  [
+   "aventure",
+   "Aventure",
+   [
+    [
+     "dos",
+     "sac"
+    ],
+    [
+     "chapeau",
+     "beret"
+    ],
+    [
+     "haut",
+     "mariniere"
+    ]
+   ]
+  ],
+  [
+   "heros",
+   "Super Phil’",
+   [
+    [
+     "dos",
+     "cape"
+    ],
+    [
+     "lunettes",
+     "masque"
+    ]
+   ]
+  ]
+ ],
+ "paliers": [
+  [
+   3,
+   "3 jours",
+   "chapeau:feuille",
+   "Petite feuille",
+   30
+  ],
+  [
+   7,
+   "1 semaine",
+   "lunettes:jaunes",
+   "Lunettes jaunes",
+   50
+  ],
+  [
+   14,
+   "2 semaines",
+   "cou:noeud",
+   "Nœud papillon",
+   80
+  ],
+  [
+   30,
+   "1 mois",
+   "chapeau:casque",
+   "Casque audio",
+   150
+  ],
+  [
+   60,
+   "2 mois",
+   "haut:hoodie",
+   "Sweat vert",
+   200
+  ],
+  [
+   100,
+   "100 jours",
+   "chapeau:couronne",
+   "Couronne",
+   300
+  ]
+ ],
+ "lieux": {
+  "cabane": {
+   "nom": "La cabane",
+   "prix": 0,
+   "couleurs": {
+    "s": "#3f9270",
+    "s2": "#34795d",
+    "nav": "#34795d"
+   }
+  },
+  "jardin": {
+   "nom": "Le jardin",
+   "prix": 150,
+   "couleurs": {
+    "s": "#43a566",
+    "s2": "#348a53",
+    "nav": "#348a53"
+   }
+  },
+  "salon": {
+   "nom": "Le salon",
+   "prix": 260,
+   "couleurs": {
+    "s": "#2f8f86",
+    "s2": "#267a72",
+    "nav": "#267a72"
+   }
+  },
+  "plage": {
+   "nom": "La plage",
+   "prix": 320,
+   "couleurs": {
+    "s": "#edc687",
+    "s2": "#c98f4d",
+    "nav": "#b97c3c"
+   }
+  },
+  "lac": {
+   "nom": "Le lac",
+   "prix": 340,
+   "couleurs": {
+    "s": "#4c9650",
+    "s2": "#3c7d41",
+    "nav": "#3c7d41"
+   }
+  },
+  "bain": {
+   "nom": "Le bain chaud",
+   "prix": 380,
+   "couleurs": {
+    "s": "#3b8fc4",
+    "s2": "#2f7bae",
+    "nav": "#2f79ab"
+   }
+  },
+  "foret": {
+   "nom": "La forêt",
+   "prix": 300,
+   "couleurs": {
+    "s": "#467858",
+    "s2": "#386349",
+    "nav": "#386349"
+   }
+  },
+  "camp": {
+   "nom": "Le camp",
+   "prix": 420,
+   "couleurs": {
+    "s": "#315a4d",
+    "s2": "#264a3f",
+    "nav": "#264a3f"
+   }
+  }
+ },
+ "respiration": {
+  "coherence": {
+   "tech": "Cohérence cardiaque, 5-5",
+   "ph": [
+    [
+     "in",
+     5
+    ],
+    [
+     "ex",
+     5
+    ]
+   ],
+   "acc": 1
+  },
+  "relax": {
+   "tech": "Respiration 4-7-8",
+   "ph": [
+    [
+     "in",
+     4
+    ],
+    [
+     "tp",
+     7
+    ],
+    [
+     "ex",
+     8
+    ]
+   ],
+   "acc": 3
+  },
+  "sigh": {
+   "tech": "Soupir physiologique",
+   "ph": [
+    [
+     "in",
+     2
+    ],
+    [
+     "in2",
+     1
+    ],
+    [
+     "ex",
+     6
+    ]
+   ],
+   "acc": 5
+  },
+  "bellows": {
+   "tech": "Respiration du soufflet, 1-1",
+   "ph": [
+    [
+     "in",
+     1
+    ],
+    [
+     "ex",
+     1
+    ]
+   ],
+   "acc": 2
+  },
+  "square": {
+   "tech": "Respiration carrée, 4-4-4-4",
+   "ph": [
+    [
+     "in",
+     4
+    ],
+    [
+     "tp",
+     4
+    ],
+    [
+     "ex",
+     4
+    ],
+    [
+     "tv",
+     4
+    ]
+   ],
+   "acc": 4
+  }
+ },
+ "paroles": {
+  "triste": [
+   "Tu m’as manqué…",
+   "On commence tout doucement ?",
+   "Une petite mission, et ça ira mieux."
+  ],
+  "ronchon": [
+   "Mouais. C’est un début.",
+   "Je ne boude pas. Enfin, un peu.",
+   "Encore une et je souris, promis."
+  ],
+  "content": [
+   "On est bien, là.",
+   "Tu as passé une bonne journée ?",
+   "J’aime bien quand tu es là."
+  ],
+  "joyeux": [
+   "On fait une super équipe !",
+   "Encore une, et je danse !",
+   "Je me sens tout léger."
+  ],
+  "aux_anges": [
+   "Meilleure journée !",
+   "Je suis fier de toi !",
+   "Tu as tout fait. Bravo !"
+  ],
+  "nuit": [
+   "Chut… je dors.",
+   "Bonne nuit, à demain.",
+   "Zzz… pastèque… zzz…"
+  ],
+  "caresse": [
+   "Hihi, ça chatouille !",
+   "Encore, encore !",
+   "Juste derrière l’oreille…",
+   "Oh, ça fait du bien."
+  ]
+ },
+ "mots_de_phil": [
+  [
+   "Écris au présent",
+   [
+    "Fais comme si c’était déjà vrai.",
+    "« J’habite un appartement lumineux » parle mieux à ton esprit que « j’aimerais habiter… ».",
+    "Dis ce que tu veux, pas ce que tu ne veux plus. « Je suis calme » plutôt que « je ne stresse plus »."
+   ],
+   "J’apprends chaque jour à avoir confiance en moi."
+  ],
+  [
+   "Ajoute ce que tu ressens",
+   [
+    "Un rêve sans émotion reste une liste de courses.",
+    "Ferme les yeux deux secondes. Que se passe-t-il dans ton corps quand ce rêve est là ?",
+    "Écris ce mot-là : léger, fier, tranquille, vivant."
+   ],
+   "Quand j’y pense, je me sens léger et vivant."
+  ],
+  [
+   "Choisis un petit pas",
+   [
+    "Ton rêve est grand, ton pas peut être minuscule.",
+    "Un message envoyé, une annonce lue, dix minutes de lecture.",
+    "Ce petit pas dit à ton esprit que c’est sérieux."
+   ],
+   "Demain matin, je fais une seule petite chose."
+  ],
+  [
+   "Dis merci en avance",
+   [
+    "La gratitude met ton attention sur ce qui va déjà bien.",
+    "Chaque soir, trouve trois choses, même toutes petites.",
+    "Un bon café compte. Un message d’une amie aussi."
+   ],
+   "Merci pour ce moment rien qu’à moi."
+  ]
+ ],
+ "affirmations_du_prototype": {
+  "general": [
+   "Je suis en paix avec moi-même.",
+   "Je mérite de belles choses.",
+   "Aujourd’hui, je fais de mon mieux, et c’est assez.",
+   "J’avance à mon rythme.",
+   "Je choisis ce qui me fait du bien.",
+   "Je suis {fier|fière} du chemin parcouru.",
+   "Une petite joie suffit à éclairer ma journée.",
+   "Je me parle avec douceur.",
+   "Je suis exactement là où je dois être.",
+   "Mon énergie est précieuse, j’en prends soin.",
+   "Je laisse de la place à la surprise.",
+   "Je suis {prêt|prête} à recevoir le meilleur."
+  ],
+  "calme": [
+   "Je respire, et tout ralentit.",
+   "Mon calme est plus fort que le bruit autour.",
+   "Je relâche mes épaules, je relâche ma journée.",
+   "Rien ne presse. J’ai le temps.",
+   "Je laisse passer cette pensée comme un nuage.",
+   "Mon esprit se pose, mon corps aussi.",
+   "Je suis en sécurité, ici et maintenant.",
+   "Je n’ai pas besoin de tout contrôler.",
+   "Chaque expiration m’apaise un peu plus."
+  ],
+  "confiance": [
+   "Je me fais confiance, même quand je doute.",
+   "Ma voix compte.",
+   "J’ai déjà surmonté bien plus que je ne crois.",
+   "Je suis capable d’apprendre tout ce qu’il me faut.",
+   "Je prends ma place sans m’excuser.",
+   "Mes erreurs me font grandir.",
+   "J’ose, même avec un peu de peur.",
+   "Je n’ai rien à prouver à personne.",
+   "Je suis {solide|solide}, même les jours fragiles."
+  ],
+  "attirer": [
+   "Je mérite un amour simple et doux.",
+   "Je suis {ouvert|ouverte} à une belle rencontre.",
+   "On m’aime pour qui je suis vraiment.",
+   "L’amour que je me donne attire celui des autres.",
+   "Je choisis quelqu’un qui me choisit aussi.",
+   "Mon cœur est {prêt|prête} à s’ouvrir, sans se presser.",
+   "Je suis une belle personne à aimer."
+  ],
+  "foi": [
+   "Je fais confiance à ce qui me dépasse.",
+   "Je ne marche jamais {seul|seule}.",
+   "Ce qui est fait pour moi me trouvera.",
+   "Je dis merci avant même d’avoir reçu.",
+   "La lumière revient toujours.",
+   "Je dépose mes peurs et je garde l’espoir.",
+   "Je suis {guidé|guidée}, pas à pas."
+  ],
+  "sarca": [
+   "Je suis calme. Enfin, à peu près.",
+   "Aujourd’hui, je brille. Prévoyez des lunettes.",
+   "Je ne procrastine pas, je mûris mes décisions.",
+   "Mon canapé croit en moi.",
+   "Je suis une plante compliquée : de l’eau, du soleil, et qu’on me laisse tranquille.",
+   "J’ai survécu à 100 % de mes lundis.",
+   "Je ne boude pas, je médite avec du caractère.",
+   "Respirer, sourire, ne pas répondre tout de suite à ce message."
+  ],
+  "carriere": [
+   "Mon travail a de la valeur.",
+   "J’ai le droit de demander ce que je mérite.",
+   "Je progresse, même quand ça ne se voit pas.",
+   "Je sais dire non, et je le dis bien.",
+   "Les bonnes occasions viennent à moi.",
+   "Je suis {compétent|compétente} et je continue d’apprendre.",
+   "Je pose des limites claires entre mon travail et ma vie."
+  ],
+  "dev": [
+   "Je deviens chaque jour un peu plus moi.",
+   "Un petit pas aujourd’hui vaut mieux qu’un grand demain.",
+   "Je remplace « il faut » par « je choisis ».",
+   "Je crée des habitudes qui prennent soin de moi.",
+   "Je suis {curieux|curieuse} de la personne que je deviens.",
+   "Ma discipline est une forme de tendresse.",
+   "Je célèbre mes petites victoires."
+  ],
+  "peine": [
+   "Mon cœur guérit à son rythme.",
+   "J’ai le droit d’être triste, et j’ai le droit d’avancer.",
+   "Je me choisis, moi aussi.",
+   "Cette histoire est une page, pas tout le livre.",
+   "Je mérite quelqu’un qui reste.",
+   "Un jour, ça fera moins mal. Ce jour approche.",
+   "Je suis {entier|entière}, avec ou sans quelqu’un."
+  ],
+  "coup": [
+   "Cette tempête va passer.",
+   "Je tiens debout, et c’est déjà beaucoup.",
+   "J’ai le droit de demander de l’aide.",
+   "Je traverse, je ne reste pas.",
+   "Aujourd’hui, le minimum suffit.",
+   "Je ne suis pas ce qui m’arrive.",
+   "Après la pluie, je m’accorde du soleil."
+  ],
+  "depression": [
+   "Me lever aujourd’hui, c’est une victoire.",
+   "Je n’ai pas à aller vite. J’ai juste à continuer.",
+   "Je mérite de l’aide, et je peux la demander.",
+   "Mes pensées sombres ne disent pas toute la vérité.",
+   "Je compte pour quelqu’un.",
+   "Une chose à la fois. Une heure à la fois.",
+   "Je suis plus que mes jours difficiles."
+  ]
+ },
+ "onboarding": [
+  {
+   "cle": "discoverySource",
+   "type": "choix",
+   "titre": "Comment as-tu entendu parler de Phil’O ?",
+   "sous_titre": "",
+   "options": [
+    "TikTok",
+    "Instagram",
+    "App Store",
+    "Google Play",
+    "Un ami, la famille",
+    "Autre"
+   ],
+   "humeur": "content",
+   "geste": ""
+  },
+  {
+   "cle": "gender",
+   "type": "choix",
+   "titre": "Comment je te parle ?",
+   "sous_titre": "Pour accorder tes affirmations.",
+   "options": [
+    [
+     "Au féminin",
+     "Femme"
+    ],
+    [
+     "Au masculin",
+     "Homme"
+    ],
+    [
+     "Peu importe",
+     "Autre"
+    ]
+   ],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "firstName",
+   "type": "nom",
+   "titre": "Moi, c’est Phil’. Et toi ?",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "age",
+   "type": "choix",
+   "titre": "Tu as quel âge ?",
+   "sous_titre": "Pour des mots qui collent à ta vie.",
+   "options": [
+    "13 à 24 ans",
+    "25 à 34 ans",
+    "35 à 49 ans",
+    "50 ans et plus"
+   ],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "relationship",
+   "type": "choix",
+   "titre": "Et côté cœur ?",
+   "sous_titre": "Choisis ce qui te ressemble le plus.",
+   "options": [
+    "En couple, et bien",
+    "C’est compliqué",
+    "Célibataire",
+    "{Ouvert|Ouverte} aux rencontres",
+    "Je préfère passer ce sujet"
+   ],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "job",
+   "type": "choix",
+   "titre": "Tu fais quoi en ce moment ?",
+   "sous_titre": "",
+   "options": [
+    "{Étudiant|Étudiante}",
+    "{Salarié|Salariée} ou à mon compte",
+    "En recherche d’emploi",
+    "Parent au foyer",
+    "{Retraité|Retraitée}"
+   ],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "religion",
+   "type": "choix",
+   "titre": "As-tu une croyance ?",
+   "sous_titre": "Pour adapter tes affirmations, rien d’autre.",
+   "options": [
+    "Oui",
+    "Non",
+    "{Spirituel|Spirituelle}, sans religion"
+   ],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "zodiac",
+   "type": "zodiaque",
+   "titre": "Ton signe astrologique ?",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "greeting",
+   "type": "lire",
+   "titre": "()=>`Ravi de te connaître${S.prenom?', *'+ech(S.prenom)+'*':''} !`",
+   "sous_titre": "On fait un peu plus connaissance ?",
+   "options": [],
+   "humeur": "joyeux",
+   "geste": "joie"
+  },
+  {
+   "cle": "stuck",
+   "type": "choix",
+   "titre": "As-tu parfois l’impression de ne pas avancer ?",
+   "sous_titre": "Comme retenu par un élastique.",
+   "options": [
+    "Oui, souvent",
+    "Parfois, sur certains points",
+    "Non, mais je veux progresser"
+   ],
+   "humeur": "content",
+   "geste": ""
+  },
+  {
+   "cle": "stuckFeeling",
+   "type": "choix",
+   "titre": "Qu’est-ce que ça te fait, cette idée ?",
+   "sous_titre": "Sois honnête, je ne juge pas.",
+   "options": [
+    "Ça me fait peur",
+    "Ça me met en colère",
+    "J’évite d’y penser"
+   ],
+   "humeur": "triste",
+   "geste": ""
+  },
+  {
+   "cle": "triedToChange",
+   "type": "choix",
+   "titre": "As-tu déjà essayé de changer les choses ?",
+   "sous_titre": "",
+   "options": [
+    "Oui, plein de fois",
+    "Quelques tentatives",
+    "Pas vraiment, c’est nouveau"
+   ],
+   "humeur": "content",
+   "geste": ""
+  },
+  {
+   "cle": "methods",
+   "type": "plusieurs",
+   "titre": "Qu’as-tu déjà essayé ?",
+   "sous_titre": "Plusieurs réponses possibles.",
+   "options": [
+    "Affirmations, visualisation",
+    "Méditation, yoga",
+    "Écrire dans un journal",
+    "Sport, alimentation",
+    "Une thérapie",
+    "Rien de tout ça"
+   ],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "methodsOutcome",
+   "type": "choix",
+   "titre": "Et qu’est-ce qui s’est passé ?",
+   "sous_titre": "",
+   "options": [
+    "J’ai lâché au bout de quelques jours",
+    "Ça marchait, puis j’ai arrêté",
+    "Pas ou peu de résultat"
+   ],
+   "humeur": "ronchon",
+   "geste": ""
+  },
+  {
+   "cle": "worries",
+   "type": "soucis",
+   "titre": "Qu’est-ce que tu traverses en ce moment ?",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "reassure",
+   "type": "lire",
+   "titre": "Beaucoup de personnes qui arrivent ici *vivent la même chose*.",
+   "sous_titre": "Tu n’as pas à porter ça tout seul.",
+   "options": [],
+   "humeur": "calme",
+   "geste": "caresse"
+  },
+  {
+   "cle": "dailyFeeling",
+   "type": "choix",
+   "titre": "Comment aimerais-tu te sentir chaque jour ?",
+   "sous_titre": "Choisis le plus parlant pour toi.",
+   "options": [
+    [
+     "Plus en paix",
+     "",
+     "OnbQuestion:Plus_en"
+    ],
+    [
+     "{Plus confiant|Plus confiante}",
+     "",
+     "OnbQuestion:Plus_confiant"
+    ],
+    [
+     "Plus libre",
+     "",
+     "OnbQuestion:Plus_libre"
+    ],
+    [
+     "Plus d’énergie",
+     "",
+     "OnbQuestion:Plus_d’énergie"
+    ]
+   ],
+   "humeur": "content",
+   "geste": ""
+  },
+  {
+   "cle": "priority",
+   "type": "choix",
+   "titre": "Par quoi on commence ?",
+   "sous_titre": "",
+   "options": [
+    "Ma confiance en moi",
+    "Ma petite voix intérieure",
+    "Ma relation aux autres",
+    "Ma motivation"
+   ],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "understood",
+   "type": "lire",
+   "titre": "()=>`C’est très clair${S.prenom?', *'+ech(S.prenom)+'*':''}.`",
+   "sous_titre": "Je sais comment t’aider.",
+   "options": [],
+   "humeur": "joyeux",
+   "geste": "oui"
+  },
+  {
+   "cle": "comparison",
+   "type": "compare",
+   "titre": "Quelques minutes par jour changent tout",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "howToUse",
+   "type": "lire",
+   "titre": "J’ai préparé un *petit exercice* rien que pour toi.",
+   "sous_titre": "Une minute, et on respire ensemble.",
+   "options": [],
+   "humeur": "content",
+   "geste": ""
+  },
+  {
+   "cle": "breathing",
+   "type": "respire",
+   "titre": "",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "afterBreathing",
+   "type": "choix",
+   "titre": "Comment te sens-tu après ce moment ?",
+   "sous_titre": "",
+   "options": [
+    [
+     "{Apaisé|Apaisée}",
+     "",
+     "i:visage_calme"
+    ],
+    [
+     "{Surpris|Surprise}",
+     "",
+     "i:visage_surpris"
+    ],
+    [
+     "Plein d’énergie",
+     "",
+     "i:visage_joyeux"
+    ],
+    [
+     "Sceptique",
+     "",
+     "i:visage_ronchon"
+    ]
+   ],
+   "humeur": "calme",
+   "geste": ""
+  },
+  {
+   "cle": "progressChart",
+   "type": "courbe",
+   "titre": "Un esprit plus serein en 30 jours",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "topics",
+   "type": "sujets",
+   "titre": "Quels sujets t’intéressent ?",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "theme",
+   "type": "themes",
+   "titre": "Avec quel paysage tu commences ?",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "notificationSettings",
+   "type": "notifs",
+   "titre": "Combien d’affirmations par jour ?",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "notificationPermission",
+   "type": "permis",
+   "titre": "Je peux te faire un petit signe ?",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "streakDay1",
+   "type": "jour1",
+   "titre": "",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "goals",
+   "type": "plusieurs",
+   "titre": "Tes objectifs avec moi ?",
+   "sous_titre": "Plusieurs réponses possibles.",
+   "options": [
+    "Me parler avec douceur",
+    "Mieux gérer le stress",
+    "Dormir plus sereinement",
+    "Oser davantage",
+    "Garder une bonne habitude"
+   ],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "determination",
+   "type": "jauge",
+   "titre": "À quel point es-tu {décidé|décidée} ?",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "study",
+   "type": "lire",
+   "titre": "Lire et répéter des affirmations aide à *apaiser le stress* et à *reprendre confiance*.",
+   "sous_titre": "Et c’est encore plus facile à deux.",
+   "options": [],
+   "humeur": "ecrit",
+   "geste": ""
+  },
+  {
+   "cle": "plan",
+   "type": "plan",
+   "titre": "",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "encouragement",
+   "type": "encourage",
+   "titre": "",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "dailyAffirmations",
+   "type": "apercu",
+   "titre": "Tes affirmations, sur ton écran, tous les jours",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "commitment",
+   "type": "promesse",
+   "titre": "À partir d’aujourd’hui, je m’engage à",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "socialProof",
+   "type": "preuve",
+   "titre": "Tu es entre de bonnes pattes",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "offer",
+   "type": "offre",
+   "titre": "",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  },
+  {
+   "cle": "trialReminder",
+   "type": "rappel",
+   "titre": "",
+   "sous_titre": "",
+   "options": [],
+   "humeur": "",
+   "geste": ""
+  }
+ ]
+}

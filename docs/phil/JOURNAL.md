@@ -25,6 +25,10 @@ Code n'a pas accès aux maquettes ni à Rive. Studio lui donne donc tout par ce 
 
 Studio lit le journal sur GitHub, mais ne peut pas encore y écrire. Il livre ses mises à jour dans un fichier zip qu'Antoine télécharge. Code les range dans le projet. **Code pousse le journal après chaque session**, sinon Studio ne voit pas les nouvelles.
 
+## À lire d'abord : la mascotte a changé (28 décembre)
+
+Phil' est maintenant **un capybara**, dessiné par Antoine et Studio. Il remplace l'ourson partout. Toute l'app a été refaite avec lui : **`app/FICHE.md` est la fiche principale**, et l'app jouable `app/prototype/index.html` est la référence. Quand une ancienne fiche ou une ligne plus bas dit autre chose, c'est `app/FICHE.md` qui gagne. Les tableaux d'animations de l'ourson plus bas ne servent plus.
+
 ## Objectif : V1 inspirée de Catzy
 
 Phil'O est un compagnon dont on prend soin pour sa santé mentale. Pas de suivi ni de notation d'humeur de l'utilisateur.
@@ -143,6 +147,7 @@ Branche `main`, commit `0766333`, version 1.7.0+473.
 ## Demandes ouvertes
 
 **Pour Code**
+- [ ] **H. Toute l'app avec le capybara** : `app/FICHE.md`. Remplace les demandes A, C, D, E, F et 1 à 4 pour le dessin. Ce qui est déjà codé (logique, données, sons, vibrations) se garde. Commencer par pousser le travail en cours, puis par l'essai des trois `.riv` dans Flutter sur un vrai téléphone, et écrire le résultat ici avant de continuer.
 - [x] **0. Pousser sur GitHub** la branche `ecrans-v2` et le journal. Fait le 24 décembre, puis le 26 décembre (`c20f155`).
 - [ ] **A. Catégories** : retirer tout mouvement dans les cartes, `categories/FICHE.md`, point 4. Rapide, à faire en premier.
 - [ ] **B. Sons, vibrations et leurs réglages** : `vie/FICHE.md`, points 3 et 4. Les écrans suivants s'en servent.
@@ -169,6 +174,8 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Quand Antoine aura validé : retirer l'ancien accueil (`daily_goals_home.dart`, météo, anciens paysages) et l'écran d'essai `lib/dev/`.
 
 **Pour Studio**
+- [ ] Corriger les `.riv` si l'essai dans Flutter montre une différence avec le prototype.
+- [ ] Refaire l'icône de l'app et les images des stores quand Antoine aura validé le capybara.
 - [ ] **Respiration, sons manquants** : `toucher`, `onglet`, `decompte`, `respire_inspire`, `respire_retiens`, `respire_expire`, `respire_fin`, `piece_1` à `piece_4`, `pieces_fin` ne sont pas dans `assets/audios/phil/` (ils venaient avec `phil_ecrans_3.zip`, jamais reçu, comme `vie/FICHE.md`). Code joue seulement le bruit d'air. Les envoyer.
 - [x] **Décors plus hauts** : livrés, `decors/cabane_haut`, `lac_haut`, `foret_haut`, `plage_haut`, `camp_haut` (1170 × 2742, le reste à la même place). En plus, `cabane_vide` pour composer la pièce avec les meubles.
 - [x] **Bouche « sourire »** : livrée, `phil/bouche_sourire.png`.
@@ -188,6 +195,9 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] **Carnet, sortir de la lecture** (capture 06) : pas de bouton retour sur la capture. Code garde le bouton rond « Retour » en haut à gauche. Dire s'il faut un autre moyen (toucher la marge, glisser vers le bas…).
 
 **Pour Antoine**
+- [ ] Jouer l'app complète et valider : Phil' de face, les animations, les écrans.
+- [ ] Prix de la boutique, cadeaux de série et jours de repos : proposés par Studio, à confirmer.
+- [ ] Icône de l'app : une proposition dans `assets/images/capy/icone_app_proposition.png`.
 - [ ] Je manifeste : valider les animations dans l'app, et dire si les photos doivent être sauvegardées en ligne plus tard (coût et règles Firebase à prévoir).
 - [ ] Écouter les bruitages et dire lesquels changer.
 - [ ] Respiration : valider dans l'app la barque dans la tempête (anxiété) et le trampoline (s'énergiser). Régler les vibrations téléphone en main.
@@ -201,6 +211,15 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 28 décembre 2026, Studio, toute l'app avec le capybara
+- **Demande d'Antoine** : refaire l'app de A à Z avec sa nouvelle mascotte, toutes les animations dans Rive, tous les écrans.
+- **Retours d'Antoine intégrés** : Phil' de face par défaut et plus seulement de trois quarts, plus petit sur l'accueil, trait plus fin, bras courts, sur deux pattes sauf sieste, repos dehors et nage.
+- **Livré** : une fiche, l'app jouable, 3 fichiers Rive avec leurs sources, 100 captures, 2 vidéos, les images, les sons, `phil_app.json`.
+- **Contrôlé** : parcours complet rejoué par un robot dans un navigateur (39 étapes d'onboarding, missions, coffre, 7 jours de série, jour raté, achats, carnet, séance, fin d'essai) sur trois tailles d’écran (375 × 667, 390 × 844, 412 × 915), sans erreur.
+- **Non contrôlé** : rien n'a tourné dans Flutter ni sur un téléphone. Sons et vibrations jamais ressentis.
+- **À valider par Antoine** : tout le rendu, les prix, les cadeaux, les jours de repos.
+- **Attendu de Code** : la demande H, avec un compte rendu ici après chaque étape.
 
 ### 27 décembre 2026, Code, respiration v2, étape 6 : la fin (branche `ecrans-v2`)
 - **Écran « Bravo ! Tu te sens mieux ? »** : la scène de l'exercice, calme (tempête finie, Phil' réveillé), le compteur de pièces en haut à droite, la bulle et trois réponses : « Oui, bien mieux », « Un petit peu », « Pas encore ». Phil' rit et saute deux fois en arrivant (moins haut pour « S'endormir »).
