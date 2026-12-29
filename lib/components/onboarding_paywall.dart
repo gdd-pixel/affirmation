@@ -4,6 +4,7 @@ import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/backend/grammatical_gender.dart';
 import '/backend/user_stats.dart';
+import '/components/capy/premium.dart';
 import '/components/onboarding_worries.dart' show OnboardingHills;
 import '/components/paywall_proof.dart';
 import '/components/phil_style.dart';
@@ -2510,6 +2511,18 @@ Widget buildPremiumPaywall({
     onTerms: openPaywallTerms,
     onPrivacy: openPaywallPrivacy,
   );
+  // Écrans du capybara (`lib/components/capy/premium.dart`) ; les anciens
+  // restent plus bas, plus affichés.
+  if (_capyPremium) {
+    return lapsed
+        ? CapyFinEssai(
+            trialEnded: forceLapsed || revenue_cat.lapsedFromTrial,
+            locked: locked,
+            onPurchase: purchase,
+            links: links,
+          )
+        : CapyPaywall(onPurchase: purchase, links: links);
+  }
   return lapsed
       ? PaywallLapsedScreen(
           trialEnded: forceLapsed || revenue_cat.lapsedFromTrial,
@@ -2519,6 +2532,38 @@ Widget buildPremiumPaywall({
         )
       : PaywallPlansScreen(onPurchase: purchase, links: links);
 }
+
+const _capyPremium = true;
+
+// Accès pour les écrans Premium du capybara : mêmes prix, mêmes essais et
+// même suivi que les écrans de ce fichier.
+
+/// Ce que le store dit d'un abonnement (voir [_Plan]).
+typedef PaywallPlan = ({
+  double price,
+  String currency,
+  int? trialDays,
+  String priceString,
+});
+
+/// L'abonnement [id] ([kAnnualPackage]…), ou null s'il n'est pas proposé.
+PaywallPlan? paywallPlan(String id) {
+  final p = _plan(id);
+  return p == null
+      ? null
+      : (
+          price: p.price,
+          currency: p.currency,
+          trialDays: p.trialDays,
+          priceString: p.priceString,
+        );
+}
+
+/// Prix au format français, dans la devise du store.
+String paywallMoney(double value, String currency) => _money(value, currency);
+
+/// Compteur de suivi `stats.paywall.<event>`.
+void paywallTrack(String event) => _track(event);
 
 /// Ouvre [buildPremiumPaywall] par-dessus l'écran actuel ; `true` après un
 /// achat ou une restauration.

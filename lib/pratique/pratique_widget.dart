@@ -210,6 +210,8 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
   Future<void> _finishCapy() async {
     logFirebaseEvent('PratiqueFinish');
     UserStats.increment('content.breathingCompleted');
+    // « Minutes à respirer » du profil.
+    UserStats.increment('content.breathingMinutes', _seanceMinutes);
     setState(() => _stage = _Stage.done);
     await DailyMissions.instance.add(DailyMission.breathing);
   }

@@ -3,6 +3,8 @@ import 'dart:async';
 import '/custom_code/phil_haptics.dart';
 import '/backend/notification_settings.dart';
 import '/components/affirmation_source.dart';
+import '/components/capy/capy_ui.dart';
+import '/components/capy/reglages.dart';
 import '/components/phil_style.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -106,8 +108,288 @@ class _NotifpageWidgetState extends State<NotifpageWidget>
     });
   }
 
+  /// Écran du capybara (`ECRANS.notifs` du prototype). L'ancien dessin est
+  /// gardé plus bas, plus affiché.
+  static const _capy = true;
+
+  /// Heures proposées pour le début et la fin (prototype).
+  static final _heures = [
+    for (var h = 6; h <= 23; h++) h * 60,
+  ];
+
+  /// Sources d'affirmations que le serveur sait envoyer, avec leur icône.
+  static const _sources = [
+    ('general', 'Affirmations générales', 'cat_general'),
+    ('favorites', 'Mes favoris', 'cat_favoris'),
+    ('myAffirmations', 'Mes phrases du carnet', 'mission_manifestations'),
+  ];
+
+  Future<void> _choisitHeure(NotificationSettings s,
+      {required bool debut}) async {
+    final v = await showCapyFeuille<int>(
+      context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14.0),
+            child: Text(debut ? 'Commence à' : 'Se termine à',
+                textAlign: TextAlign.center, style: capyH2),
+          ),
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 9.0,
+            crossAxisSpacing: 9.0,
+            childAspectRatio: 78.0 / 48.0,
+            children: [
+              for (final h in _heures)
+                () {
+                  final interdit = debut ? h >= s.end : h <= s.start;
+                  final choisi = (debut ? s.start : s.end) == h;
+                  return Opacity(
+                    opacity: interdit ? 0.3 : 1.0,
+                    child: Semantics(
+                      button: true,
+                      enabled: !interdit,
+                      selected: choisi,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: interdit
+                            ? null
+                            : () {
+                                PhilSons.tap();
+                                Navigator.of(context).pop(h);
+                              },
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: choisi ? kCapyJaune : Colors.white,
+                            borderRadius: BorderRadius.circular(16.0),
+                          ),
+                          child: Text(formatMinutesOfDay(h),
+                              style: capyTexte(16.0, FontWeight.w600)),
+                        ),
+                      ),
+                    ),
+                  );
+                }(),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (v != null && mounted) {
+      _update(debut ? s.copyWith(start: v) : s.copyWith(end: v));
+    }
+  }
+
+  Widget _pasCapy(CapyTrait trait, String label, VoidCallback? onTap) =>
+      CapyRelief(
+        onTap: onTap ?? () => PhilSons.vib(const [10, 20, 10]),
+        son: false,
+        label: label,
+        width: 42.0,
+        height: 42.0,
+        rayon: 15.0,
+        creux: 4.0,
+        couleur: const Color(0xFFF1EDE4),
+        opacite: onTap == null ? 0.45 : 1.0,
+        alignment: Alignment.center,
+        child: trait == CapyTrait.plus
+            ? const CapyPicto(CapyTrait.plus, taille: 24.0)
+            : Container(
+                width: 12.0,
+                height: 3.6,
+                decoration: BoxDecoration(
+                    color: kCapyInk, borderRadius: BorderRadius.circular(2.0)),
+              ),
+      );
+
+  Widget _heureCapy(String texte, VoidCallback onTap) => Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            PhilSons.tap();
+            onTap();
+          },
+          child: Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 15.0, vertical: 9.0),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1EDE4),
+              borderRadius: BorderRadius.circular(14.0),
+            ),
+            child: Text(texte, style: capyTexte(17.0, FontWeight.w700)),
+          ),
+        ),
+      );
+
+  Widget _buildCapy(BuildContext context) {
+    final s = _settings;
+    return CapyPage(
+      titre: 'Notifications',
+      enfants: s == null
+          ? const [
+              SizedBox(height: 120.0),
+              Center(child: CircularProgressIndicator(color: Colors.white)),
+            ]
+          : [
+              if (_systemAllowed == false && s.enabled) ...[
+                CapyLigne(
+                  onTap: _allowInSystem,
+                  couleur: kCapyJaune,
+                  ombre: kCapyJauneOmbre,
+                  titre: 'Les notifications sont coupées',
+                  sous: 'Touche ici pour les autoriser sur ce téléphone',
+                  couleurSous: const Color(0xFF6D4A14),
+                  padding: const EdgeInsets.fromLTRB(18.0, 9.0, 12.0, 11.0),
+                  apres: const [CapySuite()],
+                ),
+                const SizedBox(height: 11.0),
+              ],
+              CapyCarte(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18.0, vertical: 0.0),
+                child: CapyRang('Recevoir des affirmations',
+                    taille: 16.0,
+                    apres: CapyInter(
+                        valeur: s.enabled,
+                        label: 'Recevoir des affirmations',
+                        onChange: (v) => _update(s.copyWith(enabled: v)))),
+              ),
+              const SizedBox(height: 11.0),
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: s.enabled ? 1.0 : 0.45,
+                child: IgnorePointer(
+                  ignoring: !s.enabled,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CapyCarte(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 18.0, vertical: 16.0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text('Combien par jour',
+                                  style: capyTexte(16.0, FontWeight.w600)),
+                            ),
+                            _pasCapy(
+                                CapyTrait.pause,
+                                'Moins',
+                                s.dailyCount > NotificationSettings.minCount
+                                    ? () => _update(s.copyWith(
+                                        dailyCount: s.dailyCount - 1))
+                                    : null),
+                            SizedBox(
+                              width: 52.0,
+                              child: Text('${s.dailyCount}',
+                                  textAlign: TextAlign.center,
+                                  style: capyTexte(22.0, FontWeight.w700)),
+                            ),
+                            _pasCapy(
+                                CapyTrait.plus,
+                                'Plus',
+                                s.dailyCount < NotificationSettings.maxCount
+                                    ? () => _update(s.copyWith(
+                                        dailyCount: s.dailyCount + 1))
+                                    : null),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 11.0),
+                      CapyCarte(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 18.0, vertical: 2.0),
+                        child: Column(
+                          children: [
+                            CapyRang('Commence à',
+                                taille: 16.0,
+                                apres: _heureCapy(formatMinutesOfDay(s.start),
+                                    () => _choisitHeure(s, debut: true))),
+                            const CapyFilet(),
+                            CapyRang('Se termine à',
+                                taille: 16.0,
+                                apres: _heureCapy(formatMinutesOfDay(s.end),
+                                    () => _choisitHeure(s, debut: false))),
+                          ],
+                        ),
+                      ),
+                      const CapyTitreBloc('Aperçu'),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14.0, vertical: 12.0),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(24.0),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44.0,
+                              height: 44.0,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: kCapyJaune,
+                                borderRadius: BorderRadius.circular(12.0),
+                              ),
+                              child: Image.asset(capyImg('visage_content'),
+                                  width: 36.0),
+                            ),
+                            const SizedBox(width: 12.0),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text('Phil’O',
+                                            style: capyTexte(
+                                                13.0, FontWeight.w700)),
+                                      ),
+                                      Text(formatMinutesOfDay(s.start),
+                                          style: capyTexte(13.0,
+                                              FontWeight.w400, kCapyGris)),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2.0),
+                                  Text('J’avance à mon rythme.',
+                                      style: capyTexte(14.5, FontWeight.w500,
+                                          kCapyInk, 19.0 / 14.5)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const CapyTitreBloc('Ce que Phil’ t’envoie'),
+                      for (final (i, src) in _sources.indexed) ...[
+                        if (i > 0) const SizedBox(height: 10.0),
+                        CapyLigne(
+                          onTap: () => _update(s.copyWith(source: src.$1)),
+                          active: s.source == src.$1,
+                          avant: capyTuileIcone(src.$3),
+                          titre: src.$2,
+                          apres: [CapyCase(s.source == src.$1)],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_capy) return _buildCapy(context);
     final theme = FlutterFlowTheme.of(context);
     final settings = _settings;
 

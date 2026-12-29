@@ -15,9 +15,12 @@
 //   figée à cet instant)  PAUSE=1  GLISSEX=300,400,100@3000
 //   ECRAN=carnet  START=cover|couverture|sommaire|edit:manifestation|read:0|
 //   arrive:0|lessons|pages  CARNET=cobalt  FOND=rose  DORURE=phil  PAGES=12
+//   ECRAN=reglages|profil|pratiquejour|notifs|widgets|tutow|avis|paywall|
+//   paywall_retour|finessai|merciprem  BLOQUE=1 (fin d'essai sans sortie)
 import 'dart:async';
 import 'dart:io';
 
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -25,6 +28,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '/backend/daily_missions.dart';
+import '/backend/firebase/firebase_config.dart';
+import '/components/capy/premium.dart';
+import '/components/capy/reglages.dart';
+import '/components/feedback_prompt.dart';
+import '/components/onboarding_paywall.dart';
+import '/notifpage/notifpage_widget.dart';
+import '/pages/widget_tutorial/widget_tutorial_widget.dart';
+import '/pages/widgets_page/widgets_page_widget.dart';
 import '/backend/phil_coins.dart';
 import '/backend/phil_serie.dart';
 import '/backend/phil_shop.dart';
@@ -148,8 +159,30 @@ Future<void> main() async {
     },
   ));
   if (_env('ECRAN', '') == 'carnet') await _setupCarnet();
+  if (_reglages.contains(_env('ECRAN', ''))) {
+    // Ces écrans notent leur passage : Firebase démarre, sans compte et
+    // sans rien envoyer.
+    try {
+      await initFirebase();
+      await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(false);
+    } catch (_) {}
+  }
   runApp(const _App());
 }
+
+const _reglages = {
+  'reglages',
+  'profil',
+  'pratiquejour',
+  'notifs',
+  'widgets',
+  'tutow',
+  'avis',
+  'paywall',
+  'paywall_retour',
+  'finessai',
+  'merciprem',
+};
 
 const _sx = 86.0, _sy = 303.0, _sr = -0.13, _ss = 0.95;
 
@@ -309,7 +342,9 @@ class _App extends StatelessWidget {
                 ? const _Respirer()
                 : _env('ECRAN', 'maison') == 'carnet'
                     ? const _Carnet()
-                    : const _Accueil(),
+                    : _reglages.contains(_env('ECRAN', 'maison'))
+                        ? const _Reglages()
+                        : const _Accueil(),
       );
 }
 
@@ -792,6 +827,62 @@ class _CarnetState extends State<_Carnet> {
   }
 }
 
+/// Les réglages, les widgets et Premium.
+class _Reglages extends StatefulWidget {
+  const _Reglages();
+
+  @override
+  State<_Reglages> createState() => _ReglagesState();
+}
+
+class _ReglagesState extends State<_Reglages> {
+  @override
+  void initState() {
+    super.initState();
+    _gestes();
+    if (_env('ECRAN', '') == 'avis') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        FeedbackPrompt.show(context, source: 'profile');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Future<bool> achat(String id) async {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      return true;
+    }
+
+    final liens = PaywallLinks(
+      onRestore: () => capyToast(context, 'Restaurer'),
+      onTerms: () => capyToast(context, 'CGU'),
+      onPrivacy: () => capyToast(context, 'Confidentialité'),
+    );
+    final bloque = _env('BLOQUE', '0') == '1';
+    return switch (_env('ECRAN', '')) {
+      'profil' => const ProfilEcran(),
+      'pratiquejour' => const PratiqueDuJourEcran(),
+      'notifs' => const NotifpageWidget(),
+      'widgets' => const WidgetsPageWidget(),
+      'tutow' => const WidgetTutorialWidget(),
+      'paywall' => CapyPaywall(onPurchase: achat, links: liens),
+      'paywall_retour' =>
+        CapyPaywall(onPurchase: achat, links: liens, lapsed: true),
+      'finessai' => CapyFinEssai(
+          trialEnded: true,
+          locked: bloque,
+          onPurchase: achat,
+          links: liens,
+        ),
+      'merciprem' => const MerciPremium(),
+      'avis' => const ColoredBox(
+          color: Color(0xFFC6EEF4), child: SizedBox.expand()),
+      _ => const ReglagesEcran(),
+    };
+  }
+}
+
 /// TAPS=350,605@3500;195,700@5000 : touchers simulés (points, puis ms).
 /// GLISSEX=300,400,100@3000 : un doigt glisse de x=300 à x=100, à y=400.
 void _gestes() {
@@ -827,6 +918,29 @@ void _gestes() {
       }
       b.handlePointerEvent(
           PointerUpEvent(position: Offset(x2, y), pointer: 91));
+    });
+  }
+  // GLISSEY=195,700,200@3000 : un doigt glisse de y=700 à y=200, à x=195.
+  for (final t in _env('GLISSEY', '').split(';')) {
+    final m =
+        RegExp(r'^([\d.]+),([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
+    if (m == null) continue;
+    final y1 = double.parse(m[2]!), y2 = double.parse(m[3]!);
+    final x = double.parse(m[1]!);
+    Future.delayed(Duration(milliseconds: int.parse(m[4]!)), () async {
+      final b = GestureBinding.instance;
+      b.handlePointerEvent(
+          PointerDownEvent(position: Offset(x, y1), pointer: 92));
+      for (var i = 1; i <= 12; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 16));
+        b.handlePointerEvent(PointerMoveEvent(
+            position: Offset(x, y1 + (y2 - y1) * i / 12),
+            delta: Offset(0.0, (y2 - y1) / 12),
+            pointer: 92));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      b.handlePointerEvent(
+          PointerUpEvent(position: Offset(x, y2), pointer: 92));
     });
   }
 }

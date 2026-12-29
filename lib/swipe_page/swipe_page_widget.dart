@@ -10,7 +10,6 @@ import '/backend/notification_settings.dart';
 import '/backend/phil_serie.dart';
 import '/backend/schema/enums/enums.dart';
 import '/components/app_themes.dart';
-import '/components/avantsettings_widget.dart';
 import '/components/category_meta.dart';
 import '/components/category_widget.dart';
 import '/components/daily_goals_home.dart' show kHomeSky;
@@ -21,6 +20,7 @@ import '/components/capy/boutique.dart';
 import '/components/capy/categories.dart';
 import '/components/capy/maison.dart';
 import '/components/capy/mission_faite.dart' show annonceMissions;
+import '/components/capy/reglages.dart';
 import '/components/capy/serie.dart';
 import '/components/accueil_v2/home_v2_style.dart'
     show HomeSticker, homeSticker, kHomeNightBlock;
@@ -654,23 +654,6 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   // ---------------------------------------------------------------------------
   // Navigation
 
-  Future<dynamic> _openSheet(Widget child) => showModalBottomSheet<dynamic>(
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        enableDrag: false,
-        context: context,
-        builder: (context) => GestureDetector(
-          onTap: () {
-            FocusScope.of(context).unfocus();
-            FocusManager.instance.primaryFocus?.unfocus();
-          },
-          child: Padding(
-            padding: MediaQuery.viewInsetsOf(context),
-            child: child,
-          ),
-        ),
-      );
-
   void _showFeed(_Feed feed) {
     if (_feed == feed && _tab == _Tab.feed) {
       return;
@@ -752,7 +735,9 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       case DailyMission.lesson:
         _showManifest(lessons: true);
       case DailyMission.widget:
-        _showTab(_Tab.widgets);
+        // La page du capybara, par-dessus la maison.
+        unawaited(ouvrePageCapy<void>(
+            context, (_) => const WidgetsPageWidget()));
       case DailyMission.likes || DailyMission.readAffirmations:
         _lectureMission = mission;
         _showFeed(_Feed.forYou);
@@ -1115,9 +1100,23 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
   }
 
   Future<void> _openSettings() async {
-    final result = await _openSheet(AvantsettingsWidget());
-    if (result == kReplayIntroResult) {
-      _replayIntro();
+    // Réglages du capybara (l'ancien Profil, `AvantsettingsWidget`, reste
+    // dans le projet, plus affiché). « Pratique du jour » renvoie l'onglet
+    // à ouvrir.
+    final result = await showReglages(context);
+    if (!mounted) return;
+    switch (result) {
+      case kReglagesRejouerIntro:
+        _replayIntro();
+      case kReglagesLire:
+        _lectureMission = null;
+        _showFeed(_Feed.forYou);
+      case kReglagesRespirer:
+        unawaited(_openBreathing());
+      case kReglagesEcrire:
+        _showManifest(book: true);
+      case kReglagesMot:
+        _showManifest(lessons: true);
     }
     safeSetState(() {});
   }

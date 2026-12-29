@@ -1,6 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import '/backend/user_stats.dart';
+import '/components/capy/capy_tenue.dart';
+import '/components/capy/capy_ui.dart';
+import '/components/capy/phil.dart';
+import '/components/capy/reglages.dart';
 import '/components/phil_style.dart';
 import '/custom_code/phil_haptics.dart';
 import '/custom_code/widget_status.dart';
@@ -103,12 +108,201 @@ class _WidgetTutorialWidgetState extends State<WidgetTutorialWidget>
   Future<void> _checkInstalled() async {
     final installed = await isAffirmationWidgetInstalled();
     if (installed == true && mounted) {
-      context.safePop();
+      await Navigator.of(context).maybePop();
     }
+  }
+
+  /// Écran du capybara (`ECRANS.tutow` du prototype) : une étape à la fois,
+  /// iPhone ou Android. L'ancien téléphone animé est gardé plus bas, plus
+  /// affiché.
+  static const _capy = true;
+
+  static const _etapesIos = [
+    ('Verrouille ton écran, puis rallume\u2011le', 'verrou'),
+    ('Appuie longtemps sur l’écran', 'appui'),
+    ('Touche « Personnaliser », puis la zone sous l’heure', 'perso'),
+    ('Choisis Phil’O, et c’est tout !', 'fin'),
+  ];
+  static const _etapesAndroid = [
+    ('Appuie longtemps sur l’icône Phil’O', 'icone'),
+    ('Touche « Widgets »', 'menu'),
+    ('Pose le widget où tu veux', 'fin2'),
+  ];
+
+  bool _ios = !isAndroid;
+  int _etape = 0;
+  final _phil = PhilController();
+
+  void _va(int etape, {bool? ios}) {
+    setState(() {
+      _ios = ios ?? _ios;
+      _etape = etape;
+    });
+    final etapes = _ios ? _etapesIos : _etapesAndroid;
+    if (etapes[_etape].$2.startsWith('fin')) {
+      Future.delayed(const Duration(milliseconds: 450), () {
+        if (mounted) _phil.geste('joie');
+      });
+    }
+  }
+
+  Future<void> _fini() async {
+    await isAffirmationWidgetInstalled();
+    if (mounted) await Navigator.of(context).maybePop();
+  }
+
+  Widget _buildCapy(BuildContext context) {
+    final etapes = _ios ? _etapesIos : _etapesAndroid;
+    final n = etapes.length;
+    final i = _etape.clamp(0, n - 1);
+    final (texte, cle) = etapes[i];
+    final fin = cle.startsWith('fin');
+    return CapyPage(
+      titre: 'Installe le widget',
+      fond: kReglagesBleuVert,
+      enfants: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(60.0, 0.0, 60.0, 16.0),
+          padding: const EdgeInsets.all(4.0),
+          decoration: BoxDecoration(
+            color: const Color(0x33142826),
+            borderRadius: BorderRadius.circular(18.0),
+          ),
+          child: Row(
+            children: [
+              for (final (nom, ios) in const [
+                ('iPhone', true),
+                ('Android', false)
+              ])
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: ios == _ios,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        PhilSons.tap();
+                        _va(0, ios: ios);
+                      },
+                      child: Container(
+                        height: 38.0,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: ios == _ios ? Colors.white : null,
+                          borderRadius: BorderRadius.circular(14.0),
+                        ),
+                        child: Text(nom,
+                            style: capyTexte(15.0, FontWeight.w600,
+                                ios == _ios ? kCapyInk : Colors.white)),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Builder(builder: (context) {
+          final media = MediaQuery.of(context);
+          final utile =
+              media.size.height - media.padding.top - media.padding.bottom;
+          final h = math.min(400.0, utile - 388.0).clamp(180.0, 400.0);
+          return SizedBox(
+            height: h,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Center(
+                  child: SizedBox(
+                    width: h * 220.0 / 400.0,
+                    height: h,
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) => CustomPaint(
+                        painter: _TelCapyPainter(
+                          cle,
+                          // Secondes écoulées (la boucle dure plus d'un
+                          // geste du doigt : pas de saut visible).
+                          _controller.value *
+                              _controller.duration!.inMilliseconds /
+                              1000.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (fin)
+                  Positioned(
+                    right: 4.0,
+                    bottom: -14.0,
+                    width: 120.0,
+                    height: 147.0,
+                    child: Phil(
+                      controller: _phil,
+                      humeur: PhilHumeur.joyeux,
+                      tenue: tenueDePhil,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }),
+        Container(
+          margin: const EdgeInsets.fromLTRB(14.0, 18.0, 14.0, 0.0),
+          constraints: const BoxConstraints(minHeight: 52.0),
+          alignment: Alignment.topCenter,
+          child: CapyEntree(
+            key: ValueKey('$_ios$i'),
+            style: CapyEntreeStyle.monte,
+            child: Text(
+              texte,
+              textAlign: TextAlign.center,
+              style: capyH2.copyWith(color: Colors.white, height: 1.3),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 14.0, bottom: 18.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var k = 0; k < n; k++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: k == i ? 24.0 : 9.0,
+                  height: 9.0,
+                  margin: const EdgeInsets.symmetric(horizontal: 4.0),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: k == i ? 1.0 : 0.4),
+                    borderRadius: BorderRadius.circular(5.0),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        CapyBouton(
+          i < n - 1 ? 'Étape suivante' : 'C’est installé',
+          onTap: i < n - 1 ? () => _va(i + 1) : _fini,
+        ),
+        if (!_ios && _canPin) ...[
+          const SizedBox(height: 12.0),
+          CapyBouton('Ajouter le widget pour moi',
+              style: CapyBoutonStyle.blanc, onTap: _pinWidget),
+        ],
+        if (i > 0)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10.0),
+              child: CapyLien('Étape d’avant',
+                  couleur: Colors.white, onTap: () => _va(i - 1)),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_capy) return _buildCapy(context);
     final theme = FlutterFlowTheme.of(context);
 
     return Scaffold(
@@ -1156,4 +1350,163 @@ class _AndroidTutorialPhone extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Le téléphone du tutoriel (dessin du prototype, repère 220 × 400) : écran
+/// verrouillé de l'iPhone ou écran d'accueil d'Android, selon [cle].
+class _TelCapyPainter extends CustomPainter {
+  const _TelCapyPainter(this.cle, this.t);
+
+  final String cle;
+
+  /// Temps en secondes, pour le doigt et le bouton qui clignote.
+  final double t;
+
+  static const _vertFonce = Color(0xFF17452F);
+
+  void _texte(Canvas canvas, String s, double x, double y, double taille,
+      FontWeight graisse, Color couleur,
+      {bool centre = false}) {
+    final tp = TextPainter(
+      text: TextSpan(text: s, style: capyTexte(taille, graisse, couleur)),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    // (x, y) : ligne de base, comme dans un SVG.
+    final base = tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    tp.paint(canvas, Offset(centre ? x - tp.width / 2 : x, y - base));
+  }
+
+  void _doigt(Canvas canvas, double x, double y) {
+    // 0 à 40 % : il appuie ; 40 à 60 % : il reste ; puis il relâche.
+    final u = (t % 1.7) / 1.7;
+    final k = u < 0.4
+        ? 1.0 - 0.2 * (u / 0.4)
+        : u < 0.6
+            ? 0.8
+            : 0.8 + 0.2 * ((u - 0.6) / 0.4);
+    canvas.drawCircle(Offset(x, y), 24.0 * k,
+        Paint()..color = Colors.white.withValues(alpha: 0.35));
+    canvas.drawCircle(Offset(x, y), 13.0 * k,
+        Paint()..color = Colors.white.withValues(alpha: 0.85));
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 220.0, size.height / 400.0);
+    RRect rr(double x, double y, double w, double h, double r) =>
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r));
+    final blanc = Paint()..color = Colors.white;
+
+    canvas.drawRRect(
+        rr(0, 0, 220, 400, 42), Paint()..color = const Color(0xFF2A1D18));
+    final ecran = rr(8, 8, 204, 384, 34);
+    canvas.save();
+    canvas.clipRRect(ecran);
+    canvas.drawRRect(ecran, Paint()..color = const Color(0xFF9FD8EE));
+    canvas.drawPath(
+        Path()
+          ..moveTo(8, 268)
+          ..quadraticBezierTo(70, 246, 120, 262)
+          ..quadraticBezierTo(170, 278, 212, 250)
+          ..lineTo(212, 392)
+          ..lineTo(8, 392)
+          ..close(),
+        Paint()..color = const Color(0xFF7FD08A));
+    canvas.drawPath(
+        Path()
+          ..moveTo(8, 312)
+          ..quadraticBezierTo(80, 292, 140, 306)
+          ..quadraticBezierTo(200, 320, 212, 298)
+          ..lineTo(212, 392)
+          ..lineTo(8, 392)
+          ..close(),
+        Paint()..color = const Color(0xFF43A566));
+    canvas.restore();
+
+    if (cle == 'verrou' || cle == 'appui' || cle == 'perso' || cle == 'fin') {
+      final j = DateTime.now();
+      const jours = [
+        'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', //
+        'dimanche',
+      ];
+      const mois = [
+        'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', //
+        'août', 'septembre', 'octobre', 'novembre', 'décembre',
+      ];
+      _texte(canvas, '${jours[j.weekday - 1]} ${j.day} ${mois[j.month - 1]}',
+          110, 64, 13, FontWeight.w600, _vertFonce,
+          centre: true);
+      _texte(canvas, '9:41', 110, 116, 52, FontWeight.w700, _vertFonce,
+          centre: true);
+      switch (cle) {
+        case 'verrou':
+          final o = 0.625 + 0.375 * math.cos(t / 1.6 * 2 * math.pi);
+          canvas.drawRRect(rr(211, 120, 7, 54, 3.5),
+              Paint()..color = const Color(0xFFFFCF5C).withValues(alpha: o));
+        case 'appui':
+          _doigt(canvas, 110, 230);
+        case 'perso':
+          // Zone sous l'heure, en pointillés.
+          final trait = Paint()
+            ..color = Colors.white
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.0;
+          final contour = Path()..addRRect(rr(26, 130, 168, 46, 12));
+          for (final m in contour.computeMetrics()) {
+            for (var d = 0.0; d < m.length; d += 13.0) {
+              canvas.drawPath(
+                  m.extractPath(d, math.min(d + 7.0, m.length)), trait);
+            }
+          }
+          canvas.drawRRect(rr(56, 338, 108, 34, 17), blanc);
+          _texte(canvas, 'Personnaliser', 110, 360, 13, FontWeight.w600,
+              const Color(0xFF40241C),
+              centre: true);
+          _doigt(canvas, 110, 153);
+        case 'fin':
+          canvas.drawRRect(rr(26, 130, 168, 46, 14),
+              Paint()..color = Colors.white.withValues(alpha: 0.9));
+          _texte(canvas, 'Je mérite de', 38, 150, 11.5, FontWeight.w600,
+              _vertFonce);
+          _texte(canvas, 'belles choses.', 38, 165, 11.5, FontWeight.w600,
+              _vertFonce);
+      }
+      return;
+    }
+
+    // Android : l'écran d'accueil et ses icônes.
+    if (cle == 'fin2') {
+      canvas.drawRRect(rr(24, 52, 172, 86, 20),
+          Paint()..color = Colors.white.withValues(alpha: 0.92));
+      _texte(canvas, 'Je mérite de', 40, 90, 14, FontWeight.w600, _vertFonce);
+      _texte(
+          canvas, 'belles choses.', 40, 109, 14, FontWeight.w600, _vertFonce);
+    }
+    const couleurs = [
+      Color(0xFFFF8D7A), Color(0xFFFFD45C), Color(0xFF7F8FDC), //
+      Color(0xFF62BF8A), Color(0xFF5FA8F0), Color(0xFFFFCF5C),
+      Color(0xFFF58AB8), Color(0xFFA99BF2),
+    ];
+    for (var n = 0; n < 8; n++) {
+      canvas.drawRRect(
+          rr(26.0 + (n % 4) * 44.0, 190.0 + (n ~/ 4) * 48.0, 34, 34, 11),
+          Paint()..color = couleurs[n]);
+    }
+    if (cle == 'icone') _doigt(canvas, 87, 255);
+    if (cle == 'menu') {
+      canvas.drawRRect(rr(52, 124, 138, 104, 18), blanc);
+      _texte(canvas, 'Widgets', 70, 154, 13.5, FontWeight.w700,
+          const Color(0xFF40241C));
+      canvas.drawLine(const Offset(64, 166), const Offset(178, 166),
+          Paint()..color = const Color(0xFFEEEEEE));
+      _texte(canvas, 'Infos sur l’appli', 70, 188, 13, FontWeight.w400,
+          const Color(0xFF7C7067));
+      _texte(canvas, 'Désinstaller', 70, 214, 13, FontWeight.w400,
+          const Color(0xFF7C7067));
+      _doigt(canvas, 150, 149);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TelCapyPainter old) => old.cle != cle || old.t != t;
 }

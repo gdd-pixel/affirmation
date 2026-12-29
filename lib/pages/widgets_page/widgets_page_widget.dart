@@ -10,6 +10,8 @@ import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/pages/widget_tutorial/widget_tutorial_widget.dart';
 import '/components/affirmation_source.dart';
+import '/components/capy/capy_ui.dart';
+import '/components/capy/reglages.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -78,7 +80,9 @@ class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
     }
     setState(() => _installed = installed);
     if (installed == false) {
-      await _openTutorial();
+      // Capybara : le bouton « Installer le widget » ouvre le tutoriel, il
+      // ne s'ouvre plus tout seul.
+      if (!_capy || widget.embedded) await _openTutorial();
     } else if (installed == true) {
       await DailyMissions.instance.add(DailyMission.widget);
     }
@@ -140,12 +144,121 @@ class _WidgetsPageWidgetState extends State<WidgetsPageWidget>
   /// Écran d'installation animé ; il se ferme tout seul une fois le widget
   /// installé.
   Future<void> _openTutorial() async {
-    await context.pushNamed(WidgetTutorialWidget.routeName);
+    // Par-dessus cet écran, qu'il vienne des réglages ou d'une mission.
+    await Navigator.of(context, rootNavigator: true)
+        .push<void>(capyRoute((_) => const WidgetTutorialWidget()));
     await _refreshInstalled();
+  }
+
+  /// Écran du capybara (`ECRANS.widgets` du prototype). L'ancien dessin est
+  /// gardé plus bas, plus affiché.
+  static const _capy = true;
+
+  /// Les trois sources que le widget sait afficher, avec leur icône.
+  static const _sourcesCapy = [
+    ('general', 'Affirmations générales', 'cat_general'),
+    ('favorites', 'Mes favoris', 'cat_favoris'),
+    ('myAffirmations', 'Mes phrases du carnet', 'mission_manifestations'),
+  ];
+
+  int _tour = 0;
+
+  Future<void> _changeCapy() async {
+    PhilSons.joue('page_tourne', 0.35);
+    PhilSons.vib(const [8]);
+    await _changeAffirmation();
+    if (mounted) setState(() => _tour++);
+  }
+
+  Widget _buildCapy(BuildContext context) {
+    final texte = _noManifestation
+        ? 'Écris ta première phrase dans le carnet pour la voir ici.'
+        : _preview ?? '…';
+    return CapyPage(
+      titre: 'Widgets',
+      fond: kReglagesBleuVert,
+      enfants: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4.0, bottom: 14.0),
+          child: Column(
+            children: [
+              TweenAnimationBuilder<double>(
+                key: ValueKey(_tour),
+                tween: Tween(begin: _tour == 0 ? 1.0 : 0.0, end: 1.0),
+                duration: const Duration(milliseconds: 280),
+                builder: (context, t, child) => Opacity(
+                  opacity: 0.4 + 0.6 * t,
+                  child: Transform.scale(
+                      scale: t < 0.6
+                          ? 0.95 + 0.07 * (t / 0.6)
+                          : 1.02 - 0.02 * ((t - 0.6) / 0.4),
+                      child: child),
+                ),
+                child: CapyWidgetApercu(texte),
+              ),
+              const SizedBox(height: 12.0),
+              if (!_noManifestation)
+                Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _changeCapy,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18.0, vertical: 10.0),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(18.0),
+                      ),
+                      child: Text('Changer d’affirmation',
+                          style:
+                              capyTexte(15.0, FontWeight.w600, Colors.white)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (_installed == true)
+          CapyCarte(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
+            child: Row(
+              children: [
+                const CapyPicto(CapyTrait.coche,
+                    taille: 26.0, couleur: kCapyVert),
+                const SizedBox(width: 12.0),
+                Expanded(
+                  child: Text('Ton widget est installé',
+                      style: capyTexte(15.8, FontWeight.w600)),
+                ),
+              ],
+            ),
+          )
+        else if (_installed == false)
+          CapyBouton('Installer le widget', onTap: _openTutorial),
+        const CapyTitreBloc('Ce que le widget affiche'),
+        for (final (i, src) in _sourcesCapy.indexed) ...[
+          if (i > 0) const SizedBox(height: 10.0),
+          CapyLigne(
+            onTap: () => _selectSource(src.$1),
+            active: _mode == src.$1,
+            avant: capyTuileIcone(src.$3),
+            titre: src.$2,
+            apres: [
+              if (_mode == src.$1)
+                const CapyPicto(CapyTrait.coche,
+                    taille: 26.0, couleur: kCapyVert),
+            ],
+          ),
+        ],
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_capy && !widget.embedded) return _buildCapy(context);
     final theme = FlutterFlowTheme.of(context);
 
     // Page compacte : tout tient sur l'écran, au-dessus de la barre de
@@ -350,4 +463,93 @@ class _InstallStatusCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Aperçu du widget (`widgetH` du prototype) : 300 × 142, ciel, deux
+/// collines, soleil, la phrase à gauche et Phil' calme à droite.
+class CapyWidgetApercu extends StatelessWidget {
+  const CapyWidgetApercu(this.texte, {super.key});
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 300.0,
+      height: 142.0,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28.0),
+        boxShadow: const [
+          BoxShadow(color: Color(0x40143C37), offset: Offset(0.0, 6.0)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28.0),
+        child: Stack(
+          children: [
+            const Positioned.fill(
+                child: CustomPaint(painter: _CollinesPainter())),
+            Positioned(
+              right: 14.0,
+              bottom: 6.0,
+              height: 100.0,
+              child: Image.asset(capyImg('p_calme'), fit: BoxFit.contain),
+            ),
+            Positioned(
+              left: 18.0,
+              top: 14.0,
+              width: 172.0,
+              height: 100.0,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  texte,
+                  maxLines: 5,
+                  overflow: TextOverflow.ellipsis,
+                  style: capyTexte(texte.length > 70 ? 14.0 : 17.0,
+                      FontWeight.w600, const Color(0xFF17452F), 1.26),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CollinesPainter extends CustomPainter {
+  const _CollinesPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 300.0, size.height / 142.0);
+    canvas.drawRect(const Rect.fromLTWH(0, 0, 300, 142),
+        Paint()..color = const Color(0xFFBFE6F5));
+    // M0 96Q80 78 160 92T300 84V142H0Z
+    canvas.drawPath(
+        Path()
+          ..moveTo(0, 96)
+          ..quadraticBezierTo(80, 78, 160, 92)
+          ..quadraticBezierTo(240, 106, 300, 84)
+          ..lineTo(300, 142)
+          ..lineTo(0, 142)
+          ..close(),
+        Paint()..color = const Color(0xFF7FD08A));
+    // M0 118Q90 104 180 114T300 108V142H0Z
+    canvas.drawPath(
+        Path()
+          ..moveTo(0, 118)
+          ..quadraticBezierTo(90, 104, 180, 114)
+          ..quadraticBezierTo(270, 124, 300, 108)
+          ..lineTo(300, 142)
+          ..lineTo(0, 142)
+          ..close(),
+        Paint()..color = const Color(0xFF43A566));
+    canvas.drawCircle(
+        const Offset(262, 28), 14, Paint()..color = const Color(0xFFFFD84F));
+  }
+
+  @override
+  bool shouldRepaint(_CollinesPainter old) => false;
 }
