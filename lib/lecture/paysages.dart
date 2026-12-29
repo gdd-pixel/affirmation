@@ -215,8 +215,7 @@ class LectureTheme extends ChangeNotifier with WidgetsBindingObserver {
   bool get night => _night;
 
   /// Scène affichée, ou null tant que le catalogue n'est pas chargé.
-  LandscapeScene? get scene =>
-      LandscapeCatalog.loaded?.byId(_id).scene(_night);
+  LandscapeScene? get scene => LandscapeCatalog.loaded?.byId(_id).scene(_night);
 
   Future<void> load() async {
     await LandscapeCatalog.load();
@@ -228,10 +227,10 @@ class LectureTheme extends ChangeNotifier with WidgetsBindingObserver {
     if (user == null) return;
     final catalog = LandscapeCatalog.loaded;
     final saved = user.currentheme;
-    final id = catalog == null || catalog.isLandscape(saved)
-        ? saved
-        : kFreeLandscape;
-    final mode = LandscapeMode.byName(user.snapshotData['thememode'] as String?);
+    final id =
+        catalog == null || catalog.isLandscape(saved) ? saved : kFreeLandscape;
+    final mode =
+        LandscapeMode.byName(user.snapshotData['thememode'] as String?);
     if (id.isNotEmpty && (id != _id || mode != _mode)) {
       _id = id;
       _mode = mode;
@@ -295,6 +294,15 @@ class LandscapeNudge extends ChangeNotifier {
 
   bool _pending = false;
 
+  /// Doigt posé (capybara) : le plan n suit de 0,012 × n × [glisse] points.
+  double get glisse => _glisse;
+  double _glisse = 0.0;
+  set glisse(double v) {
+    if (v == _glisse) return;
+    _glisse = v;
+    notifyListeners();
+  }
+
   /// Décalage du plan [plan] à l'instant [nowMs].
   double offset(int plan, double nowMs) {
     if (_pending) {
@@ -313,28 +321,54 @@ class LandscapeNudge extends ChangeNotifier {
 /// avec ses mouvements très doux. Le passage de jour à nuit est un fondu de
 /// 1,1 s.
 class LandscapeBackground extends StatelessWidget {
-  const LandscapeBackground({super.key, required this.scene, this.nudge});
+  const LandscapeBackground({
+    super.key,
+    required this.scene,
+    this.nudge,
+    this.capy = false,
+    this.bas = 0.0,
+  });
 
   final LandscapeScene scene;
   final LandscapeNudge? nudge;
+
+  /// Version capybara (`paysage` dans `prototype/affirmations.js`) : le
+  /// paysage garde la largeur de l'écran (390 points du prototype), posé à
+  /// [bas] du bord inférieur ; le ciel monte au-dessus ; plus de petit
+  /// ourson ni de houle.
+  final bool capy;
+  final double bas;
 
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 1100),
-      layoutBuilder: (current, previous) =>
-          Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+      layoutBuilder: (current, previous) => Stack(
+          fit: StackFit.expand,
+          children: [...previous, if (current != null) current]),
       child: _LandscapeView(
-          key: ValueKey(scene), scene: scene, nudge: nudge),
+          key: ValueKey(scene),
+          scene: scene,
+          nudge: nudge,
+          capy: capy,
+          bas: bas),
     );
   }
 }
 
 class _LandscapeView extends StatefulWidget {
-  const _LandscapeView({super.key, required this.scene, this.nudge});
+  const _LandscapeView({
+    super.key,
+    required this.scene,
+    this.nudge,
+    this.capy = false,
+    this.bas = 0.0,
+  });
 
   final LandscapeScene scene;
   final LandscapeNudge? nudge;
+  final bool capy;
+  final double bas;
 
   @override
   State<_LandscapeView> createState() => _LandscapeViewState();
@@ -350,8 +384,10 @@ class _LandscapeViewState extends State<_LandscapeView>
   @override
   void initState() {
     super.initState();
-    unawaited(Future.wait(widget.scene.assets.map(PhilAssetImages.load))
-        .then((_) {
+    final images = widget.capy
+        ? widget.scene.layers.map((l) => l.image)
+        : widget.scene.assets;
+    unawaited(Future.wait(images.map(PhilAssetImages.load)).then((_) {
       if (!mounted) return;
       setState(() => _ready = true);
       _ticker.start();
@@ -383,6 +419,8 @@ class _LandscapeViewState extends State<_LandscapeView>
           ready: _ready,
           state: this,
           still: still,
+          capy: widget.capy,
+          bas: widget.bas,
         ),
       ),
     );
@@ -395,14 +433,20 @@ class _LandscapePainter extends CustomPainter {
     required this.ready,
     required this.state,
     required this.still,
+    this.capy = false,
+    this.bas = 0.0,
   }) : super(
-            repaint: Listenable.merge(
-                [state._frame, if (state.widget.nudge != null) state.widget.nudge]));
+            repaint: Listenable.merge([
+          state._frame,
+          if (state.widget.nudge != null) state.widget.nudge
+        ]));
 
   final LandscapeScene scene;
   final bool ready;
   final _LandscapeViewState state;
   final bool still;
+  final bool capy;
+  final double bas;
 
   static final _paint = Paint()..filterQuality = FilterQuality.medium;
 
@@ -428,17 +472,23 @@ class _LandscapePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Échelle : la plus grande des deux, calée en bas et centrée.
-    final s = math.max(size.width / kLandscapeSize.width,
-        size.height / kLandscapeSize.height);
+    // Capybara : la largeur de l'écran, calée à [bas] du bord inférieur.
+    final s = capy
+        ? size.width / kLandscapeSize.width
+        : math.max(size.width / kLandscapeSize.width,
+            size.height / kLandscapeSize.height);
     final ox = (size.width - kLandscapeSize.width * s) / 2.0;
-    final oy = size.height - kLandscapeSize.height * s;
+    final oy = size.height - (capy ? bas : 0.0) - kLandscapeSize.height * s;
 
     // Ciel : dégradé de y = 0 à `hauteur`, couleurs prolongées au-delà.
+    // Capybara : il part de 12 % d'une bande qui commence 120 points plus
+    // haut.
+    final cielHaut = capy ? -120.0 + 0.12 * (scene.skyHeight + 120.0) : 0.0;
     canvas.drawRect(
       Offset.zero & size,
       Paint()
         ..shader = ui.Gradient.linear(
-          Offset(0.0, oy),
+          Offset(0.0, oy + cielHaut * s),
           Offset(0.0, oy + scene.skyHeight * s),
           scene.skyColors,
           scene.skyStops,
@@ -448,9 +498,8 @@ class _LandscapePainter extends CustomPainter {
 
     final now = still ? 0.0 : state._now;
     final nudge = state.widget.nudge;
-    final nudgeNow = SchedulerBinding.instance.currentFrameTimeStamp
-            .inMicroseconds /
-        1000.0;
+    final nudgeNow =
+        SchedulerBinding.instance.currentFrameTimeStamp.inMicroseconds / 1000.0;
     final sea = scene.layers.any((l) => l.name == 'reflets');
 
     canvas.save();
@@ -458,18 +507,25 @@ class _LandscapePainter extends CustomPainter {
     canvas.scale(s);
     for (final layer in scene.layers) {
       final r = layer.rect;
-      final dy = nudge?.offset(layer.plan, nudgeNow) ?? 0.0;
+      final dy = (nudge?.offset(layer.plan, nudgeNow) ?? 0.0) +
+          (nudge?.glisse ?? 0.0) * 0.012 * layer.plan;
       canvas.save();
       canvas.translate(0.0, dy);
       switch (layer.name) {
+        case 'etoiles' when capy:
+          // Tout le ciel scintille : 1 → 0,35 → 1 en 3,6 s.
+          _image(canvas, layer.image, r,
+              still ? 1.0 : 1.0 - 0.65 * _wave(now, 3.6));
+        case 'reflets' when capy:
+          _image(canvas, layer.image, r,
+              still ? 1.0 : 1.0 - 0.65 * _wave(now, 3.4));
         case 'etoiles':
           // Trois zones qui scintillent en décalé : 1 → 0,25 → 1 en 3,6 s.
           for (var i = 0; i < 3; i++) {
             final o = still ? 1.0 : 1.0 - 0.75 * _wave(now, 3.6, i / 3.0);
             canvas.save();
-            canvas.clipRect(Rect.fromLTWH(
-                r.left + r.width * i / 3.0, r.top - 50, r.width / 3.0 + 0.5,
-                r.height + 100));
+            canvas.clipRect(Rect.fromLTWH(r.left + r.width * i / 3.0,
+                r.top - 50, r.width / 3.0 + 0.5, r.height + 100));
             _image(canvas, layer.image, r, o);
             canvas.restore();
           }
@@ -482,7 +538,9 @@ class _LandscapePainter extends CustomPainter {
         case 'reflets':
           final w = _wave(now, 3.4);
           final grow = 5.0 * (2.0 * w - 1.0);
-          _image(canvas, layer.image,
+          _image(
+              canvas,
+              layer.image,
               Rect.fromLTRB(r.left - grow, r.top, r.right + grow, r.bottom),
               1.0 - 0.45 * w);
         default:
@@ -493,7 +551,7 @@ class _LandscapePainter extends CustomPainter {
             canvas.transform(
                 (Matrix4.identity()..setEntry(0, 1, -math.tan(a))).storage);
             canvas.translate(-r.center.dx, -r.bottom);
-          } else if (sea && layer.plan > 0) {
+          } else if (sea && layer.plan > 0 && !capy) {
             // Mer : le plan n va de (−13, 0) à (13, 4) en (9 − n) s.
             final w = _wave(now, 9.0 - layer.plan, layer.plan * 0.17);
             canvas.translate(-13.0 + 26.0 * w, 4.0 * w);
@@ -503,6 +561,7 @@ class _LandscapePainter extends CustomPainter {
       canvas.restore();
       // Petit Phil' entre plan3 et plan4.
       if (scene.hasPhil &&
+          !capy &&
           (layer.name == 'plan3_sapins' ||
               (layer.name == 'plan3' &&
                   !scene.layers.any((l) => l.name == 'plan3_sapins')))) {
@@ -529,5 +588,9 @@ class _LandscapePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LandscapePainter old) =>
-      old.scene != scene || old.ready != ready || old.still != still;
+      old.scene != scene ||
+      old.ready != ready ||
+      old.still != still ||
+      old.capy != capy ||
+      old.bas != bas;
 }

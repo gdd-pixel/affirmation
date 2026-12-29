@@ -507,6 +507,10 @@ class CapyLigne extends StatelessWidget {
     this.gap = 12.0,
     this.padding = const EdgeInsets.fromLTRB(11.0, 7.0, 12.0, 9.0),
     this.uneLigne = false,
+    this.couleur,
+    this.ombre,
+    this.creux = 4.0,
+    this.couleurSous = kCapyGris,
   });
 
   final VoidCallback? onTap;
@@ -525,17 +529,23 @@ class CapyLigne extends StatelessWidget {
   /// Titre sur une seule ligne, réduit s'il le faut.
   final bool uneLigne;
 
+  /// Fond et relief d'une ligne de couleur (« Débloque… » en jaune).
+  final Color? couleur, ombre;
+  final double creux;
+  final Color couleurSous;
+
   @override
   Widget build(BuildContext context) {
     return CapyRelief(
       onTap: onTap,
       label: label,
       rayon: 25.0,
-      creux: 4.0,
+      creux: creux,
       minHeight: minHeight,
       opacite: opacite,
-      couleur: active ? const Color(0xFFFFF1C9) : Colors.white,
-      ombre: active ? const Color(0xFFE6B84F) : const Color(0xFFD5D2CA),
+      couleur: couleur ?? (active ? const Color(0xFFFFF1C9) : Colors.white),
+      ombre:
+          ombre ?? (active ? const Color(0xFFE6B84F) : const Color(0xFFD5D2CA)),
       padding: padding,
       child: Row(
         children: [
@@ -566,7 +576,7 @@ class CapyLigne extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style:
-                            capyTexte(13.0, FontWeight.w500, kCapyGris, 1.2)),
+                            capyTexte(13.0, FontWeight.w500, couleurSous, 1.2)),
                   ),
               ],
             ),
@@ -1119,4 +1129,48 @@ Route<T> capyRoute<T>(WidgetBuilder builder,
       );
     },
   );
+}
+
+/// La couronne de Premium (`I.couronne`).
+class CapyCouronne extends StatelessWidget {
+  const CapyCouronne({super.key, this.taille = 18.0});
+
+  final double taille;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(taille), painter: const _CouronnePainter());
+}
+
+class _CouronnePainter extends CustomPainter {
+  const _CouronnePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 24.0;
+    final p = Path()
+      ..moveTo(4, 18)
+      ..lineTo(3, 7)
+      ..lineTo(8.5, 11)
+      ..lineTo(12, 5)
+      ..lineTo(15.5, 11)
+      ..lineTo(21, 7)
+      ..lineTo(20, 18)
+      ..close();
+    canvas
+      ..save()
+      ..scale(k)
+      ..drawPath(p, Paint()..color = const Color(0xFFFFC53D))
+      ..drawPath(
+          p,
+          Paint()
+            ..color = const Color(0xFF8A5A12)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8
+            ..strokeJoin = StrokeJoin.round)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

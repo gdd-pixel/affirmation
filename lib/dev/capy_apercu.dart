@@ -10,6 +10,7 @@
 //   compté)  JOURS=-1f;-2g (jours passés : fait ou repos)  PALIERS=3;7
 //   NUIT=1  AUTO=1 (accomplit la mission suivante après 4 s)
 //   WORN=tete=bonnet:rouge;cou=echar:bleu  ROOM=lit=litnuage:rose
+//   ECRAN=affirmations  THEME=mer  MODE=nuit  FAV=1  AIMEES=0;2  MISSION=likes
 import 'dart:async';
 import 'dart:io';
 
@@ -25,12 +26,17 @@ import '/backend/phil_serie.dart';
 import '/backend/phil_shop.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/accueil_v2/home_v2_style.dart';
+import '/components/capy/affirmations.dart';
+import '/backend/schema/enums/enums.dart';
 import '/components/capy/capy_donnees.dart';
+import '/components/capy/categories.dart';
+import '/components/capy/themes.dart';
 import '/components/capy/capy_ui.dart';
 import '/components/capy/maison.dart';
 import '/components/capy/mission_faite.dart';
 import '/components/capy/phil.dart';
 import '/components/capy/serie.dart';
+import '/lecture/paysages.dart';
 
 Map<String, String> _file = {};
 
@@ -94,6 +100,12 @@ Future<void> main() async {
     room: pairs(_env('ROOM', '')),
   ));
   homeShopUnseen.value = true;
+  // Affirmations : THEME=collines|mer…  MODE=jour|nuit  FAV=1 (onglet
+  // Favoris)  AIMEES=0;3 (rangs déjà aimés)  MISSION=likes
+  await LandscapeCatalog.load();
+  // ignore: invalid_use_of_visible_for_testing_member
+  LectureTheme.instance.debugSet(
+      _env('THEME', 'collines'), LandscapeMode.byName(_env('MODE', 'jour')));
   // La série : STREAK jours, dernier jour hier (ou aujourd'hui avec FAIT=1).
   final auj = jourDe(DateTime.now());
   final fait = _env('FAIT', '0') == '1';
@@ -154,7 +166,9 @@ class _App extends StatelessWidget {
             ),
           );
         },
-        home: const _Accueil(),
+        home: _env('ECRAN', 'maison').startsWith('affirmations')
+            ? const _Lecture()
+            : const _Accueil(),
       );
 }
 
@@ -188,6 +202,44 @@ class _AccueilState extends State<_Accueil> {
         // ignore: invalid_use_of_visible_for_testing_member
         PhilSerie.instance.debugSetEtat(apres, aFeter: e.serie);
         await feteSerieDuJour(context);
+      } else if (ecran == 'categories') {
+        // PREMIUM=1  CATS=general;calme
+        var premium = _env('PREMIUM', '0') == '1';
+        final fin = await Navigator.of(context).push(capyRoute(
+          (_) => CapyCategories(
+            choisies: {
+              for (final c in _env('CATS', 'general').split(';'))
+                Category.values.firstWhere((v) => v.name == c),
+            },
+            premium: () => premium,
+            onChange: (_) {},
+            onPremium: () async {
+              _note('Premium');
+              premium = true;
+            },
+          ),
+          venue: CapyVenue.bas,
+        ));
+        _note('$fin');
+      } else if (ecran == 'themes' || ecran == 'theme_apercu') {
+        var premium = _env('PREMIUM', '0') == '1';
+        if (ecran == 'theme_apercu') {
+          await Navigator.of(context).push(capyRoute(
+              (_) => CapyThemeApercu(
+                  lieu: LandscapeCatalog.loaded!.byId(_env('LIEU', 'mer'))),
+              venue: CapyVenue.bas));
+          return;
+        }
+        await Navigator.of(context).push(capyRoute(
+          (_) => CapyThemes(
+            premium: () => premium,
+            onPremium: () async {
+              _note('Premium');
+              premium = true;
+            },
+          ),
+          venue: CapyVenue.bas,
+        ));
       } else if (ecran == 'serie_palier') {
         final p = PhilApp.paliers
             .firstWhere((p) => p.jours == int.parse(_env('PALIER', '7')));
@@ -290,6 +342,139 @@ class _AccueilState extends State<_Accueil> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Les affirmations, avec les phrases du prototype.
+class _Lecture extends StatefulWidget {
+  const _Lecture();
+
+  @override
+  State<_Lecture> createState() => _LectureState();
+}
+
+class _LectureState extends State<_Lecture> {
+  late bool _fav = _env('FAV', '0') == '1';
+  late final List<String> _phrases = () {
+    final toutes = [
+      for (final t in ((PhilApp.j['affirmations_du_prototype']
+              as Map?)?['general'] as List? ??
+          const []))
+        accordCapy(t as String),
+    ];
+    // Celle des captures en premier.
+    final i = toutes.indexWhere((t) => t.startsWith('Je choisis'));
+    if (i > 0) toutes.insert(0, toutes.removeAt(i));
+    return toutes;
+  }();
+  late final Set<String> _aimees = {
+    for (final r in _env('AIMEES', '').split(';'))
+      if (int.tryParse(r) case final i? when i < _phrases.length) _phrases[i],
+  };
+
+  DailyMission? get _mission => DailyMission.values
+      .where((m) => m.name == _env('MISSION', ''))
+      .firstOrNull;
+
+  @override
+  void initState() {
+    super.initState();
+    LectureTheme.instance.addListener(_change);
+    for (final t in _env('TAPS', '').split(';')) {
+      final m = RegExp(r'^([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
+      if (m == null) continue;
+      final p = Offset(double.parse(m[1]!), double.parse(m[2]!));
+      Future.delayed(Duration(milliseconds: int.parse(m[3]!)), () async {
+        GestureBinding.instance
+            .handlePointerEvent(PointerDownEvent(position: p, pointer: 90));
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        GestureBinding.instance
+            .handlePointerEvent(PointerUpEvent(position: p, pointer: 90));
+      });
+    }
+    for (final t in _env('GLISSE', '').split(';')) {
+      final m =
+          RegExp(r'^([\d.]+),([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
+      if (m == null) continue;
+      final x = double.parse(m[1]!);
+      final y1 = double.parse(m[2]!), y2 = double.parse(m[3]!);
+      Future.delayed(Duration(milliseconds: int.parse(m[4]!)), () async {
+        final b = GestureBinding.instance;
+        b.handlePointerEvent(
+            PointerDownEvent(position: Offset(x, y1), pointer: 91));
+        for (var i = 1; i <= 8; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 16));
+          b.handlePointerEvent(PointerMoveEvent(
+              position: Offset(x, y1 + (y2 - y1) * i / 8),
+              delta: Offset(0.0, (y2 - y1) / 8),
+              pointer: 91));
+        }
+        if (_env('TENIR', '0') == '1') return;
+        b.handlePointerEvent(
+            PointerUpEvent(position: Offset(x, y2), pointer: 91));
+      });
+    }
+  }
+
+  void _change() => setState(() {});
+
+  @override
+  void dispose() {
+    LectureTheme.instance.removeListener(_change);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = LectureTheme.instance;
+    final scene = theme.scene!;
+    final liste = _fav ? _aimees.toList().reversed.toList() : _phrases;
+    return Scaffold(
+      backgroundColor: scene.bar,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: CapyLecture(
+              scene: scene,
+              eau: theme.id == 'mer' || theme.id == 'lac',
+              favoris: _fav,
+              onFil: (f) => setState(() => _fav = f),
+              onCategories: () => capyToast(context, 'Catégories'),
+              // ignore: invalid_use_of_visible_for_testing_member
+              onThemes: () => theme.debugSet(theme.id,
+                  theme.night ? LandscapeMode.jour : LandscapeMode.nuit),
+              count: liste.length,
+              item: (i) => CapyAffirmation(
+                texte: liste[i],
+                etiquette: _fav ? 'Mes favoris' : 'Généralités',
+                aimee: _aimees.contains(liste[i]),
+              ),
+              onLike: (i) => setState(() {
+                final t = liste[i];
+                if (!_aimees.remove(t)) {
+                  _aimees.add(t);
+                  final m = _mission;
+                  if (m != null) unawaited(DailyMissions.instance.add(m));
+                }
+              }),
+              onChanged: (_) {},
+              mission: _mission,
+            ),
+          ),
+          Positioned(
+            left: 0.0,
+            right: 0.0,
+            bottom: 0.0,
+            child: HomeNavBar(
+              decor: homeDecor.value,
+              selected: HomeNavTab.affirmations,
+              color: scene.bar,
+              onTap: (t) => capyToast(context, 'Onglet ${t.name}'),
+            ),
+          ),
+        ],
       ),
     );
   }

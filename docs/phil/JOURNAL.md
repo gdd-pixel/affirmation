@@ -213,10 +213,26 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Boutique : un achat par couleur, ou un achat débloque les six ? En attendant, un achat par couleur.
 - [ ] Thèmes : confirmer qu'on ne propose plus les anciens (photos, dégradés, Crème, Cacao). En attendant, ils sont cachés, pas supprimés.
 - [ ] Tester la branche `ecrans-v2` sur le téléphone : boutique (acheter, porter, installer un meuble), lecture (glisser, aimer, double toucher, Pour toi / Favoris), Profil > Thèmes (Auto / Jour / Nuit, aperçu d'un lieu premium), Catégories (cocher, décocher, faire défiler).
-- [ ] Lecture : le bandeau « mission du jour » en haut du fil n'est plus affiché (absent des captures). Les missions comptent toujours. Le garder caché ?
+- [ ] Lecture : le bandeau « mission du jour » en haut du fil n'est plus affiché (absent des captures). Les missions comptent toujours. Le garder caché ? (Capybara, étape 4 : l'avancement de la mission s'affiche en bas à droite quand on vient d'une mission de l'accueil, comme dans le prototype.)
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 29 décembre 2026, Code, capybara, étape 4 : les affirmations, les catégories et les thèmes (branche `capybara`)
+- **Les affirmations** (`lib/components/capy/affirmations.dart`, d'après `prototype/affirmations.js`) : le paysage du thème en plein écran, Phil' assis de face en bas (calme la nuit, triste quand les favoris sont vides, avec ses vêtements) ; il **nage** dans les thèmes Mer et Lac. En haut : Catégories, « Pour toi / Favoris » (pastille blanche qui glisse), Thèmes. La catégorie dans une pastille, le texte dont la taille suit la longueur (34, 31, 27,5 ou 24) et coupé en lignes équilibrées, le cœur.
+  - Gestes : glisser vers le haut ou le bas (le texte et les plans du paysage suivent le doigt, la liste tourne en boucle), toucher le cœur ou toucher deux fois l'écran pour aimer (Phil' saute, des cœurs s'envolent), caresser Phil'.
+  - Ouvert depuis une mission de l'accueil (aimer, lire, relire ses favoris) : l'avancement « 2/5 » s'affiche en bas à droite.
+  - À la première visite, la bulle « Glisse vers le haut pour la suivante ».
+- **Les catégories** (`categories.dart`) : elles montent du bas, par-dessus les affirmations. Cartes aux images du capybara, « Mes favoris » en deuxième, coche, couronne et ligne jaune « Débloque toutes les catégories » sans Premium (la carte se secoue puis ouvre l'offre), « Garde au moins une catégorie », bouton « C'est bon ».
+- **Les thèmes** (`themes.dart`) : Auto / Jour / Nuit, les 8 lieux (coupés en biais jour et nuit en Auto), « Gratuit » ou couronne, aperçu plein écran d'un lieu Premium avec « Débloquer ce thème ».
+- **Gardé** : les mêmes affirmations de Firestore, les mêmes favoris, les mêmes catégories choisies (`users.selectedCategories`), le même thème (`users.currentheme`, `thememode`), les mêmes missions et compteurs, la même offre Premium (prix de RevenueCat). Les anciens écrans (`lecture_feed.dart`, `ThemesPage`, `category_widget.dart`) restent dans le projet, sans usage.
+- **Paysages** : mêmes images qu'avant (identiques à celles du prototype, vérifié). En version capybara : ancrés en bas, le ciel monte sous la barre d'état, les étoiles et les reflets scintillent, et le **petit ourson des paysages n'est plus dessiné**.
+- **Contrôlé** : superposé aux captures `affirmations_jour`, `affirmations_mer`, `affirmations_nuit`, `favoris_vide`, `categories`, `themes` : mêmes positions, mêmes coupures de lignes (1 point d'écart au plus). Joué sur simulateur dans l'écran d'essai : glisser, aimer, passer à Favoris, cocher et décocher une catégorie, carte verrouillée, modes Auto / Jour / Nuit, aperçu d'un thème. Écran court 375 × 667 et grand 430 × 932 : rien ne déborde. 4 tests automatiques de plus (`test/affirmations_test.dart`).
+- **Différences avec le prototype** :
+  - La mission « Choisir une catégorie » compte à la fermeture de l'écran (si le choix a changé, ou si l'écran vient de la mission), pour que « Mission accomplie » ne s'ouvre pas par-dessus les catégories.
+  - La couronne d'une carte verrouillée est centrée dans sa case blanche (dans le prototype elle en dépasse, ce qui semble involontaire).
+  - Le bouton Réglages n'est plus en haut des affirmations (absent du prototype) : il reste sur l'accueil.
+- **Pas encore fait** : ces écrans n'ont été vus que dans l'écran d'essai (fausses données). Dans la vraie app, avec un compte et Firestore, ils sont branchés mais **pas encore regardés** : le simulateur n'a pas de compte, et le Xiaomi n'était pas joignable. À vérifier à la première installation sur un vrai téléphone.
 
 ### 29 décembre 2026, Code, capybara, étape 3 : la série (branche `capybara`)
 - **Le moteur** (`lib/backend/phil_serie.dart`, d'après `avanceSerie` du prototype) :

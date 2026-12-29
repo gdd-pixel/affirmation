@@ -4,6 +4,8 @@ import '/backend/daily_missions.dart';
 import '/backend/user_stats.dart';
 import '/boutique/boutique_page.dart' show ShopBackButton, ShopCheck;
 import '/components/accueil_v2/home_v2_style.dart';
+import '/components/capy/capy_ui.dart';
+import '/components/capy/themes.dart';
 import '/components/daily_missions_ui.dart';
 import '/components/onboarding_paywall.dart' show showPremiumPaywall;
 import '/custom_code/phil_haptics.dart';
@@ -22,13 +24,27 @@ const _selectorGreen = Color(0xFF377D61);
 const _yellow = Color(0xFFFFCF5C);
 const _yellowShadow = Color(0xFFDFA437);
 
-Future<void> openThemes(BuildContext context) {
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => const ThemesPage(),
+/// Ouvre les thèmes du capybara (`lib/components/capy/themes.dart`) ;
+/// l'ancien écran [ThemesPage] reste dans le projet. La mission « Changer
+/// de thème » compte à la fermeture, si le paysage ou le mode a changé.
+Future<void> openThemes(BuildContext context) async {
+  final theme = LectureTheme.instance;
+  final avant = '${theme.id} ${theme.mode}';
+  await Navigator.of(context, rootNavigator: true).push<void>(capyRoute(
+    (_) => CapyThemes(
+      premium: () => _isPremium,
+      onPremium: () async {
+        await showPremiumPaywall(context, from: 'themes');
+      },
+      onChoix: () => UserStats.increment('content.themeChanges'),
     ),
-  );
+    venue: CapyVenue.bas,
+  ));
+  if ('${theme.id} ${theme.mode}' != avant && context.mounted) {
+    // Le temps que l'écran redescende.
+    unawaited(recordMission(context, DailyMission.theme,
+        delay: const Duration(milliseconds: 520)));
+  }
 }
 
 bool get _isPremium =>
@@ -141,8 +157,7 @@ class _ThemesPageState extends State<ThemesPage> {
                   height: 42.0,
                   child: Center(
                     child: Text(_theme.mode.hint,
-                        style: homeV2Text(
-                            14.5, FontWeight.w500, Colors.white)),
+                        style: homeV2Text(14.5, FontWeight.w500, Colors.white)),
                   ),
                 ),
                 Expanded(
@@ -339,8 +354,8 @@ class _ThemeCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(13.0),
                         ),
                         child: Text('Gratuit',
-                            style: homeV2Text(
-                                12.5, FontWeight.w600, kHomeV2Ink)),
+                            style:
+                                homeV2Text(12.5, FontWeight.w600, kHomeV2Ink)),
                       ),
                     )
                   else if (badge == _Badge.crown)
@@ -455,9 +470,8 @@ class _ThemePreviewPageState extends State<ThemePreviewPage> {
     final media = MediaQuery.of(context);
     final scene = widget.landscape.scene(_night);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: scene.night
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      value:
+          scene.night ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: scene.skyColors.first,
         body: MediaQuery.withClampedTextScaling(
@@ -484,8 +498,7 @@ class _ThemePreviewPageState extends State<ThemePreviewPage> {
                         child: TweenAnimationBuilder<Color?>(
                           tween: ColorTween(end: scene.text),
                           duration: const Duration(milliseconds: 1100),
-                          builder: (context, c, _) => Text(
-                              widget.landscape.nom,
+                          builder: (context, c, _) => Text(widget.landscape.nom,
                               style: homeV2Text(21.0, FontWeight.w700, c!)),
                         ),
                       ),

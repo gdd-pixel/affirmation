@@ -17,10 +17,12 @@ import '/components/category_widget.dart';
 import '/components/daily_goals_home.dart' show kHomeSky;
 import '/components/accueil_v2/daily_goals_home_v2.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
+import '/components/capy/affirmations.dart';
+import '/components/capy/categories.dart';
 import '/components/capy/maison.dart';
 import '/components/capy/serie.dart';
 import '/components/accueil_v2/home_v2_style.dart'
-    show HomeSticker, homeSticker, homeV2Text, kHomeNightBlock;
+    show HomeSticker, homeSticker, kHomeNightBlock;
 import '/components/phil_welcome.dart';
 import '/components/daily_missions_ui.dart';
 import '/components/nolikeyet_widget.dart';
@@ -32,7 +34,6 @@ import '/custom_code/actions/index.dart' as actions;
 import '/custom_code/widget_status.dart';
 import '/flutter_flow/custom_functions.dart' as functions;
 import '/index.dart';
-import '/lecture/lecture_feed.dart';
 import '/lecture/paysages.dart';
 import '/lecture/themes_page.dart';
 import '/carnet/carnet_model.dart';
@@ -694,6 +695,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       case HomeNavTab.home:
         _showHome();
       case HomeNavTab.affirmations:
+        _lectureMission = null;
         _showFeed(_Feed.forYou);
       case HomeNavTab.manifest:
         // Carnet fermé (aucune mission en cours).
@@ -738,12 +740,16 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       case DailyMission.widget:
         _showTab(_Tab.widgets);
       case DailyMission.likes || DailyMission.readAffirmations:
+        _lectureMission = mission;
         _showFeed(_Feed.forYou);
       case DailyMission.favorites:
+        _lectureMission = mission;
         _showFeed(_Feed.favorites);
       case DailyMission.categories:
-        _showTab(_Tab.categories);
+        _showFeed(_Feed.forYou);
+        unawaited(_openCategories(mission: true));
       case DailyMission.theme:
+        _showFeed(_Feed.forYou);
         unawaited(openThemes(context));
     }
   }
@@ -916,10 +922,16 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                         Positioned.fill(
                           child: PhilSky(descending: _descending),
                         ),
+                      // Les affirmations du capybara : plein écran, la barre
+                      // de navigation posée dessus.
                       if (lecture)
                         Positioned.fill(
-                          child:
-                              LandscapeBackground(scene: scene, nudge: _nudge),
+                          child: favorites == null
+                              ? LandscapeBackground(
+                                  scene: scene,
+                                  capy: true,
+                                  bas: MediaQuery.paddingOf(context).bottom)
+                              : _buildLectureFeed(scene, favorites),
                         ),
                       if (carnet != null)
                         Positioned.fill(
@@ -941,17 +953,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                               children: [
                                 // Les autres onglets ont leur propre titre.
                                 // (Sur l'accueil, l'en-tête flotte sur le ciel.)
-                                if (lecture)
-                                  LectureHeader(
-                                    scene: scene,
-                                    favorites: _feed == _Feed.favorites,
-                                    onFeed: (fav) => _showFeed(
-                                        fav ? _Feed.favorites : _Feed.forYou),
-                                    onCategories: () =>
-                                        _showTab(_Tab.categories),
-                                    onSettings: _openSettings,
-                                  )
-                                else if (tab == _Tab.feed)
+                                if (tab == _Tab.feed && !lecture)
                                   _FadeIn(
                                     visible: topVisible,
                                     child: _buildHeader(look, home: home),
@@ -1003,8 +1005,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                                     onSettings: _openSettings,
                                                     onStreak: () =>
                                                         showSerie(context),
-                                                    onCoins: () => _onNav(
-                                                        HomeNavTab.shop),
+                                                    onCoins: () =>
+                                                        _onNav(HomeNavTab.shop),
                                                   ),
                                                 ),
                                               ),
@@ -1027,34 +1029,31 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                                   : tab == _Tab.widgets
                                                       ? const WidgetsPageWidget(
                                                           embedded: true)
-                                                      : favorites == null
-                                                          ? Center(
-                                                              child:
-                                                                  CircularProgressIndicator
+                                                      : lecture
+                                                          // Posé en plein
+                                                          // écran plus haut.
+                                                          ? const SizedBox
+                                                              .expand()
+                                                          : favorites == null
+                                                              ? Center(
+                                                                  child: CircularProgressIndicator
                                                                       .adaptive(
-                                                                valueColor:
-                                                                    AlwaysStoppedAnimation<
-                                                                            Color>(
-                                                                        look.text),
-                                                              ),
-                                                            )
-                                                          : intro
-                                                              ? AnimatedOpacity(
-                                                                  opacity:
-                                                                      _slidesFading
+                                                                    valueColor:
+                                                                        AlwaysStoppedAnimation<Color>(
+                                                                            look.text),
+                                                                  ),
+                                                                )
+                                                              : intro
+                                                                  ? AnimatedOpacity(
+                                                                      opacity: _slidesFading
                                                                           ? 0.0
                                                                           : 1.0,
-                                                                  duration: const Duration(
-                                                                      milliseconds:
-                                                                          900),
-                                                                  child:
-                                                                      _buildIntro(
+                                                                      duration: const Duration(
+                                                                          milliseconds:
+                                                                              900),
+                                                                      child: _buildIntro(
                                                                           look),
-                                                                )
-                                                              : lecture
-                                                                  ? _buildLectureFeed(
-                                                                      scene,
-                                                                      favorites)
+                                                                    )
                                                                   : _feed ==
                                                                           _Feed
                                                                               .forYou
@@ -1070,6 +1069,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                 // (plus bas), qui défile dessous.
                                 if (navBar != null &&
                                     !home &&
+                                    !lecture &&
                                     tab != _Tab.shop &&
                                     tab != _Tab.manifest)
                                   navBar,
@@ -1077,6 +1077,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                             ),
                             if (navBar != null &&
                                 (home ||
+                                    lecture ||
                                     tab == _Tab.shop ||
                                     tab == _Tab.manifest))
                               Positioned(
@@ -1169,7 +1170,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                         button: true,
                         label: 'Catégories',
                         child: GestureDetector(
-                          onTap: () => _showTab(_Tab.categories),
+                          onTap: _openCategories,
                           child: NavRoundButton(
                             size: 38.0,
                             child: HomeSticker(
@@ -1191,23 +1192,30 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     );
   }
 
-  /// Fil de l'écran de lecture : « Pour toi » ou « Favoris », mêmes
+  /// Les affirmations du capybara : « Pour toi » ou « Favoris », mêmes
   /// données et mêmes missions que l'ancien fil.
   Widget _buildLectureFeed(
       LandscapeScene scene, List<FavoritesRecord> favorites) {
+    final eau = const {'mer', 'lac'}.contains(LectureTheme.instance.id);
+    void onFil(bool fav) {
+      _lectureMission = null;
+      _showFeed(fav ? _Feed.favorites : _Feed.forYou);
+    }
+
     if (_feed == _Feed.favorites) {
-      if (favorites.isEmpty) {
-        return const Center(child: NolikeyetWidget());
-      }
-      return LectureFeed(
-        key: const ValueKey('lecture-favorites'),
+      return CapyLecture(
         scene: scene,
-        nudge: _nudge,
+        eau: eau,
+        favoris: true,
+        onFil: onFil,
+        onCategories: _openCategories,
+        onThemes: () => unawaited(openThemes(context)),
+        mission: _lectureMission,
         count: favorites.length,
-        item: (i) => LectureItem(
-            text: accord(favorites[i].text),
-            label: kFavoritesLabel,
-            liked: true),
+        item: (i) => CapyAffirmation(
+            texte: accord(favorites[i].text),
+            etiquette: kFavoritesLabel,
+            aimee: true),
         onChanged: (_) {
           unawaited(recordMission(context, DailyMission.favorites));
           UserStats.increment('content.favoritesRead');
@@ -1223,35 +1231,29 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     return StreamBuilder<List<AffirmationRecord>>(
       stream: _forYouAffirmations(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return const SizedBox.shrink();
-        }
-        final affirmations = _shuffled(snapshot.data!);
-        if (affirmations.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32.0),
-              child: Text(
-                'Aucune affirmation pour le moment dans tes catégories.',
-                textAlign: TextAlign.center,
-                style: homeV2Text(17.0, FontWeight.w600, scene.text),
-              ),
-            ),
-          );
-        }
+        final affirmations = snapshot.hasData
+            ? _shuffled(snapshot.data!)
+            : <AffirmationRecord>[];
         List<FavoritesRecord> existing(AffirmationRecord a) =>
             favorites.where((f) => f.affirmationRef == a.reference).toList();
-        return LectureFeed(
-          key: const ValueKey('lecture-forYou'),
+        return CapyLecture(
           scene: scene,
-          nudge: _nudge,
+          eau: eau,
+          favoris: false,
+          onFil: onFil,
+          onCategories: _openCategories,
+          onThemes: () => unawaited(openThemes(context)),
+          mission: _lectureMission,
+          message: snapshot.hasData
+              ? 'Aucune affirmation pour le moment dans tes catégories.'
+              : null,
           count: affirmations.length,
           item: (i) {
             final a = affirmations[i];
-            return LectureItem(
-              text: accord(a.text),
-              label: categoryMetaFor(a.category)?.label,
-              liked: existing(a).isNotEmpty,
+            return CapyAffirmation(
+              texte: accord(a.text),
+              etiquette: categoryMetaFor(a.category)?.label,
+              aimee: existing(a).isNotEmpty,
             );
           },
           onChanged: (_) {
@@ -1268,6 +1270,16 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
         );
       },
     );
+  }
+
+  /// Mission ouverte depuis l'accueil : son avancement s'affiche sur les
+  /// affirmations.
+  DailyMission? _lectureMission;
+
+  /// Les catégories du capybara, par-dessus les affirmations.
+  Future<void> _openCategories({bool mission = false}) async {
+    final favoris = await openCategories(context, mission: mission);
+    if (favoris && mounted) _showFeed(_Feed.favorites);
   }
 
   Widget _buildForYouFeed(_ThemeLook look, List<FavoritesRecord> favorites) {
