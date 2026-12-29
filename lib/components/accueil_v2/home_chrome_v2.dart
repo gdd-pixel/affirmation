@@ -161,7 +161,7 @@ class HomeNavBar extends StatelessWidget {
               children: [
                 for (final (tab, icone, label) in items)
                   Expanded(
-                    child: _NavItem(
+                    child: HomeNavItem(
                       icone: icone,
                       label: label,
                       selected: tab == selected,
@@ -182,12 +182,14 @@ class HomeNavBar extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatefulWidget {
-  const _NavItem({
+/// Un onglet de la barre : icône de 43, libellé, fond clair quand il est choisi.
+class HomeNavItem extends StatefulWidget {
+  const HomeNavItem({
+    super.key,
     required this.icone,
     required this.label,
     required this.selected,
-    required this.dot,
+    this.dot = false,
     required this.onTap,
   });
 
@@ -198,10 +200,10 @@ class _NavItem extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_NavItem> createState() => _NavItemState();
+  State<HomeNavItem> createState() => HomeNavItemState();
 }
 
-class _NavItemState extends State<_NavItem> {
+class HomeNavItemState extends State<HomeNavItem> {
   bool _bas = false;
 
   @override

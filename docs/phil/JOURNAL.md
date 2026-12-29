@@ -175,6 +175,8 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 **Pour Studio**
 - [ ] Corriger les `.riv` si l'essai dans Flutter montre une différence avec le prototype.
+- [ ] **Marchands, numéros d'humeur** : la fiche dit « 0 content, 1 joyeux, 2 triste », mais dans `marchands.riv` les numéros sont ceux de Phil' (0 triste, 2 content, 3 joyeux ; `machine()` dans `anims.py`). Le prototype envoie 0 : Marcelle et Gus y sont tristes, avec une larme, dès que leur bonjour est fini. Code envoie 2 (content). Corriger la fiche et le prototype, ou dire si un autre numéro est voulu.
+- [ ] **Boutique, revenir au meuble de départ** : dans le prototype, une fois un meuble installé, on ne peut plus remettre le poêle, le lit ou le tapis de départ (pas de bouton « Enlever »). Code suit le prototype. Dire s'il faut un moyen de revenir en arrière.
 - [ ] **Accueil, décors du jardin, du salon, du bain et de la nuit** : ils font 390 × 844 (`capy/decors/*_arriere.webp`), alors que les autres lieux font 390 × 914 et passent sous la barre d'état. Code prolonge la couleur du haut de l'image au-dessus (ciel `#aee6f8`, mur `#fee9c5`, carrelage `#d2f1e9`, nuit `#3a4899`) : les lignes du carrelage et le rayon de soleil s'arrêtent net sous l'horloge du téléphone. Livrer ces quatre décors en 914 de haut, comme `cabane_haut`.
 - [ ] **`vie/FICHE.md`** : `phil_decor_vivant.json` y renvoie, mais la fiche n'est pas dans le dossier. Code lit les pistes du fichier telles quelles (interpolation linéaire entre les clés, 60 images par seconde). Dire si une autre courbe est attendue.
 - [ ] Refaire l'icône de l'app et les images des stores quand Antoine aura validé le capybara.
@@ -210,13 +212,31 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Écouter le bruit d'air de la respiration.
 - [ ] Tester l'accueil dans l'app (version de test installée sur l'iPhone, voir Historique).
 - [ ] Confirmer les choix de la section 9 de la fiche : décor affiché, pièces, onglets, bouton plus.
-- [ ] Boutique : un achat par couleur, ou un achat débloque les six ? En attendant, un achat par couleur.
+- [ ] Boutique : un achat par couleur, ou un achat débloque les six ? Avec le capybara (étape 5), comme dans le prototype : **un meuble acheté donne ses six couleurs**, et les vêtements n'ont plus de couleurs. Dire si ça te va.
+- [ ] **Prix** : tous dans `lib/backend/phil_prix.dart`, ceux proposés par Studio (vêtements de 25 à 250, tenues à −15 %, lieux de 150 à 420, meubles de 60 à 320, jour de repos 60). À confirmer ou à changer.
 - [ ] Thèmes : confirmer qu'on ne propose plus les anciens (photos, dégradés, Crème, Cacao). En attendant, ils sont cachés, pas supprimés.
 - [ ] Tester la branche `ecrans-v2` sur le téléphone : boutique (acheter, porter, installer un meuble), lecture (glisser, aimer, double toucher, Pour toi / Favoris), Profil > Thèmes (Auto / Jour / Nuit, aperçu d'un lieu premium), Catégories (cocher, décocher, faire défiler).
 - [ ] Lecture : le bandeau « mission du jour » en haut du fil n'est plus affiché (absent des captures). Les missions comptent toujours. Le garder caché ? (Capybara, étape 4 : l'avancement de la mission s'affiche en bas à droite quand on vient d'une mission de l'accueil, comme dans le prototype.)
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 29 décembre 2026, Code, capybara, étape 5 : la boutique (branche `capybara`)
+- **L'étal** (`lib/components/capy/boutique.dart`, d'après `prototype/boutique.js`) : il s'ouvre en fondu depuis l'onglet Boutique ou la pastille des pièces. Deux onglets en bas, Vêtements (Marcelle) et Maison (Gus). Les marchands sont ceux de `marchands.riv` : ils disent bonjour, parlent dans leur bulle, répondent quand on les touche, avec leur voix. Ligne jaune « Passe à Phil'O Premium » sans abonnement (elle ouvre l'offre actuelle, prix de RevenueCat).
+  - Vêtements : « Tenues complètes » (5), puis Sur la tête, Lunettes, Pulls, Autour du cou, Dans le dos, du moins cher au plus cher. Sous chaque carte : le prix, « À toi » ou « Porté ».
+  - Maison : « Où vit Phil' » (les 8 lieux, avec une petite vue de chacun), puis les meubles de la cabane par rayon. « Il est ici », « À toi », « Installé ».
+- **L'essayage d'un vêtement** : Phil' sur son podium l'essaie tout seul (geste, son), on le touche pour le voir bouger. « Acheter 200 », puis « Mettre » ou « Retirer », « Continuer mes achats » ou « Voir chez lui ». Une tenue complète coûte 15 % de moins, et seulement ce qui n'est pas déjà acheté. À l'achat : feuilles, son, vibration, saut de joie, le compteur de pièces descend.
+- **L'essayage d'un meuble** : dans la cabane, avec Phil'. Six pastilles de couleur (le meuble sursaute à chaque changement), « Acheter 110 », « Installer chez Phil' », « Déjà chez Phil' ». Après l'achat, retour à l'accueil : le meuble tombe en place avec son bruit.
+- **La fiche d'un lieu** (feuille du bas) : le lieu avec Phil' dedans, « Emménager pour 150 », « Emménager ici », « Phil' vit ici ». Après l'achat, l'accueil s'ouvre dans le nouveau lieu, Phil' dit « Oh, c'est pour moi ? ».
+- **Pas assez de pièces** : le bouton se secoue, son de refus, « Il te manque N pièces ».
+- **Les prix au même endroit** : `lib/backend/phil_prix.dart` (vêtements, remise des tenues, lieux, meubles, jour de repos). Ce sont ceux proposés par Studio ; pour en changer un, c'est là et nulle part ailleurs.
+- **Rien de perdu** : mêmes pièces et mêmes achats qu'avant, au même endroit (téléphone et `users.shop` dans Firestore), la dépense et l'achat dans la même écriture. Un vêtement acheté avec l'ourson s'affiche « À toi » sur son équivalent capybara, et n'est pas repayé dans une tenue. Les lieux achetés sont rangés avec les achats (« lieu:plage »), le lieu où vit Phil' dans un nouveau champ `shop.lieu`. Aucune règle Firebase à changer, rien à déployer. L'ancienne boutique (`lib/boutique/boutique_page.dart`) reste dans le projet, sans usage.
+- **L'accueil suit le lieu acheté** : avant, le lieu ne changeait que par l'appui long de la version de test (qui marche toujours, sans rien acheter).
+- **Contrôlé** : superposé aux captures `boutique_vetements`, `boutique_maison`, `boutique_essayage`, `boutique_meuble`, `boutique_lieu` : mêmes positions, mêmes tailles (1 point d'écart au plus). Joué sur simulateur : achat d'une tenue (420 → 220), « Voir chez lui » ; achat d'un meuble avec changement de couleur (420 → 310), retour à l'accueil ; achat du jardin (420 → 270), accueil dans le jardin ; pas assez de pièces. Écran court 375 × 667 et grand 430 × 932 : rien ne déborde. 6 tests automatiques de plus (`test/boutique_capy_test.dart`).
+- **Différences avec le prototype** :
+  - Les marchands ont l'air content. Dans le prototype, ils ont la larme à l'œil après leur bonjour : voir « Pour Studio ».
+  - Sur un téléphone, la zone de la barre d'état et celle du bas réduisent la hauteur utile : Phil' est un peu plus petit à l'essayage que sur la capture (même règle que le prototype sur un écran moins haut).
+- **Pas encore fait** : vu seulement dans l'écran d'essai (fausses données), pas encore avec un vrai compte ni sur un vrai téléphone. La chute du meuble sur l'accueil n'a pas pu être photographiée (trop rapide pour les captures du simulateur).
 
 ### 29 décembre 2026, Code, capybara, étape 4 : les affirmations, les catégories et les thèmes (branche `capybara`)
 - **Les affirmations** (`lib/components/capy/affirmations.dart`, d'après `prototype/affirmations.js`) : le paysage du thème en plein écran, Phil' assis de face en bas (calme la nuit, triste quand les favoris sont vides, avec ses vêtements) ; il **nage** dans les thèmes Mer et Lac. En haut : Catégories, « Pour toi / Favoris » (pastille blanche qui glisse), Thèmes. La catégorie dans une pastille, le texte dont la taille suit la longueur (34, 31, 27,5 ou 24) et coupé en lignes équilibrées, le cœur.

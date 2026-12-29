@@ -1,4 +1,3 @@
-import '/boutique/boutique_page.dart' show openBoutique;
 import '/components/onboarding_paywall.dart' show enforceLapsedPaywall;
 import '/backend/user_stats.dart';
 import '/components/splash_image.dart';
@@ -18,6 +17,7 @@ import '/components/daily_goals_home.dart' show kHomeSky;
 import '/components/accueil_v2/daily_goals_home_v2.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/capy/affirmations.dart';
+import '/components/capy/boutique.dart';
 import '/components/capy/categories.dart';
 import '/components/capy/maison.dart';
 import '/components/capy/serie.dart';
@@ -703,9 +703,16 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
       case HomeNavTab.breathe:
         unawaited(_openBreathing());
       case HomeNavTab.shop:
-        // Boutique en plein écran, sans la barre.
-        unawaited(openBoutique(context));
+        // Boutique en plein écran, avec ses deux onglets.
+        unawaited(_openBoutique());
     }
+  }
+
+  /// La boutique du capybara. Après un achat envoyé chez Phil' (vêtement
+  /// porté, meuble posé, nouveau lieu), on revient sur l'accueil.
+  Future<void> _openBoutique() async {
+    final maison = await ouvreBoutique(context);
+    if (maison && mounted) _showHome();
   }
 
   /// Respirer : écran à part, qui a sa propre barre de navigation. Un

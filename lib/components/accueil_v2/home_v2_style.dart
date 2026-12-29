@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import '/backend/daily_missions.dart';
+import '/backend/phil_shop.dart';
 import '/components/accueil_v2/phil_rig.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Accueil v2 : décors, humeurs de Phil', stickers et police, d'après
 /// `docs/phil/accueil/FICHE.md`. Les mesures sont celles de la maquette, en
@@ -88,29 +88,37 @@ enum HomeDecor {
 const kHomeNightGround = Color(0xFF39489A);
 const kHomeNightBlock = Color(0xFF2E3B82);
 
-/// Décor affiché, gardé sur le téléphone. `cabane` par défaut ; en version
-/// de test, un appui long sur les réglages passe au suivant.
+/// Lieu affiché sur l'accueil : celui où vit Phil' (`PhilShop.state.lieu`,
+/// choisi dans la boutique), la cabane au départ. En version de test, un
+/// appui long sur les réglages montre le lieu suivant, sans l'acheter.
 final homeDecor = ValueNotifier(HomeDecor.cabane);
 
-const _decorKey = 'home_v2_decor';
+bool _suitLeLieu = false;
+String? _lieuVu;
 
+/// Suit le lieu de la boutique (à appeler une fois l'utilisateur connu).
 Future<void> loadHomeDecor() async {
+  if (!_suitLeLieu) {
+    _suitLeLieu = true;
+    PhilShop.instance.addListener(_lieuChange);
+  }
   try {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_decorKey);
-    homeDecor.value =
-        HomeDecor.values.where((d) => d.name == saved).firstOrNull ??
-            HomeDecor.cabane;
+    await PhilShop.instance.load();
   } catch (_) {}
+  _lieuChange();
+}
+
+void _lieuChange() {
+  final lieu = PhilShop.instance.state.lieu;
+  if (lieu == _lieuVu) return;
+  _lieuVu = lieu;
+  homeDecor.value = HomeDecor.values.where((d) => d.name == lieu).firstOrNull ??
+      HomeDecor.cabane;
 }
 
 void nextHomeDecor() {
-  final next =
+  homeDecor.value =
       HomeDecor.values[(homeDecor.value.index + 1) % HomeDecor.values.length];
-  homeDecor.value = next;
-  unawaited(SharedPreferences.getInstance()
-      .then((prefs) => prefs.setString(_decorKey, next.name))
-      .catchError((_) => true));
 }
 
 /// Humeur de Phil' selon le nombre de missions faites aujourd'hui

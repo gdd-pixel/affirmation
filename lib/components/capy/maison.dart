@@ -49,7 +49,9 @@ class MaisonArrivee {
   final bool reveil;
 }
 
-MaisonArrivee? prochaineArriveeMaison;
+/// Posée par la boutique avant de revenir à l'accueil. L'accueil la lit
+/// en arrivant, ou tout de suite s'il est déjà à l'écran.
+final arriveeMaison = ValueNotifier<MaisonArrivee?>(null);
 
 class PhilMaison extends StatefulWidget {
   const PhilMaison({
@@ -117,17 +119,51 @@ class _PhilMaisonState extends State<PhilMaison>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _arrivee = prochaineArriveeMaison ?? const MaisonArrivee();
-    prochaineArriveeMaison = null;
+    _arrivee = arriveeMaison.value ?? const MaisonArrivee();
+    arriveeMaison.value = null;
+    arriveeMaison.addListener(_arrive);
     _nuit = estNuitChezPhil && !_arrivee.reveil;
     unawaited(PhilCoins.instance.load());
     unawaited(PhilShop.instance.load());
     unawaited(DailyMissions.instance.load());
-    PhilSons.prepare(const ['bulle', 'caresse', 'toucher', 'pop', 'onglet']);
+    PhilSons.prepare(
+        const ['bulle', 'caresse', 'toucher', 'pop', 'onglet', 'pose_meuble']);
     maisonForceNuit.addListener(_heure);
     // L'heure tourne : à 22 h il se couche, à 6 h il se lève.
     _horloge = Timer.periodic(const Duration(minutes: 1), (_) => _heure());
     if (widget.reveal >= 3) _accueille();
+  }
+
+  /// Retour de la boutique alors que l'accueil est déjà là : Phil' essaie
+  /// son vêtement, le meuble tombe en place.
+  void _arrive() {
+    final a = arriveeMaison.value;
+    if (a == null || !mounted) return;
+    arriveeMaison.value = null;
+    setState(() {
+      _arrivee = a;
+      _poseId++;
+      _nuit = estNuitChezPhil && !a.reveil;
+    });
+    _poseMeuble();
+    if (!_nuit && a.nouveau) {
+      _plusTard(700, () {
+        if (_occupe) return;
+        _phil.geste(PhilGeste.essaye);
+        _dit('Oh, c’est pour moi ?');
+      });
+    }
+  }
+
+  /// Change à chaque meuble posé, pour rejouer sa chute.
+  int _poseId = 0;
+
+  void _poseMeuble() {
+    if (_arrivee.pose == null || _nuit) return;
+    _plusTard(620, () {
+      PhilSons.joue('pose_meuble', 0.5);
+      PhilSons.vib(const [25]);
+    });
   }
 
   bool _precharge = false;
@@ -177,6 +213,7 @@ class _PhilMaisonState extends State<PhilMaison>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     maisonForceNuit.removeListener(_heure);
+    arriveeMaison.removeListener(_arrive);
     for (final t in [..._timers, _vie, _finBulle, _rendort, _horloge]) {
       t?.cancel();
     }
@@ -213,6 +250,7 @@ class _PhilMaisonState extends State<PhilMaison>
   void _accueille() {
     if (_accueilli) return;
     _accueilli = true;
+    _poseMeuble();
     if (!_nuit) {
       _plusTard(700, () {
         if (!_devant || _occupe) return;
@@ -555,7 +593,13 @@ class _PhilMaisonState extends State<PhilMaison>
                 top: origine,
                 width: 390.0,
                 height: 844.0,
-                child: _Lieu(decor: decor, nuit: nuit, audessus: origine),
+                child: CapyLieu(
+                  decor: decor,
+                  nuit: nuit,
+                  audessus: origine,
+                  pose: _arrivee.pose,
+                  poseId: _poseId,
+                ),
               ),
               // Phil'.
               if (nuit)
@@ -836,15 +880,42 @@ class _SansLeBas extends CustomClipper<Rect> {
 }
 
 /// Le décor d'un lieu, dans un cadre de 390 × 844 sans Phil'.
-class _Lieu extends StatelessWidget {
-  const _Lieu(
-      {required this.decor, required this.nuit, required this.audessus});
+/// Un lieu où vit Phil' (l'arrière du décor), dans le repère de 390 × 844.
+/// La boutique s'en sert aussi pour ses vignettes et ses essayages.
+class CapyLieu extends StatelessWidget {
+  const CapyLieu({
+    super.key,
+    required this.decor,
+    this.nuit = false,
+    this.audessus = 0.0,
+    this.meubles,
+    this.fige = false,
+    this.pose,
+    this.poseId = 0,
+    this.sursaut,
+    this.sursautId = 0,
+  });
 
   final HomeDecor decor;
   final bool nuit;
 
   /// Hauteur à couvrir au-dessus du cadre (barre d'état).
   final double audessus;
+
+  /// Meubles de la cabane à montrer (essayage), sinon ceux de l'utilisateur.
+  final Map<String, String>? meubles;
+
+  /// Vignette : rien ne bouge.
+  final bool fige;
+
+  /// Emplacement du meuble qui vient d'être acheté : il tombe en place
+  /// (620 ms, après 260 ms). [poseId] change pour rejouer la chute.
+  final String? pose;
+  final int poseId;
+
+  /// Emplacement du meuble qui change de couleur : petit sursaut (240 ms).
+  final String? sursaut;
+  final int sursautId;
 
   @override
   Widget build(BuildContext context) {
@@ -865,6 +936,7 @@ class _Lieu extends StatelessWidget {
           height: math.max(0.0, audessus) + 2.0,
           child: ColoredBox(color: couleur),
         );
+    final calme = fige || MediaQuery.disableAnimationsOf(context);
 
     final List<Widget> calques;
     if (nuit) {
@@ -874,43 +946,136 @@ class _Lieu extends StatelessWidget {
       ];
     } else if (decor == HomeDecor.cabane) {
       final shop = PhilShop.instance;
-      final meubles = shop.catalog == null ? null : shop.roomWith(null, null);
+      final room = meubles ?? shop.state.room;
+      final pieces = shop.catalog == null ? null : shop.roomOf(room);
       // Le poêle de départ a sa flamme ; un autre meuble la remplace.
-      final poele = !shop.state.room.containsKey('coin');
+      final poele = !room.containsKey('coin');
       calques = [
-        if (meubles == null)
+        if (pieces == null)
           image(decor.image)
         else
           Positioned(
             left: 0.0,
             top: PhilRoom.top,
-            child: PhilRoom(pieces: meubles, k: 1.0),
+            child: PhilRoom(
+              pieces: pieces,
+              k: 1.0,
+              wrap: calme
+                  ? null
+                  : (piece, child) {
+                      if (piece.slot == pose) {
+                        return _Chute(
+                            key: ValueKey('chute-$poseId'), child: child);
+                      }
+                      if (piece.slot == sursaut) {
+                        return _Sursaut(
+                            key: ValueKey('sursaut-$sursautId'), child: child);
+                      }
+                      return child;
+                    },
+            ),
           ),
         if (poele)
-          const Positioned.fill(
-            child:
-                DecorVivant('cabane', seulement: {'flamme_ext', 'flamme_int'}),
+          Positioned.fill(
+            child: DecorVivant('cabane',
+                seulement: const {'flamme_ext', 'flamme_int'}, fige: fige),
           ),
       ];
     } else {
       calques = [
         if (decor.haut != null) ciel(decor.haut!),
         image(decor.image, plein: decor.plein),
-        if (decor.vivant) Positioned.fill(child: DecorVivant(decor.name)),
-        if (decor == HomeDecor.foret) const Positioned.fill(child: _Pluie()),
+        if (decor.vivant)
+          Positioned.fill(child: DecorVivant(decor.name, fige: fige)),
+        if (decor == HomeDecor.foret && !fige)
+          const Positioned.fill(child: _Pluie()),
       ];
     }
     return Stack(clipBehavior: Clip.none, children: calques);
   }
 }
 
+/// Le meuble neuf tombe de 90 points, s'écrase un peu, puis se pose
+/// (`p.pose` dans `maison.js`).
+class _Chute extends StatelessWidget {
+  const _Chute({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.0, end: 1.0),
+        duration: const Duration(milliseconds: 880),
+        child: child,
+        builder: (context, v, child) {
+          // 260 ms d'attente, puis 620 ms.
+          final t = Curves.easeOut
+              .transform(((v * 880.0 - 260.0) / 620.0).clamp(0.0, 1.0));
+          double entre(double a, double b, double u) => a + (b - a) * u;
+          final double dy, sx, sy, o;
+          if (t < 0.6) {
+            final u = t / 0.6;
+            dy = entre(-90.0, 0.0, u);
+            sx = entre(1.06, 1.04, u);
+            sy = entre(1.06, 0.92, u);
+            o = u;
+          } else if (t < 0.8) {
+            final u = (t - 0.6) / 0.2;
+            dy = 0.0;
+            sx = entre(1.04, 0.98, u);
+            sy = entre(0.92, 1.04, u);
+            o = 1.0;
+          } else {
+            final u = (t - 0.8) / 0.2;
+            dy = 0.0;
+            sx = entre(0.98, 1.0, u);
+            sy = entre(1.04, 1.0, u);
+            o = 1.0;
+          }
+          return Opacity(
+            opacity: o,
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..translateByDouble(0.0, dy, 0.0, 1.0)
+                ..scaleByDouble(sx, sy, 1.0, 1.0),
+              child: child,
+            ),
+          );
+        },
+      );
+}
+
+/// Changement de couleur : 0,96, puis 1,03, puis 1 (240 ms).
+class _Sursaut extends StatelessWidget {
+  const _Sursaut({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.0, end: 1.0),
+        duration: const Duration(milliseconds: 240),
+        child: child,
+        builder: (context, t, child) => Transform.scale(
+          scale: t < 0.5
+              ? 0.96 + 0.07 * (t / 0.5)
+              : 1.03 - 0.03 * ((t - 0.5) / 0.5),
+          child: child,
+        ),
+      );
+}
+
 /// Morceaux animés d'un décor (`phil_decor_vivant.json`) : flammes, nuages,
 /// reflets, lucioles. 60 images par seconde, en boucle.
 class DecorVivant extends StatefulWidget {
-  const DecorVivant(this.decor, {super.key, this.seulement});
+  const DecorVivant(this.decor, {super.key, this.seulement, this.fige = false});
 
   final String decor;
   final Set<String>? seulement;
+
+  /// Vignette : les morceaux sont posés, sans bouger.
+  final bool fige;
 
   @override
   State<DecorVivant> createState() => _DecorVivantState();
@@ -925,7 +1090,7 @@ class _DecorVivantState extends State<DecorVivant>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final calme = MediaQuery.disableAnimationsOf(context);
+    final calme = widget.fige || MediaQuery.disableAnimationsOf(context);
     if (calme && _ticker.isActive) _ticker.stop();
     if (!calme && !_ticker.isActive) _ticker.start();
   }

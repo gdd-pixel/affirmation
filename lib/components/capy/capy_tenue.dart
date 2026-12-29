@@ -68,3 +68,50 @@ Future<void> porteArticle(String emplacement, String article) async {
   };
   await PhilShop.instance.setCapy(worn: porte);
 }
+
+/// Phil' porte-t-il cet article ?
+bool porteArticleCapy(String emplacement, String article) =>
+    tenueDePhil.map[emplacement] == article;
+
+/// Ce qu'il porterait avec [articles] en plus (ils remplacent ce qu'il a
+/// aux mêmes endroits, ancien vêtement de l'ourson compris).
+Map<String, String> porteAvec(Iterable<(String, String)> articles) {
+  final endroits = {for (final a in articles) a.$1};
+  return {
+    for (final e in PhilShop.instance.state.worn.entries)
+      if (!endroits.contains(articleCapy(e.value)?.$1)) e.key: e.value,
+    for (final a in articles) a.$1: '${a.$1}:${a.$2}',
+  };
+}
+
+/// Ce qu'il porterait sans rien aux [emplacements].
+Map<String, String> porteSans(Iterable<String> emplacements) {
+  final endroits = emplacements.toSet();
+  return {
+    for (final e in PhilShop.instance.state.worn.entries)
+      if (!endroits.contains(articleCapy(e.value)?.$1)) e.key: e.value,
+  };
+}
+
+// --- Lieux ---
+
+/// Clé d'un lieu acheté, rangée avec les articles possédés.
+String cleLieu(String lieu) => 'lieu:$lieu';
+
+/// Le lieu est-il à l'utilisateur ? La cabane est offerte.
+bool possedeLieu(String lieu) =>
+    lieu == 'cabane' || PhilShop.instance.state.owned.contains(cleLieu(lieu));
+
+// --- Meubles ---
+
+/// Le meuble est-il à l'utilisateur ? Une couleur achetée les donne toutes
+/// (prototype : un achat par meuble).
+bool possedeMeuble(String id) =>
+    PhilShop.instance.state.owned.any((cle) => cle.startsWith('$id:'));
+
+/// Couleur installée du meuble [id] à son [emplacement], ou null.
+String? couleurInstallee(String id, String emplacement) {
+  final v = PhilShop.instance.state.room[emplacement];
+  if (v == null || !v.startsWith('$id:')) return null;
+  return v.substring(id.length + 1);
+}

@@ -209,6 +209,7 @@ class ShopState {
     this.owned = const {},
     this.worn = const {},
     this.room = const {},
+    this.lieu = 'cabane',
     this.updatedAt = 0,
   });
 
@@ -223,7 +224,11 @@ class ShopState {
   /// de base (rien au plafond).
   final Map<String, String> room;
 
-  /// Dernier changement de [worn] ou [room], en ms.
+  /// Lieu où vit Phil' (capybara) : `cabane` au départ. Les lieux achetés
+  /// sont dans [owned], sous la forme « lieu:plage ».
+  final String lieu;
+
+  /// Dernier changement de [worn], [room] ou [lieu], en ms.
   final int updatedAt;
 
   static String key(String item, String color) => '$item:$color';
@@ -232,12 +237,14 @@ class ShopState {
     Set<String>? owned,
     Map<String, String>? worn,
     Map<String, String>? room,
+    String? lieu,
     int? updatedAt,
   }) =>
       ShopState(
         owned: owned ?? this.owned,
         worn: worn ?? this.worn,
         room: room ?? this.room,
+        lieu: lieu ?? this.lieu,
         updatedAt: updatedAt ?? this.updatedAt,
       );
 
@@ -249,6 +256,7 @@ class ShopState {
       owned: {...owned, ...other.owned},
       worn: newer.worn,
       room: newer.room,
+      lieu: newer.lieu,
       updatedAt: newer.updatedAt,
     );
   }
@@ -257,6 +265,7 @@ class ShopState {
         'owned': owned.toList()..sort(),
         'worn': worn,
         'room': room,
+        'lieu': lieu,
         'updatedAt': updatedAt,
       };
 
@@ -275,6 +284,7 @@ class ShopState {
       },
       worn: map(json['worn']),
       room: map(json['room']),
+      lieu: json['lieu'] is String ? json['lieu'] as String : 'cabane',
       updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
     );
   }
@@ -285,6 +295,7 @@ class ShopState {
       setEquals(other.owned, owned) &&
       mapEquals(other.worn, worn) &&
       mapEquals(other.room, room) &&
+      other.lieu == lieu &&
       other.updatedAt == updatedAt;
 
   @override
@@ -433,12 +444,18 @@ class PhilShop extends ChangeNotifier {
 
   /// Meubles de la cabane, de l'arrière vers l'avant, avec [item] essayé.
   List<RoomPiece> roomWith(ShopItem? item, ShopColor? color) {
-    final catalog = _catalog;
-    if (catalog == null) return const [];
     final room = {..._state.room};
     if (item != null && color != null && item.isFurniture) {
       room[item.emplacement!] = ShopState.key(item.id, color.id);
     }
+    return roomOf(room);
+  }
+
+  /// Meubles de la cabane pour [room] (emplacement → « article:couleur »),
+  /// de l'arrière vers l'avant ; le meuble de base là où rien n'est posé.
+  List<RoomPiece> roomOf(Map<String, String> room) {
+    final catalog = _catalog;
+    if (catalog == null) return const [];
     return [
       for (final slot in kRoomSlots)
         if (_piece(catalog, room[slot]) ?? catalog.base[slot] case final p?) p,
@@ -541,17 +558,59 @@ class PhilShop extends ChangeNotifier {
 
   /// Cadeau ou vêtement du capybara (« emplacement:article », sans
   /// couleur) : [owned] s'ajoute aux articles possédés, [worn] remplace les
-  /// vêtements portés.
-  Future<void> setCapy(
-      {Set<String> owned = const {}, Map<String, String>? worn}) async {
+  /// vêtements portés, [room] les meubles installés, [lieu] le lieu où il
+  /// vit.
+  Future<void> setCapy({
+    Set<String> owned = const {},
+    Map<String, String>? worn,
+    Map<String, String>? room,
+    String? lieu,
+  }) async {
     await load();
+    _change(owned: owned, worn: worn, room: room, lieu: lieu);
+    await _save(remote: {});
+  }
+
+  void _change({
+    Set<String> owned = const {},
+    Map<String, String>? worn,
+    Map<String, String>? room,
+    String? lieu,
+  }) {
+    final bouge = worn != null || room != null || lieu != null;
     _state = _state.copyWith(
       owned: {..._state.owned, ...owned},
       worn: worn,
-      updatedAt: worn == null ? null : DateTime.now().millisecondsSinceEpoch,
+      room: room,
+      lieu: lieu,
+      updatedAt: bouge ? DateTime.now().millisecondsSinceEpoch : null,
     );
     notifyListeners();
-    await _save(remote: {});
+  }
+
+  /// Achat de la boutique du capybara : [prix] pièces contre [owned], puis
+  /// Phil' le porte ([worn]), l'installe ([room]) ou emménage ([lieu]). La
+  /// dépense et l'achat partent dans la même écriture. False si le solde ne
+  /// suffit pas ou si un achat est déjà en cours (double toucher).
+  Future<bool> buyCapy({
+    required int prix,
+    required Set<String> owned,
+    Map<String, String>? worn,
+    Map<String, String>? room,
+    String? lieu,
+  }) async {
+    if (_busy) return false;
+    _busy = true;
+    try {
+      await load();
+      final coins = await PhilCoins.instance.spend(prix);
+      if (coins == null) return false;
+      _change(owned: owned, worn: worn, room: room, lieu: lieu);
+      await _save(remote: coins);
+      return true;
+    } finally {
+      _busy = false;
+    }
   }
 
   /// Garde l'état sur le téléphone, et dans Firestore si [remote] n'est pas

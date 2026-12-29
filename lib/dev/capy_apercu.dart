@@ -26,6 +26,7 @@ import '/backend/phil_serie.dart';
 import '/backend/phil_shop.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/accueil_v2/home_v2_style.dart';
+import '/components/capy/boutique.dart';
 import '/components/capy/affirmations.dart';
 import '/backend/schema/enums/enums.dart';
 import '/components/capy/capy_donnees.dart';
@@ -86,8 +87,6 @@ Future<void> main() async {
   DailyMissions.instance.pending.clear();
   // ignore: invalid_use_of_visible_for_testing_member
   PhilCoins.instance.debugSetBalance(int.parse(_env('COINS', '420')));
-  homeDecor.value =
-      HomeDecor.values.firstWhere((d) => d.name == _env('DECOR', 'cabane'));
   if (_env('NUIT', '') != '') maisonForceNuit.value = _env('NUIT', '0') == '1';
   await PhilShop.instance.load();
   Map<String, String> pairs(String v) => {
@@ -96,9 +95,16 @@ Future<void> main() async {
       };
   // ignore: invalid_use_of_visible_for_testing_member
   PhilShop.instance.debugSetState(ShopState(
+    // ACQUIS=chapeau:bonnet;lieu:plage;monstera:corail
+    owned: {
+      for (final a in _env('ACQUIS', '').split(';'))
+        if (a.isNotEmpty) a,
+    },
     worn: pairs(_env('WORN', '')),
     room: pairs(_env('ROOM', '')),
+    lieu: _env('DECOR', 'cabane'),
   ));
+  await loadHomeDecor();
   homeShopUnseen.value = true;
   // Affirmations : THEME=collines|mer…  MODE=jour|nuit  FAV=1 (onglet
   // Favoris)  AIMEES=0;3 (rangs déjà aimés)  MISSION=likes
@@ -202,6 +208,20 @@ class _AccueilState extends State<_Accueil> {
         // ignore: invalid_use_of_visible_for_testing_member
         PhilSerie.instance.debugSetEtat(apres, aFeter: e.serie);
         await feteSerieDuJour(context);
+      } else if (ecran == 'boutique') {
+        // ONGLET=m (Maison)  PREMIUM=1
+        await _boutique(maison: _env('ONGLET', 'v') == 'm');
+      } else if (ecran == 'essayage') {
+        // A=v:chapeau:bonnet | t:hiver | m:monstera
+        final a = _env('A', 't:hiver').split(':');
+        final arrivee = await Navigator.of(context).push(capyRoute(
+          (_) => switch (a[0]) {
+            't' => CapyEssayage.tenue(CapyCatalogue.tenue(a[1])!),
+            'm' => CapyEssayageMeuble(PhilShop.instance.catalog!.item(a[1])!),
+            _ => CapyEssayage.article(CapyCatalogue.article(a[1], a[2])!),
+          },
+        ));
+        if (arrivee is MaisonArrivee) arriveeMaison.value = arrivee;
       } else if (ecran == 'categories') {
         // PREMIUM=1  CATS=general;calme
         var premium = _env('PREMIUM', '0') == '1';
@@ -296,6 +316,19 @@ class _AccueilState extends State<_Accueil> {
 
   void _note(String t) => capyToast(context, t);
 
+  Future<void> _boutique({bool maison = false}) async {
+    var premium = _env('PREMIUM', '0') == '1';
+    await ouvreBoutique(
+      context,
+      maison: maison,
+      premium: () => premium,
+      onPremium: () async {
+        _note('Premium');
+        premium = true;
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<HomeDecor>(
@@ -322,7 +355,7 @@ class _AccueilState extends State<_Accueil> {
                   onSettings: () => maisonForceNuit.value =
                       !(maisonForceNuit.value ?? estNuitChezPhil),
                   onStreak: () => showSerie(context),
-                  onCoins: () => _note('Boutique'),
+                  onCoins: _boutique,
                 ),
               ),
             ),
@@ -336,7 +369,9 @@ class _AccueilState extends State<_Accueil> {
                   decor: decor,
                   selected: HomeNavTab.home,
                   color: estNuitChezPhil ? kHomeNightBlock : null,
-                  onTap: (t) => _note('Onglet ${t.name}'),
+                  onTap: (t) => t == HomeNavTab.shop
+                      ? _boutique()
+                      : _note('Onglet ${t.name}'),
                 ),
               ),
             ),

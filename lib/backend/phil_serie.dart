@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
+import '/backend/phil_prix.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,7 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const kReposDepart = 1;
 const kReposMax = 2;
-const kReposPrix = 60;
+const kReposPrix = PhilPrix.jourDeRepos;
 
 /// Jour civil local, sans heure (en UTC pour compter les jours sans être
 /// gêné par les changements d'heure).
