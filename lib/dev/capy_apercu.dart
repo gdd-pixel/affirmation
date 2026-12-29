@@ -21,6 +21,16 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+
+import '/auth/firebase_auth/auth_util.dart';
+import '/auth/firebase_auth/firebase_user_provider.dart';
+import '/flutter_flow/nav/nav.dart' show AppStateNotifier;
+import '/inscription/inscription_widget.dart';
+import '/inscription/onboarding_steps.dart';
+import '/swipe_page/swipe_page_widget.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -159,6 +169,30 @@ Future<void> main() async {
     },
   ));
   if (_env('ECRAN', '') == 'carnet') await _setupCarnet();
+  if (_env('ECRAN', '') == 'onb') {
+    // L'onboarding entier, avec un compte anonyme de test (comme
+    // `flutter run --dart-define=ONBOARDING_STEP=…`).
+    //   ETAPE=greeting (nom ou numéro de l'étape)  DECONNEXION=1 (nouveau
+    //   compte)  ECRIT=camille@3000  TIENS=195,300,3300@2000 (appui long)
+    await initFirebase();
+    await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(false);
+    if (_env('DECONNEXION', '0') == '1') {
+      await FirebaseAuth.instance.signOut();
+    }
+    philOFirebaseUserStream()
+        .listen((user) => AppStateNotifier.instance.update(user));
+    jwtTokenStream.listen((_) {});
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final etape = _env('ETAPE', '');
+    InscriptionWidget.apercuEtape = int.tryParse(etape) ??
+        OnboardingStep.values.asNameMap()[etape]?.index ??
+        0;
+    // ANDROID=1 : la fin de l'onboarding d'Android, vue sur un iPhone.
+    InscriptionWidget.apercuAndroid = _env('ANDROID', '0') == '1';
+    _gestes();
+    runApp(const _Onb());
+    return;
+  }
   if (_reglages.contains(_env('ECRAN', ''))) {
     // Ces écrans notent leur passage : Firebase démarre, sans compte et
     // sans rien envoyer.
@@ -301,6 +335,40 @@ Future<void> _setupCarnet() async {
   CarnetPages.reset();
 }
 
+final _routesOnb = GoRouter(
+  routes: [
+    GoRoute(
+      name: InscriptionWidget.routeName,
+      path: '/',
+      builder: (context, state) => const InscriptionWidget(),
+    ),
+    GoRoute(
+      name: SwipePageWidget.routeName,
+      path: SwipePageWidget.routePath,
+      builder: (context, state) => const ColoredBox(
+        color: Color(0xFFC6EEF4),
+        child: Center(
+          child: Text('APP', style: TextStyle(fontSize: 40.0)),
+        ),
+      ),
+    ),
+  ],
+);
+
+class _Onb extends StatelessWidget {
+  const _Onb();
+
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        locale: const Locale('fr'),
+        supportedLocales: const [Locale('fr')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: _cadreTaille,
+        routerConfig: _routesOnb,
+      );
+}
+
 class _App extends StatelessWidget {
   const _App();
 
@@ -310,31 +378,7 @@ class _App extends StatelessWidget {
         locale: const Locale('fr'),
         supportedLocales: const [Locale('fr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        // TAILLE=375x667 (HAUT=20 BAS=0) : un autre écran simulé, calé en
-        // haut à gauche (réduit s'il dépasse).
-        builder: (context, child) {
-          final t = _env('TAILLE', '').split('x');
-          if (t.length != 2) return child!;
-          final taille = Size(double.parse(t[0]), double.parse(t[1]));
-          final marges = EdgeInsets.only(
-              top: double.parse(_env('HAUT', '20')),
-              bottom: double.parse(_env('BAS', '0')));
-          return ColoredBox(
-            color: Colors.black,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topLeft,
-              child: SizedBox.fromSize(
-                size: taille,
-                child: MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                      size: taille, padding: marges, viewPadding: marges),
-                  child: ClipRect(child: child),
-                ),
-              ),
-            ),
-          );
-        },
+        builder: _cadreTaille,
         home: _env('ECRAN', 'maison').startsWith('affirmations')
             ? const _Lecture()
             : const {'respirer', 'seance', 'bravoresp'}
@@ -346,6 +390,36 @@ class _App extends StatelessWidget {
                         ? const _Reglages()
                         : const _Accueil(),
       );
+}
+
+// TAILLE=375x667 (HAUT=20 BAS=0) : un autre écran simulé, calé en haut à
+// gauche (réduit s'il dépasse).
+Widget _cadreTaille(BuildContext context, Widget? child) {
+  {
+    {
+      final t = _env('TAILLE', '').split('x');
+      if (t.length != 2) return child!;
+      final taille = Size(double.parse(t[0]), double.parse(t[1]));
+      final marges = EdgeInsets.only(
+          top: double.parse(_env('HAUT', '20')),
+          bottom: double.parse(_env('BAS', '0')));
+      return ColoredBox(
+        color: Colors.black,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topLeft,
+          child: SizedBox.fromSize(
+            size: taille,
+            child: MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(size: taille, padding: marges, viewPadding: marges),
+              child: ClipRect(child: child),
+            ),
+          ),
+        ),
+      );
+    }
+  }
 }
 
 class _Accueil extends StatefulWidget {
@@ -876,8 +950,8 @@ class _ReglagesState extends State<_Reglages> {
           links: liens,
         ),
       'merciprem' => const MerciPremium(),
-      'avis' => const ColoredBox(
-          color: Color(0xFFC6EEF4), child: SizedBox.expand()),
+      'avis' =>
+        const ColoredBox(color: Color(0xFFC6EEF4), child: SizedBox.expand()),
       _ => const ReglagesEcran(),
     };
   }
@@ -891,11 +965,55 @@ void _gestes() {
     if (m == null) continue;
     final p = Offset(double.parse(m[1]!), double.parse(m[2]!));
     Future.delayed(Duration(milliseconds: int.parse(m[3]!)), () async {
+      if (_env('DBGHIT', '0') == '1') {
+        final r = HitTestResult();
+        // ignore: deprecated_member_use
+        WidgetsBinding.instance.hitTest(r, p);
+        debugPrint(
+            'DBGHIT $p : ${r.path.take(14).map((e) => e.target.runtimeType).join(' > ')}');
+      }
       GestureBinding.instance
           .handlePointerEvent(PointerDownEvent(position: p, pointer: 90));
       await Future<void>.delayed(const Duration(milliseconds: 60));
       GestureBinding.instance
           .handlePointerEvent(PointerUpEvent(position: p, pointer: 90));
+    });
+  }
+  // TIENS=195,300,3300@2000 : un doigt reste posé 3,3 s.
+  for (final t in _env('TIENS', '').split(';')) {
+    final m = RegExp(r'^([\d.]+),([\d.]+),(\d+)@(\d+)$').firstMatch(t.trim());
+    if (m == null) continue;
+    final p = Offset(double.parse(m[1]!), double.parse(m[2]!));
+    Future.delayed(Duration(milliseconds: int.parse(m[4]!)), () async {
+      GestureBinding.instance
+          .handlePointerEvent(PointerDownEvent(position: p, pointer: 93));
+      await Future<void>.delayed(Duration(milliseconds: int.parse(m[3]!)));
+      GestureBinding.instance
+          .handlePointerEvent(PointerUpEvent(position: p, pointer: 93));
+    });
+  }
+  // ECRIT=camille@3000 : le texte arrive dans le champ qui a le clavier.
+  for (final t in _env('ECRIT', '').split(';')) {
+    final m = RegExp(r'^(.*)@(\d+)$').firstMatch(t.trim());
+    if (m == null) continue;
+    final texte = m[1]!;
+    Future.delayed(Duration(milliseconds: int.parse(m[2]!)), () {
+      ServicesBinding.instance.channelBuffers.push(
+        'flutter/textinput',
+        const JSONMethodCodec().encodeMethodCall(
+          MethodCall('TextInputClient.updateEditingState', [
+            -1,
+            {
+              'text': texte,
+              'selectionBase': texte.length,
+              'selectionExtent': texte.length,
+              'composingBase': -1,
+              'composingExtent': -1,
+            },
+          ]),
+        ),
+        (_) {},
+      );
     });
   }
   // GLISSEX=300,400,100@3000 : un doigt glisse de x=300 à x=100, à y=400.

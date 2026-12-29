@@ -86,21 +86,28 @@ class CapyCadre extends StatelessWidget {
       final h = c.maxHeight / k;
       final m =
           CapyMesures(k, h, media.padding.top / k, media.padding.bottom / k);
-      return FittedBox(
-        fit: BoxFit.fill,
-        child: SizedBox(
-          width: 390.0,
-          height: h,
-          child: MediaQuery(
-            data: media.copyWith(
-              size: Size(390.0, h),
-              padding: media.padding / k,
-              viewPadding: media.viewPadding / k,
-              viewInsets: media.viewInsets / k,
-              // Texte agrandi : jusqu'à +20 %, l'écran est dessiné au point.
-              textScaler: media.textScaler.clamp(maxScaleFactor: 1.2),
+      // Toute la place offerte, même quand le parent laisse le choix de la
+      // taille (un fondu entre deux écrans, par exemple) : sinon le cadre
+      // resterait à 390 points au milieu d'un écran plus large.
+      return SizedBox(
+        width: c.maxWidth,
+        height: c.maxHeight,
+        child: FittedBox(
+          fit: BoxFit.fill,
+          child: SizedBox(
+            width: 390.0,
+            height: h,
+            child: MediaQuery(
+              data: media.copyWith(
+                size: Size(390.0, h),
+                padding: media.padding / k,
+                viewPadding: media.viewPadding / k,
+                viewInsets: media.viewInsets / k,
+                // Texte agrandi : jusqu'à +20 %, l'écran est dessiné au point.
+                textScaler: media.textScaler.clamp(maxScaleFactor: 1.2),
+              ),
+              child: Builder(builder: (context) => builder(context, m)),
             ),
-            child: Builder(builder: (context) => builder(context, m)),
           ),
         ),
       );

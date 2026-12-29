@@ -202,7 +202,15 @@ class OnboardingPaywall extends StatefulWidget {
     required this.unlockIcon,
     required this.onStart,
     required this.onOffer,
+    this.onPurchase,
+    this.links,
+    this.onBought,
   });
+
+  /// Écran du capybara : l'achat se fait sur la page même.
+  final PaywallPurchase? onPurchase;
+  final PaywallLinks? links;
+  final VoidCallback? onBought;
 
   final String firstName;
 
@@ -272,6 +280,42 @@ class _OnboardingPaywallState extends State<OnboardingPaywall> {
         _scheduleLastChance();
       }
     });
+    // Capybara : les abonnements sont déjà sur la page.
+    if (_capy) {
+      UserStats.increment('paywall.plansViews');
+    }
+  }
+
+  bool get _capy => _capyPremium && widget.onPurchase != null;
+
+  /// Écran du capybara : Phil' couronné et les abonnements, sans croix.
+  /// L'offre réduite, son compte à rebours et la « Dernière chance »
+  /// gardent leurs règles.
+  Widget _buildCapy(BuildContext context) {
+    final annual = _plan(kAnnualPackage);
+    final promo = _plan(kPromoPackage);
+    return CapyPaywall(
+      onPurchase: widget.onPurchase!,
+      links: widget.links!,
+      fermable: false,
+      surPlace: true,
+      onAchete: widget.onBought,
+      autourDePhil: widget.unlockIcon,
+      enTete: _offerAvailable
+          ? CapyOffreReduite(
+              echeance: _deadline!,
+              reduction:
+                  annual != null && promo != null && annual.price > promo.price
+                      ? '-${((1 - promo.price / annual.price) * 100).floor()}'
+                          '\u00a0%'
+                      : null,
+              onTap: () {
+                _track('offerCardTaps.top');
+                widget.onOffer(_deadline!, 'cardTop');
+              },
+            )
+          : null,
+    );
   }
 
   @override
@@ -314,11 +358,20 @@ class _OnboardingPaywallState extends State<OnboardingPaywall> {
     }
     UserStats.increment('paywall.lastChanceViews');
     PhilHaptics.mediumImpact();
-    final again = await showDialog<bool>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.55),
-      builder: (_) => _LastChanceDialog(trial: _plan(kPromoPackage)?.trialDays),
-    );
+    final trial = _plan(kPromoPackage)?.trialDays;
+    final again = _capy
+        ? await showCapyDerniereChance(
+            context,
+            texte: trial != null
+                ? 'On te la laisse une dernière fois : '
+                    '${_trialLabel(trial)} gratuits pour essayer Phil\'O.'
+                : 'On te la laisse une dernière fois, rien que pour toi.',
+          )
+        : await showDialog<bool>(
+            context: context,
+            barrierColor: Colors.black.withValues(alpha: 0.55),
+            builder: (_) => _LastChanceDialog(trial: trial),
+          );
     // Qu'elle soit acceptée ou non, la dernière chance n'est proposée
     // qu'une fois.
     final deadline = await _endLastChance(accepted: again ?? false);
@@ -361,6 +414,7 @@ class _OnboardingPaywallState extends State<OnboardingPaywall> {
 
   @override
   Widget build(BuildContext context) {
+    if (_capy) return _buildCapy(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
     final annual = _plan(kAnnualPackage);
     Widget? offer(String position) => _offerAvailable
@@ -2534,6 +2588,23 @@ Widget buildPremiumPaywall({
 }
 
 const _capyPremium = true;
+
+/// L'offre réduite de l'onboarding, jusqu'à [deadline] : le paquet promo.
+Widget buildPaywallOffer({
+  required DateTime deadline,
+  required PaywallPurchase onPurchase,
+  required PaywallLinks links,
+}) =>
+    _capyPremium
+        ? CapyPaywall(
+            onPurchase: onPurchase,
+            links: links,
+            promo: true,
+            seulAnnuel: true,
+            echeance: deadline,
+          )
+        : PaywallOfferScreen(
+            deadline: deadline, onPurchase: onPurchase, links: links);
 
 // Accès pour les écrans Premium du capybara : mêmes prix, mêmes essais et
 // même suivi que les écrans de ce fichier.

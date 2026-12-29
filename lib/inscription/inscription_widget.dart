@@ -18,6 +18,16 @@ import '/backend/schema/enums/enums.dart';
 import '/components/app_themes.dart';
 import '/components/breathing_celebration_widget.dart';
 import '/components/breathing_session.dart';
+import '/components/capy/capy_donnees.dart' show accordCapy;
+import '/components/capy/capy_effets.dart';
+import '/components/capy/capy_ui.dart';
+import '/components/capy/onboarding.dart';
+import '/components/capy/phil.dart';
+import '/components/capy/premium.dart';
+import '/components/capy/respirer.dart';
+import '/lecture/paysages.dart';
+import '/respiration/respiration_catalog.dart';
+import '/respiration/respiration_feedback.dart';
 import '/components/onboarding_paywall.dart';
 import '/components/onboarding_worries.dart';
 import '/components/plan_preparation_widget.dart';
@@ -106,6 +116,14 @@ class InscriptionWidget extends StatefulWidget {
   /// secret du Profil). Lu et remis à `false` à l'ouverture de l'écran.
   static bool replayRequested = false;
 
+  /// Aperçu de développement (`lib/dev/capy_apercu.dart`) : étape sur
+  /// laquelle ouvrir l'onboarding, comme `ONBOARDING_STEP`.
+  static int apercuEtape = 0;
+
+  /// Aperçu de développement : voir sur un iPhone la fin de l'onboarding
+  /// d'Android (formules sur la page, offre réduite). Sans effet hors debug.
+  static bool apercuAndroid = false;
+
   @override
   State<InscriptionWidget> createState() => _InscriptionWidgetState();
 }
@@ -130,6 +148,11 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
   /// Introduction animée (intro_story.dart), avant le premier écran.
   bool _showIntro = false;
 
+  /// Debug : étape demandée au lancement (0 : aucune).
+  static int get _debugStep => kDebugOnboardingStep > 0
+      ? kDebugOnboardingStep
+      : InscriptionWidget.apercuEtape;
+
   @override
   void initState() {
     super.initState();
@@ -138,6 +161,9 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
     InscriptionWidget.replayRequested = false;
     _model = createModel(context, () => InscriptionModel());
     WidgetsBinding.instance.addObserver(this);
+    if (_capy) {
+      unawaited(_capyCharge());
+    }
 
     logFirebaseEvent('screen_view', parameters: {'screen_name': 'inscription'});
     // On page load action.
@@ -145,10 +171,10 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
       if (_replaying) {
         // Depuis le premier écran, sans reprise.
         await _clearProgress();
-      } else if (kDebugMode && kDebugOnboardingStep > 0) {
+      } else if (kDebugMode && _debugStep > 0) {
         // Lancement direct sur une étape (sur la respiration, on montre la
         // fin de l'exercice).
-        unawaited(_debugJumpToStep(kDebugOnboardingStep, skipBreathing: true));
+        unawaited(_debugJumpToStep(_debugStep, skipBreathing: true));
       } else if (!await _restoreProgress()) {
         await _resumeAtPaywallIfNeeded();
       }
@@ -158,7 +184,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
       safeSetState(() {
         _ready = true;
         _showIntro = (_model.etape ?? 0) == OnboardingStep.welcome.index &&
-            !(kDebugMode && kDebugOnboardingStep > 0);
+            !(kDebugMode && _debugStep > 0);
       });
       await actions.initAppsFlyer();
     });
@@ -396,6 +422,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _capyOublie();
     _model.dispose();
 
     super.dispose();
@@ -712,7 +739,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
     _purchaseSource = source;
     final bought = await showPaywallScreen(
       context,
-      PaywallOfferScreen(
+      buildPaywallOffer(
         deadline: deadline,
         onPurchase: _buyPackage,
         links: _paywallLinks,
@@ -888,6 +915,48 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
     bool stillOnPlan() =>
         mounted && run == _planRun && _model.etape == kPlanStep;
 
+    if (_capy) {
+      // Capybara : 5,2 s, une ligne cochée à chaque cinquième, puis l'écran
+      // suivant arrive tout seul.
+      const duree = 5200;
+      const lignes = 5;
+      _model.isclick = false;
+      _model.planevol = 0.0;
+      safeSetState(() {});
+      final chrono = Stopwatch()..start();
+      var faites = 0;
+      void avance(double u) {
+        _model.planevol = u;
+        final n = OnbPlan.faites(u, lignes);
+        while (faites < n) {
+          faites++;
+          PhilSons.joue('coche', 0.28);
+          PhilSons.vib(const [8]);
+        }
+        safeSetState(() {});
+      }
+
+      while (chrono.elapsedMilliseconds < duree) {
+        await Future.delayed(const Duration(milliseconds: 33));
+        if (!stillOnPlan()) {
+          return;
+        }
+        avance((chrono.elapsedMilliseconds / duree).clamp(0.0, 1.0));
+      }
+      avance(1.0);
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (!stillOnPlan()) {
+        return;
+      }
+      // Après la fin de `_onContinue`, qui attend cette préparation.
+      unawaited(Future(() {
+        if (stillOnPlan()) {
+          _capySuite();
+        }
+      }));
+      return;
+    }
+
     // La jauge avance en continu (jamais d'écran figé) pendant 14 s, puis
     // « Continuer » s'active 1,5 s après le plan prêt.
     const duration = Duration(milliseconds: 14000);
@@ -962,16 +1031,18 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
             ? ColoredBox(
                 key: const ValueKey('paywall'),
                 color: isiOS ? kWorriesSky : kPaywallGrass,
-                child: isiOS
-                    ? _buildTrialPaywall()
-                    : OnboardingPaywall(
-                        firstName: _model.prenom ?? '',
-                        worries: _model.worries,
-                        unlockIcon: (icon) => _TesterUnlock(
-                            onUnlock: _unlockAsTester, child: icon),
-                        onStart: _openPlans,
-                        onOffer: _openOffer,
-                      ),
+                child: _capy
+                    ? _capyPaywall()
+                    : isiOS
+                        ? _buildTrialPaywall()
+                        : OnboardingPaywall(
+                            firstName: _model.prenom ?? '',
+                            worries: _model.worries,
+                            unlockIcon: (icon) => _TesterUnlock(
+                                onUnlock: _unlockAsTester, child: icon),
+                            onStart: _openPlans,
+                            onOffer: _openOffer,
+                          ),
               )
             : const SizedBox.shrink(key: ValueKey('onboarding')),
       );
@@ -1232,8 +1303,1836 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
           .join('-'))
       .join(' ');
 
+  /// « Continuer » : enregistre l'étape en cours et passe à la suivante.
+  /// Le même code sert à l'ancien dessin et à celui du capybara.
+  Future<void> _onContinue() async {
+    if (_model.isNavigating) {
+      return;
+    }
+    _model.isNavigating = true;
+    try {
+      if (_model.isclick!) {
+        // Léger : la réponse a déjà vibré.
+        PhilHaptics.lightImpact();
+        if (_model.etape == OnboardingStep.welcome.index) {
+          // On réutilise le compte existant si
+          // l'utilisateur revient dans
+          // l'onboarding, au lieu d'en créer un
+          // nouveau à chaque fois.
+          if (!loggedIn) {
+            GoRouter.of(context).prepareAuthEvent();
+            final user = await authManager.signInAnonymously(context);
+            if (user == null) {
+              return;
+            }
+          }
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          _model.isclick = false;
+          _model.etapereach = 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.welcome.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '1',
+              'step_name': 'welcome',
+            },
+          );
+          logFirebaseEvent('firstep');
+        } else if (_model.etape == OnboardingStep.discoverySource.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          _model.isclick = false;
+          _model.etapereach = 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.discoverySource.index,
+                widgetMode: 'general',
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '1',
+              'step_name': 'media',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.gender.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          _model.isclick = false;
+          _model.etapereach = 2;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              final genre = _genderFromAnswer(_model.q3);
+              await currentUserReference!.update({
+                ...createUsersRecordData(
+                  onboardstep: OnboardingStep.gender.index,
+                ),
+                // Accords des textes de l'app.
+                if (genre != null) 'genre': genre,
+              });
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '3',
+              'step_name': 'genre',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.age.index) {
+          unawaited(UserStats.onboardingAnswer('age', _ageAnswer(_model.q4)));
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          _model.isclick = false;
+          _model.etapereach = 3;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.age.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.firstName.index) {
+          await actions.hideKeyboard();
+          _model.etape = _model.etape! + 1;
+          _model.prenom =
+              _capitalizeFirstName(_model.textFieldprenomTextController.text);
+          safeSetState(() {});
+          _model.isclick = false;
+          _model.etapereach = 4;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              // Le prénom est enregistré pour
+              // pouvoir l'afficher si
+              // l'utilisateur revient sur le
+              // paywall plus tard.
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.firstName.index,
+                displayName: _model.prenom,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '2',
+              'step_name': 'prenom',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.relationship.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          _model.isclick = false;
+          _model.etapereach = 3;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.relationship.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.job.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          _model.isclick = false;
+          _model.etapereach = 3;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.job.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.religion.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          _model.isclick = false;
+          _model.etapereach = 3;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.religion.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.zodiac.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          _model.isclick = false;
+          _model.etapereach = 3;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.zodiac.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.greeting.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.greeting.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '5',
+              'step_name': 'bienvenu',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.stuck.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.stuck.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '6',
+              'step_name': 'avancer',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.stuckFeeling.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.stuckFeeling.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.dailyFeeling.index) {
+          _model.etape = _model.etape! + 1;
+          // Page suivante sans question.
+          _model.isclick = true;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.dailyFeeling.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '9',
+              'step_name': 'sentir',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.comparison.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.comparison.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '9b',
+              'step_name': 'avec_sans',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.worries.index &&
+            !_worriesAnswered) {
+          // Premier appui : Phil' répond
+          // sur le même écran ; « Continuer »
+          // revient quand il a fini.
+          _model.isclick = false;
+          safeSetState(() => _worriesAnswered = true);
+          logFirebaseEvent(
+            'onboarding_worries',
+            parameters: {
+              'worries': _model.worries.join(', '),
+            },
+          );
+        } else if (_model.etape == OnboardingStep.worries.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.worries.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '8b',
+              'step_name': 'worries',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.priority.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.priority.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.understood.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.understood.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.howToUse.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          _prepareBreathing();
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.howToUse.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '12',
+              'step_name': 'consigne',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.breathing.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.breathing.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.afterBreathing.index) {
+          unawaited(UserStats.onboardingAnswer(
+              'afterBreathing', _afterBreathingAnswer(_model.q14)));
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          // Pas de demande de note ici :
+          // elle vient après la première
+          // mission (FeedbackPrompt).
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.afterBreathing.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '14',
+              'step_name': 'senstu',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.triedToChange.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.triedToChange.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.methods.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.methods.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.methodsOutcome.index) {
+          _model.etape = _model.etape! + 1;
+          // Page suivante sans question.
+          _model.isclick = true;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.methodsOutcome.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.progressChart.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.progressChart.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '13b',
+              'step_name': 'graphique',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.topics.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.topics.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.theme.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+
+          await currentUserReference!.update(createUsersRecordData(
+            createdTime: getCurrentTimestamp,
+            accountfinished: true,
+            currentheme: _model.themeselected,
+            darkmode: _model.darkmodel,
+          ));
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.theme.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '20',
+              'step_name': 'theme',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.notificationSettings.index) {
+          // Les heures affichées par défaut
+          // (8:00 et 21:00) doivent aussi être
+          // enregistrées : sans elles, aucune
+          // notification n'est programmée.
+          await saveNotificationSettings(
+            NotificationSettings.defaults.copyWith(
+              dailyCount: _model.countControllerValue,
+              start: minutesOfDay(_model.datePicked1),
+              end: minutesOfDay(_model.datePicked2),
+            ),
+          );
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.notificationSettings.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '21',
+              'step_name': 'notifs',
+            },
+          );
+        } else if (_model.etape ==
+            OnboardingStep.notificationPermission.index) {
+          // Capybara, « Pas maintenant » : on ne pose pas la question du
+          // téléphone.
+          if (!(_capy && _capySansNotif)) {
+            await requestPermission(notificationsPermission);
+          }
+          if (await getPermissionStatus(notificationsPermission)) {
+            await currentUserReference!.update(createUsersRecordData(
+              notificationsEnabled: true,
+            ));
+          } else {
+            await currentUserReference!.update(createUsersRecordData(
+              notificationsEnabled: false,
+            ));
+          }
+
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.notificationPermission.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '22',
+              'step_name': 'autorise',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.streakDay1.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = true;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+
+          // Capybara : la série commence avec la première mission
+          // (PhilSerie), on n'écrit plus « 1 » ici.
+          if (!_capy) {
+            await currentUserReference!.update(createUsersRecordData(
+              currentstreak: 1,
+            ));
+          }
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.streakDay1.index,
+              ));
+            }(),
+          );
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '23',
+              'step_name': 'streaky',
+            },
+          );
+        } else if (_model.etape == OnboardingStep.goals.index) {
+          if (_model.textController2.text != 'Je souhaite ') {
+            await actions.hideKeyboard();
+            _model.etape = _model.etape! + 1;
+            _model.isclick = false;
+            safeSetState(() {});
+            await _model.paywallyController?.nextPage(
+              duration: Duration(milliseconds: 300),
+              curve: Curves.ease,
+            );
+            unawaited(
+              () async {
+                await currentUserReference!.update(createUsersRecordData(
+                  onboardstep: OnboardingStep.goals.index,
+                  objectifss: _model.textController2.text,
+                ));
+              }(),
+            );
+          }
+        } else if (_model.etape == OnboardingStep.determination.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.determination.index,
+                determin: _model.sliderValue,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.study.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = false;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.study.index,
+              ));
+            }(),
+          );
+          await _runPlanPreparation();
+        } else if (_model.etape == OnboardingStep.plan.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.encouragement.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.encouragement.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.encouragement.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.dailyAffirmations.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.dailyAffirmations.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.commitment.index) {
+          _model.etape = _model.etape! + 1;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.commitment.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.socialProof.index) {
+          // iPhone : les deux écrans de
+          // l'essai gratuit, puis le
+          // paywall.
+          if (_iphone) {
+            _model.etape = _model.etape! + 1;
+            _model.isclick = true;
+            safeSetState(() {});
+            await _model.paywallyController?.nextPage(
+              duration: Duration(milliseconds: 300),
+              curve: Curves.ease,
+            );
+          } else {
+            await _enterPaywall();
+          }
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.socialProof.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.offer.index) {
+          _model.etape = _model.etape! + 1;
+          _model.isclick = true;
+          safeSetState(() {});
+          await _model.paywallyController?.nextPage(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.ease,
+          );
+        } else if (_model.etape == OnboardingStep.trialReminder.index) {
+          await _enterPaywall();
+          unawaited(
+            () async {
+              await currentUserReference!.update(createUsersRecordData(
+                onboardstep: OnboardingStep.trialReminder.index,
+              ));
+            }(),
+          );
+        } else if (_model.etape == OnboardingStep.paywall.index) {
+          await _openPlans();
+        } else if (_model.etape == OnboardingStep.afterPurchase.index) {
+          // Hard paywall : on n'entre dans
+          // l'app qu'après avoir démarré l'essai
+          // ou acheté l'abonnement.
+          if (!_hasPremiumAccess()) {
+            _model.etape = kPaywallStep;
+            _model.isclick = true;
+            safeSetState(() {});
+            _model.paywallyController?.jumpToPage(kPaywallStep);
+            return;
+          }
+          // Une seule fois par compte (pas
+          // quand l'onboarding est rejoué).
+          if (!_replaying) {
+            unawaited(
+              () async {
+                await actions.trackOnboardingCompleted();
+              }(),
+            );
+          }
+          logFirebaseEvent(
+            'onboarding_step',
+            parameters: {
+              'step': '26',
+              'step_name': 'last',
+            },
+          );
+
+          await currentUserReference!.update(createUsersRecordData(
+            comptefini: true,
+            onboardstep: OnboardingStep.afterPurchase.index,
+          ));
+          await _clearProgress();
+          unawaited(UserStats.onboardingCompleted());
+
+          SwipePageWidget.onboardingJustFinished = true;
+          context.pushNamedAuth(
+            SwipePageWidget.routeName,
+            context.mounted,
+            extra: <String, dynamic>{
+              '__transition_info__': TransitionInfo(
+                hasTransition: true,
+                transitionType: PageTransitionType.fade,
+                duration: Duration(milliseconds: 0),
+              ),
+            },
+          );
+        }
+      }
+    } finally {
+      _model.isNavigating = false;
+    }
+
+    safeSetState(() {});
+  }
+
+  // ---------------------------------------------------------------------------
+  // Le capybara (lib/components/capy/onboarding.dart)
+  //
+  // Même déroulé, mêmes réponses, mêmes enregistrements et mêmes achats que
+  // l'ancien dessin : chaque écran appelle `_onContinue`, et le PageView
+  // (caché) reste le moteur des étapes. Seul le dessin change. L'ancien
+  // dessin est gardé plus bas, derrière `_capy`.
+
+  static const _capy = true;
+
+  final _capyPhil = PhilController();
+  final _capyFeuilles = GlobalKey<CapyEffetsState>();
+  final _capySouffle = RespFeedback();
+  RespirationCatalog? _capyRespiration;
+
+  /// Écran montré (nom de l'étape, ou la réponse de Phil' aux soucis), son
+  /// rang dans le prototype et le sens du dernier changement.
+  String? _capyVu;
+  int _capyRangVu = -1;
+  int _capySens = 1;
+
+  /// « Avec Phil'O » ou « Sans Phil'O » (fond de l'écran de comparaison).
+  bool _capyAvec = true;
+
+  /// Une réponse vient d'être donnée : l'étape suivante arrive.
+  bool _capyRepondu = false;
+
+  /// « Pas maintenant » : on ne pose pas la question du téléphone.
+  bool _capySansNotif = false;
+  final _capyTimers = <Timer>[];
+
+  static const _capyObjectifs = [
+    'Me parler avec douceur',
+    'Mieux gérer le stress',
+    'Dormir plus sereinement',
+    'Oser davantage',
+    'Garder une bonne habitude',
+  ];
+
+  Future<void> _capyCharge() async {
+    try {
+      await LandscapeCatalog.load();
+      final respiration = await RespirationCatalog.load();
+      safeSetState(() => _capyRespiration = respiration);
+    } catch (_) {}
+  }
+
+  void _capyOublie() {
+    for (final t in _capyTimers) {
+      t.cancel();
+    }
+    _capyTimers.clear();
+  }
+
+  void _capyPlusTard(int ms, VoidCallback action) =>
+      _capyTimers.add(Timer(Duration(milliseconds: ms), () {
+        if (mounted) {
+          action();
+        }
+      }));
+
+  String _t(String texte) => accordCapy(texte);
+
+  String get _capyPrenom {
+    final prenom = (_model.prenom ?? '').replaceAll('*', '').trim();
+    return prenom == 'prenom' ? '' : prenom;
+  }
+
+  /// Rang de l'étape dans le prototype, où « Beaucoup de personnes… » est
+  /// un écran à part.
+  int _capyRang(OnboardingStep step) =>
+      step.index <= OnboardingStep.worries.index
+          ? step.index -
+              1 +
+              (step == OnboardingStep.worries && _worriesAnswered ? 1 : 0)
+          : step.index;
+
+  int get _capyDecision => (_model.sliderValue ?? 7.0).round().clamp(0, 10);
+
+  Set<int> get _capyObjectifsChoisis {
+    final texte = _model.textController2?.text ?? '';
+    return {
+      for (final (k, o) in _capyObjectifs.indexed)
+        if (texte.contains(o)) k,
+    };
+  }
+
+  String get _capyTheme {
+    final id = _model.themeselected;
+    final lieux = LandscapeCatalog.loaded?.all ?? const <Landscape>[];
+    return lieux.any((l) => l.id == id) ? id! : kFreeLandscape;
+  }
+
+  /// Durée de l'essai gratuit de l'App Store, pour les deux écrans de
+  /// l'iPhone (7 jours tant que le store n'a pas répondu).
+  int get _capyEssai => paywallPlan(kAnnualPackage)?.trialDays ?? 7;
+
+  DateTime _capyHeure(int minutes) {
+    final j = DateTime.now();
+    return DateTime(j.year, j.month, j.day, minutes ~/ 60, minutes % 60);
+  }
+
+  /// « Continuer », quel que soit l'écran.
+  void _capySuite() {
+    if (_model.isNavigating) {
+      return;
+    }
+    _model.isclick = true;
+    unawaited(_onContinue());
+  }
+
+  /// Une réponse unique : Phil' acquiesce, puis l'étape suivante arrive.
+  void _capyRepond(VoidCallback note, {String geste = 'oui'}) {
+    if (_model.isNavigating || _capyRepondu) {
+      return;
+    }
+    _capyRepondu = true;
+    note();
+    _model.isclick = true;
+    safeSetState(() {});
+    _capyPhil.geste(geste);
+    final etape = _model.etape;
+    _capyPlusTard(520, () {
+      if (_model.etape == etape) {
+        _capySuite();
+      }
+    });
+  }
+
+  bool get _capyPeutRevenir =>
+      (_showsWorries && _worriesAnswered && !_model.isNavigating) || _canGoBack;
+
+  void _capyRetour() {
+    if (!_capyPeutRevenir) {
+      return;
+    }
+    PhilSons.tap();
+    if (_showsWorries && _worriesAnswered) {
+      // De la réponse de Phil' aux soucis, sur le même écran.
+      _model.isclick = _model.worries.isNotEmpty;
+      safeSetState(() => _worriesAnswered = false);
+      return;
+    }
+    unawaited(_goBack());
+  }
+
+  /// Arrivée sur un écran : l'humeur de Phil', un mot, un geste.
+  void _capyArrive(OnboardingStep step) {
+    _capyOublie();
+    _capyRepondu = false;
+    final phil = _capyPhil;
+    final reponse = step == OnboardingStep.worries && _worriesAnswered;
+    final (PhilHumeur? humeur, String? geste, int dans) = switch (step) {
+      OnboardingStep.greeting => (PhilHumeur.joyeux, 'joie', 420),
+      OnboardingStep.stuckFeeling => (PhilHumeur.triste, null, 0),
+      OnboardingStep.methodsOutcome => (PhilHumeur.ronchon, null, 0),
+      OnboardingStep.worries => reponse
+          ? (PhilHumeur.calme, 'caresse', 420)
+          : (
+              _model.worries.isEmpty ? PhilHumeur.content : PhilHumeur.triste,
+              null,
+              0
+            ),
+      OnboardingStep.understood => (PhilHumeur.joyeux, 'oui', 420),
+      // L'écran règle lui-même l'humeur (avec ou sans Phil'O).
+      OnboardingStep.comparison => (null, null, 0),
+      OnboardingStep.afterBreathing => (PhilHumeur.calme, null, 0),
+      OnboardingStep.progressChart => (PhilHumeur.joyeux, null, 0),
+      OnboardingStep.determination => (onbHumeurJauge(_capyDecision), null, 0),
+      OnboardingStep.study || OnboardingStep.plan => (
+          PhilHumeur.ecrit,
+          null,
+          0
+        ),
+      OnboardingStep.encouragement => (PhilHumeur.auxAnges, 'joie', 400),
+      OnboardingStep.dailyAffirmations => (PhilHumeur.content, 'coucou', 500),
+      OnboardingStep.socialProof => (PhilHumeur.joyeux, null, 0),
+      OnboardingStep.trialReminder => (PhilHumeur.content, 'oui', 500),
+      _ => (PhilHumeur.content, null, 0),
+    };
+    if (humeur != null) {
+      phil.humeur(humeur);
+    }
+    phil.met('parle', true);
+    _capyPlusTard(700, () => phil.met('parle', false));
+    if (geste != null) {
+      _capyPlusTard(dans, () => phil.geste(geste));
+    }
+    if (step == OnboardingStep.encouragement) {
+      _capyPlusTard(60, () => _capyFeuilles.currentState?.feuilles(20));
+    }
+  }
+
+  /// Place de Phil' sur l'écran d'une étape.
+  OnbPose _capyPose(OnboardingStep step, double h) => switch (step) {
+        OnboardingStep.greeting ||
+        OnboardingStep.understood ||
+        OnboardingStep.howToUse ||
+        OnboardingStep.study =>
+          OnbLire.pose(h, sous: true),
+        OnboardingStep.worries =>
+          _worriesAnswered ? OnbLire.pose(h, sous: true) : OnbPose.petit,
+        OnboardingStep.comparison => OnbCompare.pose(h),
+        OnboardingStep.progressChart => OnbCourbe.pose(h),
+        OnboardingStep.notificationPermission => OnbPermis.pose(h),
+        OnboardingStep.streakDay1 ||
+        OnboardingStep.offer =>
+          const OnbPose.cache(),
+        OnboardingStep.determination => OnbJauge.pose(h),
+        OnboardingStep.plan => OnbPlan.pose(h),
+        OnboardingStep.encouragement => OnbEncourage.pose(h),
+        OnboardingStep.dailyAffirmations => OnbApercu.pose(h),
+        OnboardingStep.commitment => OnbPromesse.pose,
+        OnboardingStep.socialProof ||
+        OnboardingStep.trialReminder =>
+          onbMilieu(h).pose,
+        _ => OnbPose.petit,
+      };
+
+  /// Une question à une seule réponse : la toucher fait avancer.
+  Widget _capyChoix({
+    required String titre,
+    String? sous,
+    required List<String> reponses,
+    List<String>? images,
+    required int? choisi,
+    required ValueChanged<int> note,
+    String geste = 'oui',
+  }) =>
+      OnbQuestion(
+        titre: _t(titre),
+        sous: sous,
+        corps: OnbOptions(
+          choix: [
+            for (final (k, r) in reponses.indexed)
+              (texte: _t(r), image: images?[k]),
+          ],
+          choisis: {if ((choisi ?? 0) > 0) choisi! - 1},
+          plusieurs: false,
+          onTap: (k) => _capyRepond(() => note(k + 1), geste: geste),
+        ),
+      );
+
+  /// Un écran où Phil' parle dans une grande bulle.
+  Widget _capyLire(double h, String texte, String sous,
+          {String bouton = 'Continuer'}) =>
+      OnbLire(
+        h: h,
+        texte: _t(texte),
+        sous: sous,
+        bouton: _t(bouton),
+        onBouton: _capySuite,
+      );
+
+  Widget _capyContenu(OnboardingStep step, double h) {
+    final prenom = _capyPrenom;
+    final virgulePrenom = prenom.isEmpty ? '' : ', *$prenom*';
+    switch (step) {
+      case OnboardingStep.discoverySource:
+        return _capyChoix(
+          titre: 'Comment as-tu entendu parler de Phil’O ?',
+          reponses: [
+            'TikTok',
+            'Instagram',
+            isiOS ? 'App Store' : 'Google Play',
+            'Un ami, la famille',
+            'Autre',
+          ],
+          choisi: _model.q2,
+          note: (n) => _model.q2 = n,
+        );
+      case OnboardingStep.gender:
+        return _capyChoix(
+          titre: 'Comment je te parle ?',
+          sous: 'Pour accorder tes affirmations.',
+          reponses: const ['Au féminin', 'Au masculin', 'Peu importe'],
+          choisi: _model.q3,
+          note: (n) {
+            _model.q3 = n;
+            setOnboardingGender(_genderFromAnswer(n));
+          },
+        );
+      case OnboardingStep.firstName:
+        final ecrit = (_model.textFieldprenomTextController?.text ?? '')
+            .trim()
+            .isNotEmpty;
+        // Le bouton reste au-dessus du clavier.
+        final clavier = MediaQuery.viewInsetsOf(context).bottom;
+        return Padding(
+          padding: EdgeInsets.only(
+              bottom: (clavier - 24.0).clamp(0.0, double.infinity)),
+          child: OnbQuestion(
+            titre: _t('Moi, c’est Phil’. Et toi ?'),
+            corps: OnbNom(
+              controller: _model.textFieldprenomTextController,
+              focusNode: _model.textFieldprenomFocusNode,
+              onChanged: (v) {
+                _model.isclick = v.trim().isNotEmpty;
+                _capyPhil.met('parle', true);
+                _capyPlusTard(300, () => _capyPhil.met('parle', false));
+                safeSetState(() {});
+              },
+              onSubmitted: () {
+                if ((_model.textFieldprenomTextController?.text ?? '')
+                    .trim()
+                    .isNotEmpty) {
+                  _capySuite();
+                }
+              },
+            ),
+            avecBouton: true,
+            onBouton: ecrit ? _capySuite : null,
+          ),
+        );
+      case OnboardingStep.age:
+        return _capyChoix(
+          titre: 'Tu as quel âge ?',
+          sous: 'Pour des mots qui collent à ta vie.',
+          reponses: const [
+            '13 à 24 ans',
+            '25 à 34 ans',
+            '35 à 49 ans',
+            '50 ans et plus',
+          ],
+          choisi: _model.q4,
+          note: (n) => _model.q4 = n,
+        );
+      case OnboardingStep.relationship:
+        return _capyChoix(
+          titre: 'Et côté cœur ?',
+          sous: 'Choisis ce qui te ressemble le plus.',
+          reponses: const [
+            'En couple, et bien',
+            'C’est compliqué',
+            'Célibataire',
+            '{Ouvert|Ouverte} aux rencontres',
+            'Je préfère passer ce sujet',
+          ],
+          choisi: _model.q40,
+          note: (n) => _model.q40 = n,
+        );
+      case OnboardingStep.job:
+        return _capyChoix(
+          titre: 'Tu fais quoi en ce moment ?',
+          reponses: const [
+            '{Étudiant|Étudiante}',
+            '{Salarié|Salariée} ou à mon compte',
+            'En recherche d’emploi',
+            'Parent au foyer',
+            '{Retraité|Retraitée}',
+          ],
+          choisi: _model.q41,
+          note: (n) => _model.q41 = n,
+        );
+      case OnboardingStep.religion:
+        return _capyChoix(
+          titre: 'As-tu une croyance ?',
+          sous: 'Pour adapter tes affirmations, rien d’autre.',
+          reponses: const [
+            'Oui',
+            'Non',
+            '{Spirituel|Spirituelle}, sans religion',
+          ],
+          choisi: _model.q42,
+          note: (n) => _model.q42 = n,
+        );
+      case OnboardingStep.zodiac:
+        return OnbQuestion(
+          titre: _t('Ton signe astrologique ?'),
+          corps: OnbZodiaque(
+            choisi: _model.q43 ?? 0,
+            onTap: (n) => _capyRepond(() => _model.q43 = n,
+                geste: n == kOnbSansSigne ? 'non' : 'oui'),
+          ),
+        );
+      case OnboardingStep.greeting:
+        return _capyLire(h, 'Ravi de te connaître$virgulePrenom !',
+            'On fait un peu plus connaissance ?');
+      case OnboardingStep.stuck:
+        return _capyChoix(
+          titre: 'As-tu parfois l’impression de ne pas avancer ?',
+          sous: 'Comme retenu par un élastique.',
+          reponses: const [
+            'Oui, souvent',
+            'Parfois, sur certains points',
+            'Non, mais je veux progresser',
+          ],
+          choisi: _model.q6,
+          note: (n) => _model.q6 = n,
+        );
+      case OnboardingStep.stuckFeeling:
+        return _capyChoix(
+          titre: 'Qu’est-ce que ça te fait, cette idée ?',
+          sous: 'Sois honnête, je ne juge pas.',
+          reponses: const [
+            'Ça me fait peur',
+            'Ça me met en colère',
+            'J’évite d’y penser',
+          ],
+          choisi: _model.q7,
+          note: (n) => _model.q7 = n,
+          geste: 'caresse',
+        );
+      case OnboardingStep.triedToChange:
+        return _capyChoix(
+          titre: 'As-tu déjà essayé de changer les choses ?',
+          reponses: const [
+            'Oui, plein de fois',
+            'Quelques tentatives',
+            'Pas vraiment, c’est nouveau',
+          ],
+          choisi: _model.q15,
+          note: (n) => _model.q15 = n,
+        );
+      case OnboardingStep.methods:
+        final essais = _model.q16 ?? 0;
+        return OnbQuestion(
+          titre: _t('Qu’as-tu déjà essayé ?'),
+          sous: 'Plusieurs réponses possibles.',
+          corps: OnbOptions(
+            choix: const [
+              (texte: 'Affirmations, visualisation', image: null),
+              (texte: 'Méditation, yoga', image: null),
+              (texte: 'Écrire dans un journal', image: null),
+              (texte: 'Sport, alimentation', image: null),
+              (texte: 'Une thérapie', image: null),
+              (texte: 'Rien de tout ça', image: null),
+            ],
+            choisis: {
+              for (var k = 0; k < 6; k++)
+                if (essais & (1 << k) != 0) k,
+            },
+            plusieurs: true,
+            onTap: (k) {
+              _model.q16 = essais ^ (1 << k);
+              _model.isclick = _model.q16 != 0;
+              safeSetState(() {});
+            },
+          ),
+          avecBouton: true,
+          onBouton: essais != 0 ? _capySuite : null,
+        );
+      case OnboardingStep.methodsOutcome:
+        return _capyChoix(
+          titre: 'Et qu’est-ce qui s’est passé ?',
+          reponses: const [
+            'J’ai lâché au bout de quelques jours',
+            'Ça marchait, puis j’ai arrêté',
+            'Pas ou peu de résultat',
+          ],
+          choisi: _model.q17,
+          note: (n) => _model.q17 = n,
+          geste: 'caresse',
+        );
+      case OnboardingStep.worries:
+        if (_worriesAnswered) {
+          return _capyLire(
+            h,
+            'Beaucoup de personnes qui arrivent ici *vivent la même chose*.',
+            'Tu n’as pas à porter ça '
+                '${userGenre == kGenderFemale ? 'toute seule' : 'tout seul'}.',
+          );
+        }
+        return OnbSoucis(
+          titre: _t('Qu’est-ce que tu traverses en ce moment ?'),
+          choisis: _model.worries,
+          onTap: (souci) {
+            _toggleWorry(souci);
+            _capyPhil.humeur(_model.worries.isEmpty
+                ? PhilHumeur.content
+                : PhilHumeur.triste);
+          },
+          onBouton: _model.worries.isNotEmpty ? _capySuite : null,
+        );
+      case OnboardingStep.dailyFeeling:
+        return _capyChoix(
+          titre: 'Comment aimerais-tu te sentir chaque jour ?',
+          sous: 'Choisis le plus parlant pour toi.',
+          reponses: const [
+            'Plus en paix',
+            '{Plus confiant|Plus confiante}',
+            'Plus libre',
+            'Plus d’énergie',
+          ],
+          // Sorties du prototype (elles n'étaient pas dans les images
+          // livrées).
+          images: [
+            for (final r in const ['paix', 'confiance', 'libre', 'energie'])
+              capyIcone('reponse_$r'),
+          ],
+          choisi: _model.q9,
+          note: (n) => _model.q9 = n,
+        );
+      case OnboardingStep.priority:
+        return _capyChoix(
+          titre: 'Par quoi on commence ?',
+          reponses: const [
+            'Ma confiance en moi',
+            'Ma petite voix intérieure',
+            'Ma relation aux autres',
+            'Ma motivation',
+          ],
+          choisi: _model.q10,
+          note: (n) => _model.q10 = n,
+        );
+      case OnboardingStep.understood:
+        return _capyLire(
+            h, 'C’est très clair$virgulePrenom.', 'Je sais comment t’aider.');
+      case OnboardingStep.comparison:
+        return OnbCompare(
+          h: h,
+          titre: 'Quelques minutes par jour changent tout',
+          onChange: (avec) {
+            _capyPhil.humeur(avec ? PhilHumeur.joyeux : PhilHumeur.triste);
+            if (avec) {
+              _capyPhil.geste('joie');
+            }
+            safeSetState(() => _capyAvec = avec);
+          },
+          onBouton: _capySuite,
+        );
+      case OnboardingStep.howToUse:
+        return _capyLire(
+          h,
+          'J’ai préparé un *petit exercice* rien que pour toi.',
+          'Une minute, et on respire ensemble.',
+          bouton: 'Je suis {prêt|prête}',
+        );
+      case OnboardingStep.afterBreathing:
+        return _capyChoix(
+          titre: 'Comment te sens-tu après ce moment ?',
+          reponses: const [
+            '{Apaisé|Apaisée}',
+            '{Surpris|Surprise}',
+            'Plein d’énergie',
+            'Sceptique',
+          ],
+          images: [
+            for (final v in const ['calme', 'surpris', 'joyeux', 'ronchon'])
+              capyImg('visage_$v'),
+          ],
+          choisi: _model.q14,
+          note: (n) => _model.q14 = n,
+        );
+      case OnboardingStep.progressChart:
+        return OnbCourbe(
+          h: h,
+          titre: 'Un esprit plus serein en 30 jours',
+          // Le sondage, tel que l'app le cite déjà.
+          note: 'Plus de 8 utilisateurs sur 10 disent se sentir mieux en '
+              'lisant leurs affirmations chaque jour.*\n'
+              '*D’après un sondage interne réalisé auprès des utilisateurs '
+              'de Phil’O',
+          onBouton: _capySuite,
+        );
+      case OnboardingStep.topics:
+        return OnbQuestion(
+          titre: _t('Quels sujets t’intéressent ?'),
+          corps: OnbSujets(
+            choisis: {for (final s in _model.q19) s.index},
+            onTap: (k) {
+              final sujet = Soujets.values[k];
+              if (_model.q19.contains(sujet)) {
+                _model.removeFromQ19(sujet);
+              } else {
+                _model.addToQ19(sujet);
+                if (_model.q19.length == 3) {
+                  _capyPhil.geste('oui');
+                }
+              }
+              _model.isclick = true;
+              safeSetState(() {});
+            },
+          ),
+          avecBouton: true,
+          onBouton: _model.q19.isNotEmpty ? _capySuite : null,
+        );
+      case OnboardingStep.theme:
+        return OnbQuestion(
+          titre: _t('Avec quel paysage tu commences ?'),
+          corps: OnbThemes(
+            choisi: _capyTheme,
+            // Une couronne sur les paysages de Premium, mais le choix reste
+            // possible : ils sont compris dans l'essai.
+            onTap: (lieu) {
+              PhilSons.joue('couleur', 0.4);
+              _model.themeselected = lieu.id;
+              _model.darkmodel = false;
+              safeSetState(() {});
+            },
+          ),
+          avecBouton: true,
+          onBouton: () {
+            _model.themeselected = _capyTheme;
+            _model.darkmodel = false;
+            _capySuite();
+          },
+        );
+      case OnboardingStep.notificationSettings:
+        const base = NotificationSettings.defaults;
+        return OnbQuestion(
+          titre: _t('Combien d’affirmations par jour ?'),
+          corps: OnbNotifs(
+            nombre: _model.countControllerValue ?? base.dailyCount,
+            debut: minutesOfDay(_model.datePicked1) ?? base.start,
+            fin: minutesOfDay(_model.datePicked2) ?? base.end,
+            onNombre: (n) =>
+                safeSetState(() => _model.countControllerValue = n),
+            onDebut: (m) =>
+                safeSetState(() => _model.datePicked1 = _capyHeure(m)),
+            onFin: (m) =>
+                safeSetState(() => _model.datePicked2 = _capyHeure(m)),
+          ),
+          avecBouton: true,
+          onBouton: _capySuite,
+        );
+      case OnboardingStep.notificationPermission:
+        return OnbPermis(
+          h: h,
+          titre: _t('Je peux te faire un petit signe ?'),
+          onOui: () {
+            if (_capyRepondu) {
+              return;
+            }
+            _capyRepondu = true;
+            _capySansNotif = false;
+            _capyPhil.geste('joie');
+            _capyPlusTard(650, _capySuite);
+          },
+          onNon: () {
+            if (_capyRepondu) {
+              return;
+            }
+            _capySansNotif = true;
+            _capySuite();
+          },
+        );
+      case OnboardingStep.streakDay1:
+        return OnbJour1(h: h, onBouton: _capySuite);
+      case OnboardingStep.goals:
+        final choisis = _capyObjectifsChoisis;
+        return OnbQuestion(
+          titre: _t('Tes objectifs avec moi ?'),
+          sous: 'Plusieurs réponses possibles.',
+          corps: OnbOptions(
+            choix: [
+              for (final o in _capyObjectifs) (texte: o, image: null),
+            ],
+            choisis: choisis,
+            plusieurs: true,
+            onTap: (k) {
+              final suite = {...choisis};
+              if (!suite.remove(k)) {
+                suite.add(k);
+              }
+              final ordre = suite.toList()..sort();
+              // Enregistré comme avant, en texte (`users.objectifss`).
+              _model.textController2?.text = ordre.isEmpty
+                  ? 'Je souhaite '
+                  : ordre.map((i) => _capyObjectifs[i]).join(', ');
+              _model.isclick = ordre.isNotEmpty;
+              safeSetState(() {});
+            },
+          ),
+          avecBouton: true,
+          onBouton: choisis.isNotEmpty ? _capySuite : null,
+        );
+      case OnboardingStep.determination:
+        return OnbJauge(
+          h: h,
+          titre: _t('À quel point es-tu {décidé|décidée} ?'),
+          valeur: _capyDecision,
+          onChange: (n) {
+            final avant = onbHumeurJauge(_capyDecision);
+            _model.sliderValue = n.toDouble();
+            if (onbHumeurJauge(n) != avant) {
+              _capyPhil.humeur(onbHumeurJauge(n));
+            }
+            safeSetState(() {});
+          },
+          onBouton: () {
+            _model.sliderValue ??= 7.0;
+            _capySuite();
+          },
+        );
+      case OnboardingStep.study:
+        return _capyLire(
+          h,
+          'Lire et répéter des affirmations aide à *apaiser le stress* et à '
+              '*reprendre confiance*.',
+          'Et c’est encore plus facile à deux.',
+          bouton: 'Compris !',
+        );
+      case OnboardingStep.plan:
+        const base = NotificationSettings.defaults;
+        final debut = minutesOfDay(_model.datePicked1) ?? base.start;
+        final fin = minutesOfDay(_model.datePicked2) ?? base.end;
+        return OnbPlan(
+          h: h,
+          avancement: (_model.planevol ?? 0.0).clamp(0.0, 1.0),
+          lignes: [
+            'J’écoute tes réponses',
+            '${_model.countControllerValue ?? base.dailyCount} affirmations '
+                'par jour, de ${debut ~/ 60}\u00a0h à ${fin ~/ 60}\u00a0h',
+            'J’écris tes premières affirmations',
+            'Je prépare ton widget',
+            'Je prépare ton plan${prenom.isEmpty ? '' : ', $prenom'}',
+          ],
+        );
+      case OnboardingStep.encouragement:
+        return OnbEncourage(onBouton: _capySuite);
+      case OnboardingStep.dailyAffirmations:
+        return OnbApercu(
+          h: h,
+          titre: 'Tes affirmations, sur ton écran, tous les jours',
+          onBouton: _capySuite,
+        );
+      case OnboardingStep.commitment:
+        return OnbPromesse(
+          titre: 'À partir d’aujourd’hui, je m’engage à',
+          promesses: [
+            'Prendre soin de mon bien-être',
+            'Accueillir mes émotions',
+            _t('Me sentir {moins inquiet|moins inquiète}'),
+            'Devenir la meilleure version de moi',
+          ],
+          onSigne: () => _capyPhil.geste('joie'),
+          onBouton: _capySuite,
+        );
+      case OnboardingStep.socialProof:
+        return OnbPreuve(
+          h: h,
+          titre: 'Tu es entre de bonnes pattes',
+          onBouton: _capySuite,
+        );
+      case OnboardingStep.offer:
+        return OnbOffre(
+          h: h,
+          cadeau: '$_capyEssai jours offerts',
+          onOuvert: () => _capyFeuilles.currentState?.feuilles(24),
+          onBouton: _capySuite,
+        );
+      case OnboardingStep.trialReminder:
+        return OnbRappel(h: h, jours: _capyEssai, onBouton: _capySuite);
+      case OnboardingStep.welcome:
+      case OnboardingStep.breathing:
+      case OnboardingStep.paywall:
+      case OnboardingStep.afterPurchase:
+      case OnboardingStep.limitedAccess:
+        return const SizedBox.shrink();
+    }
+  }
+
+  /// Avant de savoir où reprendre : l'écran de départ du prototype.
+  Widget _capyDemarrage() => ColoredBox(
+        color: kOnbFonds[0],
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(capyImg('visage_content'), width: 150.0),
+              const SizedBox(height: 8.0),
+              Text(
+                'Phil’O',
+                style: capyTexte(42.0, FontWeight.w700, Colors.white)
+                    .copyWith(letterSpacing: -0.5),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// Fin de l'onboarding de l'iPhone (essai gratuit) ou d'Android.
+  bool get _iphone => isiOS && !(kDebugMode && InscriptionWidget.apercuAndroid);
+
+  /// Le paywall du capybara, par-dessus l'onboarding : sans croix, on
+  /// n'entre dans l'app qu'abonné. iPhone : l'abonnement annuel et son
+  /// essai ; Android : les abonnements, l'offre réduite et la « Dernière
+  /// chance », avec leurs règles.
+  Widget _capyPaywall() {
+    // Phil' ne reçoit pas les touchers : un fond transparent les prend
+    // pour le raccourci des versions de test.
+    Widget raccourci(Widget phil) => kTesterTools
+        ? _TesterUnlock(
+            onUnlock: _unlockAsTester,
+            child: ColoredBox(color: Colors.transparent, child: phil),
+          )
+        : phil;
+    void achete() => unawaited(_leavePaywall());
+    if (_iphone) {
+      return CapyPaywall(
+        onPurchase: (package) {
+          _purchaseSource = 'trialPage';
+          return _buyPackage(package);
+        },
+        links: _paywallLinks,
+        fermable: false,
+        surPlace: true,
+        seulAnnuel: true,
+        onAchete: achete,
+        autourDePhil: raccourci,
+      );
+    }
+    return OnboardingPaywall(
+      firstName: _model.prenom ?? '',
+      worries: _model.worries,
+      unlockIcon: raccourci,
+      onStart: _openPlans,
+      onOffer: _openOffer,
+      onPurchase: (package) {
+        _purchaseSource = 'plans';
+        return _buyPackage(package);
+      },
+      links: _paywallLinks,
+      onBought: achete,
+    );
+  }
+
+  Widget _buildCapy(BuildContext context) {
+    if (!_ready) {
+      return _capyDemarrage();
+    }
+    final step = OnboardingStep
+        .values[(_model.etape ?? 0).clamp(0, kLastOnboardingStep)];
+    final cle = step == OnboardingStep.worries && _worriesAnswered
+        ? 'reassure'
+        : step.name;
+    final rang = _capyRang(step);
+    if (cle != _capyVu) {
+      _capySens = rang < _capyRangVu ? -1 : 1;
+      _capyRangVu = rang;
+      _capyVu = cle;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _capyArrive(step);
+        }
+      });
+    }
+    final fond = step == OnboardingStep.comparison && !_capyAvec
+        ? const Color(0xFF6A6F93)
+        : kOnbFonds[rang < 9
+            ? 0
+            : rang < 16
+                ? 1
+                : rang < 24
+                    ? 2
+                    : rang < 30
+                        ? 3
+                        : 4];
+    final Widget ecran;
+    switch (step) {
+      case OnboardingStep.welcome:
+        ecran = OnbBienvenue(
+          key: const ValueKey('bienvenue'),
+          onCommencer: _capySuite,
+        );
+      case OnboardingStep.breathing:
+        final soupir = _capyRespiration?.exercises['sigh'];
+        ecran = soupir == null
+            ? const ColoredBox(
+                key: ValueKey('attente'), color: Color(0xFFC6EEF4))
+            : CapySeance(
+                key: ValueKey('seance$_breathingRun'),
+                exercice: soupir,
+                cycles: 2,
+                feedback: _capySouffle,
+                onboarding: true,
+                // Finie ou arrêtée : on continue.
+                onFinie: _capySuite,
+                onArret: _capySuite,
+              );
+      case OnboardingStep.paywall:
+        ecran = ColoredBox(key: const ValueKey('fond'), color: kOnbFonds[4]);
+      case OnboardingStep.afterPurchase:
+      case OnboardingStep.limitedAccess:
+        ecran = OnbEntree(
+          key: const ValueKey('entree'),
+          prenom: _capyPrenom,
+          onFin: _capySuite,
+        );
+      default:
+        ecran = OnbCadre(
+          key: const ValueKey('cadre'),
+          cle: cle,
+          sens: _capySens,
+          fond: fond,
+          avancement: (rang + 1) / 40.0,
+          onRetour: _capyPeutRevenir ? _capyRetour : null,
+          pose: (h) => _capyPose(step, h),
+          phil: _capyPhil,
+          contenu: (context, h) => _capyContenu(step, h),
+          dessus: OnbFeuilles(cle: _capyFeuilles),
+        );
+    }
+    return GestureDetector(
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        FocusManager.instance.primaryFocus?.unfocus();
+      },
+      child: PopScope(
+        canPop: false,
+        // Le retour d'Android : l'étape d'avant, quand on peut y revenir.
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            _capyRetour();
+          }
+        },
+        child: Scaffold(
+          key: scaffoldKey,
+          resizeToAvoidBottomInset: false,
+          backgroundColor: fond,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Le moteur des étapes, invisible : `_onContinue` le fait
+              // avancer, et chaque changement de page enregistre la
+              // progression, comme avec l'ancien dessin.
+              Offstage(
+                child: SizedBox(
+                  width: 300.0,
+                  height: 300.0,
+                  child: PageView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    controller: _model.paywallyController ??=
+                        PageController(initialPage: 0),
+                    onPageChanged: (page) {
+                      _saveProgress();
+                      if (_model.isNavigating) {
+                        _onArrive(page);
+                      }
+                    },
+                    children: [
+                      for (var k = 0; k < OnboardingStep.values.length; k++)
+                        const SizedBox.shrink(),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: ecran,
+                ),
+              ),
+              Positioned.fill(child: _buildPaywallOverlay()),
+              // Pas sur le paywall : il cacherait les liens du bas.
+              if (kTesterTools && !_showsPaywall)
+                Positioned(
+                  bottom: 6.0,
+                  left: 0.0,
+                  right: 0.0,
+                  child: Center(child: _buildDebugStepNavigator()),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_capy) {
+      return _buildCapy(context);
+    }
     if (!_ready) {
       // Même image que l'écran de démarrage (voir FFRoute dans nav.dart).
       return const SplashImage();
@@ -7467,1162 +9366,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
                                       focusColor: Colors.transparent,
                                       hoverColor: Colors.transparent,
                                       highlightColor: Colors.transparent,
-                                      onTap: () async {
-                                        if (_model.isNavigating) {
-                                          return;
-                                        }
-                                        _model.isNavigating = true;
-                                        try {
-                                          if (_model.isclick!) {
-                                            // Léger : la réponse a déjà vibré.
-                                            PhilHaptics.lightImpact();
-                                            if (_model.etape ==
-                                                OnboardingStep.welcome.index) {
-                                              // On réutilise le compte existant si
-                                              // l'utilisateur revient dans
-                                              // l'onboarding, au lieu d'en créer un
-                                              // nouveau à chaque fois.
-                                              if (!loggedIn) {
-                                                GoRouter.of(context)
-                                                    .prepareAuthEvent();
-                                                final user = await authManager
-                                                    .signInAnonymously(context);
-                                                if (user == null) {
-                                                  return;
-                                                }
-                                              }
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              _model.isclick = false;
-                                              _model.etapereach = 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .welcome.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '1',
-                                                  'step_name': 'welcome',
-                                                },
-                                              );
-                                              logFirebaseEvent('firstep');
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .discoverySource.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              _model.isclick = false;
-                                              _model.etapereach = 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .discoverySource.index,
-                                                    widgetMode: 'general',
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '1',
-                                                  'step_name': 'media',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.gender.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              _model.isclick = false;
-                                              _model.etapereach = 2;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  final genre =
-                                                      _genderFromAnswer(
-                                                          _model.q3);
-                                                  await currentUserReference!
-                                                      .update({
-                                                    ...createUsersRecordData(
-                                                      onboardstep:
-                                                          OnboardingStep
-                                                              .gender.index,
-                                                    ),
-                                                    // Accords des textes de l'app.
-                                                    if (genre != null)
-                                                      'genre': genre,
-                                                  });
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '3',
-                                                  'step_name': 'genre',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.age.index) {
-                                              unawaited(
-                                                  UserStats.onboardingAnswer(
-                                                      'age',
-                                                      _ageAnswer(_model.q4)));
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              _model.isclick = false;
-                                              _model.etapereach = 3;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .age.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .firstName.index) {
-                                              await actions.hideKeyboard();
-                                              _model.etape = _model.etape! + 1;
-                                              _model.prenom =
-                                                  _capitalizeFirstName(_model
-                                                      .textFieldprenomTextController
-                                                      .text);
-                                              safeSetState(() {});
-                                              _model.isclick = false;
-                                              _model.etapereach = 4;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  // Le prénom est enregistré pour
-                                                  // pouvoir l'afficher si
-                                                  // l'utilisateur revient sur le
-                                                  // paywall plus tard.
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .firstName.index,
-                                                    displayName: _model.prenom,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '2',
-                                                  'step_name': 'prenom',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .relationship.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              _model.isclick = false;
-                                              _model.etapereach = 3;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .relationship.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.job.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              _model.isclick = false;
-                                              _model.etapereach = 3;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .job.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.religion.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              _model.isclick = false;
-                                              _model.etapereach = 3;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .religion.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.zodiac.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              _model.isclick = false;
-                                              _model.etapereach = 3;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .zodiac.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.greeting.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .greeting.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '5',
-                                                  'step_name': 'bienvenu',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.stuck.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .stuck.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '6',
-                                                  'step_name': 'avancer',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .stuckFeeling.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .stuckFeeling.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .dailyFeeling.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              // Page suivante sans question.
-                                              _model.isclick = true;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .dailyFeeling.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '9',
-                                                  'step_name': 'sentir',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .comparison.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .comparison.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '9b',
-                                                  'step_name': 'avec_sans',
-                                                },
-                                              );
-                                            } else if (_model.etape == OnboardingStep.worries.index &&
-                                                !_worriesAnswered) {
-                                              // Premier appui : Phil' répond
-                                              // sur le même écran ; « Continuer »
-                                              // revient quand il a fini.
-                                              _model.isclick = false;
-                                              safeSetState(() =>
-                                                  _worriesAnswered = true);
-                                              logFirebaseEvent(
-                                                'onboarding_worries',
-                                                parameters: {
-                                                  'worries':
-                                                      _model.worries.join(', '),
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.worries.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .worries.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '8b',
-                                                  'step_name': 'worries',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.priority.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .priority.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .understood.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .understood.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.howToUse.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              _prepareBreathing();
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .howToUse.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '12',
-                                                  'step_name': 'consigne',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .breathing.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .breathing.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .afterBreathing.index) {
-                                              unawaited(
-                                                  UserStats.onboardingAnswer(
-                                                      'afterBreathing',
-                                                      _afterBreathingAnswer(
-                                                          _model.q14)));
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              // Pas de demande de note ici :
-                                              // elle vient après la première
-                                              // mission (FeedbackPrompt).
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .afterBreathing.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '14',
-                                                  'step_name': 'senstu',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .triedToChange.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .triedToChange.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.methods.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .methods.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .methodsOutcome.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              // Page suivante sans question.
-                                              _model.isclick = true;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .methodsOutcome.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .progressChart.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .progressChart.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '13b',
-                                                  'step_name': 'graphique',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.topics.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .topics.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.theme.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-
-                                              await currentUserReference!
-                                                  .update(createUsersRecordData(
-                                                createdTime:
-                                                    getCurrentTimestamp,
-                                                accountfinished: true,
-                                                currentheme:
-                                                    _model.themeselected,
-                                                darkmode: _model.darkmodel,
-                                              ));
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .theme.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '20',
-                                                  'step_name': 'theme',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .notificationSettings
-                                                    .index) {
-                                              // Les heures affichées par défaut
-                                              // (8:00 et 21:00) doivent aussi être
-                                              // enregistrées : sans elles, aucune
-                                              // notification n'est programmée.
-                                              await saveNotificationSettings(
-                                                NotificationSettings.defaults
-                                                    .copyWith(
-                                                  dailyCount: _model
-                                                      .countControllerValue,
-                                                  start: minutesOfDay(
-                                                      _model.datePicked1),
-                                                  end: minutesOfDay(
-                                                      _model.datePicked2),
-                                                ),
-                                              );
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .notificationSettings
-                                                        .index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '21',
-                                                  'step_name': 'notifs',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .notificationPermission
-                                                    .index) {
-                                              await requestPermission(
-                                                  notificationsPermission);
-                                              if (await getPermissionStatus(
-                                                  notificationsPermission)) {
-                                                await currentUserReference!
-                                                    .update(
-                                                        createUsersRecordData(
-                                                  notificationsEnabled: true,
-                                                ));
-                                              } else {
-                                                await currentUserReference!
-                                                    .update(
-                                                        createUsersRecordData(
-                                                  notificationsEnabled: false,
-                                                ));
-                                              }
-
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .notificationPermission
-                                                        .index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '22',
-                                                  'step_name': 'autorise',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .streakDay1.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = true;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-
-                                              await currentUserReference!
-                                                  .update(createUsersRecordData(
-                                                currentstreak: 1,
-                                              ));
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .streakDay1.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '23',
-                                                  'step_name': 'streaky',
-                                                },
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.goals.index) {
-                                              if (_model.textController2.text !=
-                                                  'Je souhaite ') {
-                                                await actions.hideKeyboard();
-                                                _model.etape =
-                                                    _model.etape! + 1;
-                                                _model.isclick = false;
-                                                safeSetState(() {});
-                                                await _model.paywallyController
-                                                    ?.nextPage(
-                                                  duration: Duration(
-                                                      milliseconds: 300),
-                                                  curve: Curves.ease,
-                                                );
-                                                unawaited(
-                                                  () async {
-                                                    await currentUserReference!
-                                                        .update(
-                                                            createUsersRecordData(
-                                                      onboardstep:
-                                                          OnboardingStep
-                                                              .goals.index,
-                                                      objectifss: _model
-                                                          .textController2.text,
-                                                    ));
-                                                  }(),
-                                                );
-                                              }
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .determination.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .determination.index,
-                                                    determin:
-                                                        _model.sliderValue,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.study.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = false;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .study.index,
-                                                  ));
-                                                }(),
-                                              );
-                                              await _runPlanPreparation();
-                                            } else if (_model.etape ==
-                                                OnboardingStep.plan.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .encouragement.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .encouragement.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .encouragement.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .dailyAffirmations.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .dailyAffirmations
-                                                        .index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .commitment.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .commitment.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .socialProof.index) {
-                                              // iPhone : les deux écrans de
-                                              // l'essai gratuit, puis le
-                                              // paywall.
-                                              if (isiOS) {
-                                                _model.etape =
-                                                    _model.etape! + 1;
-                                                _model.isclick = true;
-                                                safeSetState(() {});
-                                                await _model.paywallyController
-                                                    ?.nextPage(
-                                                  duration: Duration(
-                                                      milliseconds: 300),
-                                                  curve: Curves.ease,
-                                                );
-                                              } else {
-                                                await _enterPaywall();
-                                              }
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .socialProof.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.offer.index) {
-                                              _model.etape = _model.etape! + 1;
-                                              _model.isclick = true;
-                                              safeSetState(() {});
-                                              await _model.paywallyController
-                                                  ?.nextPage(
-                                                duration:
-                                                    Duration(milliseconds: 300),
-                                                curve: Curves.ease,
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .trialReminder.index) {
-                                              await _enterPaywall();
-                                              unawaited(
-                                                () async {
-                                                  await currentUserReference!
-                                                      .update(
-                                                          createUsersRecordData(
-                                                    onboardstep: OnboardingStep
-                                                        .trialReminder.index,
-                                                  ));
-                                                }(),
-                                              );
-                                            } else if (_model.etape ==
-                                                OnboardingStep.paywall.index) {
-                                              await _openPlans();
-                                            } else if (_model.etape ==
-                                                OnboardingStep
-                                                    .afterPurchase.index) {
-                                              // Hard paywall : on n'entre dans
-                                              // l'app qu'après avoir démarré l'essai
-                                              // ou acheté l'abonnement.
-                                              if (!_hasPremiumAccess()) {
-                                                _model.etape = kPaywallStep;
-                                                _model.isclick = true;
-                                                safeSetState(() {});
-                                                _model.paywallyController
-                                                    ?.jumpToPage(kPaywallStep);
-                                                return;
-                                              }
-                                              // Une seule fois par compte (pas
-                                              // quand l'onboarding est rejoué).
-                                              if (!_replaying) {
-                                                unawaited(
-                                                  () async {
-                                                    await actions
-                                                        .trackOnboardingCompleted();
-                                                  }(),
-                                                );
-                                              }
-                                              logFirebaseEvent(
-                                                'onboarding_step',
-                                                parameters: {
-                                                  'step': '26',
-                                                  'step_name': 'last',
-                                                },
-                                              );
-
-                                              await currentUserReference!
-                                                  .update(createUsersRecordData(
-                                                comptefini: true,
-                                                onboardstep: OnboardingStep
-                                                    .afterPurchase.index,
-                                              ));
-                                              await _clearProgress();
-                                              unawaited(UserStats
-                                                  .onboardingCompleted());
-
-                                              SwipePageWidget
-                                                      .onboardingJustFinished =
-                                                  true;
-                                              context.pushNamedAuth(
-                                                SwipePageWidget.routeName,
-                                                context.mounted,
-                                                extra: <String, dynamic>{
-                                                  '__transition_info__':
-                                                      TransitionInfo(
-                                                    hasTransition: true,
-                                                    transitionType:
-                                                        PageTransitionType.fade,
-                                                    duration: Duration(
-                                                        milliseconds: 0),
-                                                  ),
-                                                },
-                                              );
-                                            }
-                                          }
-                                        } finally {
-                                          _model.isNavigating = false;
-                                        }
-
-                                        safeSetState(() {});
-                                      },
+                                      onTap: _onContinue,
                                       child: Container(
                                         width: OnboardingAnswerBox.widthOf(
                                             context),

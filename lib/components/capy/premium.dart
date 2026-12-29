@@ -45,12 +45,43 @@ class CapyPaywall extends StatefulWidget {
     required this.links,
     this.lapsed = false,
     this.locked = false,
+    this.promo = false,
+    this.seulAnnuel = false,
+    this.fermable = true,
+    this.surPlace = false,
+    this.onAchete,
+    this.echeance,
+    this.autourDePhil,
+    this.enTete,
   });
 
   final PaywallPurchase onPurchase;
   final PaywallLinks links;
   final bool lapsed;
   final bool locked;
+
+  /// Offre réduite de l'onboarding : le paquet « promo », avec son essai.
+  final bool promo;
+
+  /// Sans l'abonnement à la semaine (iPhone : l'essai de l'onboarding).
+  final bool seulAnnuel;
+
+  /// Faux dans l'onboarding : on n'entre dans l'app qu'abonné.
+  final bool fermable;
+
+  /// Posé dans l'onboarding, pas ouvert par-dessus : « Restaurer » et la
+  /// suite de l'achat ([onAchete]) ne ferment rien.
+  final bool surPlace;
+  final VoidCallback? onAchete;
+
+  /// Fin de l'offre réduite : un compte à rebours, puis l'écran se ferme.
+  final DateTime? echeance;
+
+  /// Enveloppe Phil' (raccourci des versions de test).
+  final Widget Function(Widget phil)? autourDePhil;
+
+  /// Au-dessus des offres (offre réduite en cours).
+  final Widget? enTete;
 
   @override
   State<CapyPaywall> createState() => _CapyPaywallState();
@@ -63,9 +94,16 @@ class _CapyPaywallState extends State<CapyPaywall> {
   bool _croix = false;
   final _timers = <Timer>[];
 
-  String get _principal => widget.lapsed && paywallPlan(kPromoPackage) != null
+  bool get _reduit => widget.lapsed || widget.promo;
+
+  String get _principal => _reduit && paywallPlan(kPromoPackage) != null
       ? kPromoPackage
       : kAnnualPackage;
+
+  /// Secondes avant la fin de l'offre réduite.
+  int get _reste => widget.echeance == null
+      ? 0
+      : widget.echeance!.difference(DateTime.now()).inSeconds;
 
   @override
   void initState() {
@@ -77,6 +115,16 @@ class _CapyPaywallState extends State<CapyPaywall> {
     _timers.add(Timer(const Duration(milliseconds: 700), () {
       if (mounted) setState(() => _croix = true);
     }));
+    if (widget.echeance != null) {
+      _timers.add(Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        if (_reste <= 0 && !_occupe) {
+          Navigator.of(context).pop(false);
+        } else {
+          setState(() {});
+        }
+      }));
+    }
     // Offres pas encore chargées (hors ligne au démarrage) : on réessaie.
     if (paywallPlan(kAnnualPackage) == null &&
         paywallPlan(kPromoPackage) == null) {
@@ -112,9 +160,14 @@ class _CapyPaywallState extends State<CapyPaywall> {
       setState(() => _occupe = false);
       return;
     }
-    await Navigator.of(context).push<void>(
+    await Navigator.of(context, rootNavigator: true).push<void>(
         capyRoute((_) => const MerciPremium(), venue: CapyVenue.fondu));
-    if (mounted) Navigator.of(context).pop(true);
+    if (!mounted) return;
+    if (widget.surPlace) {
+      widget.onAchete?.call();
+    } else {
+      Navigator.of(context).pop(true);
+    }
   }
 
   void _ferme() {
@@ -145,7 +198,9 @@ class _CapyPaywallState extends State<CapyPaywall> {
   }
 
   void _restaure() {
-    if (widget.locked) {
+    if (widget.surPlace) {
+      widget.links.onRestore();
+    } else if (widget.locked) {
       unawaited(_restaureIci());
     } else {
       Navigator.of(context).pop(false);
@@ -255,12 +310,12 @@ class _CapyPaywallState extends State<CapyPaywall> {
   @override
   Widget build(BuildContext context) {
     final annuel = paywallPlan(kAnnualPackage);
-    final hebdo = paywallPlan(kWeeklyPackage);
-    final promo = widget.lapsed ? paywallPlan(kPromoPackage) : null;
+    final hebdo = widget.seulAnnuel ? null : paywallPlan(kWeeklyPackage);
+    final promo = _reduit ? paywallPlan(kPromoPackage) : null;
     final principal = promo ?? annuel;
     final idPrincipal = promo != null ? kPromoPackage : kAnnualPackage;
     // Essai déjà utilisé après une fin d'essai : la réduction, sans essai.
-    final essai = widget.lapsed ? null : annuel?.trialDays;
+    final essai = widget.lapsed ? null : principal?.trialDays;
 
     String? pastille;
     if (promo != null && annuel != null && annuel.price > promo.price) {
@@ -320,7 +375,11 @@ class _CapyPaywallState extends State<CapyPaywall> {
           color: const Color(0xFFAEE6F8),
           child: CapyCadre(
             builder: (context, m) {
-              final court = m.petit;
+              // Avec un bandeau au-dessus des formules (l'offre de bienvenue
+              // d'Android), la feuille monte comme sur un écran court : les
+              // deux formules restent visibles sans faire défiler.
+              final court =
+                  m.petit || (widget.enTete != null && m.utile < 930.0);
               final haut = m.haut + (court ? 150.0 : 272.0);
               return Stack(
                 children: [
@@ -336,12 +395,15 @@ class _CapyPaywallState extends State<CapyPaywall> {
                     top: m.haut + (court ? 14.0 : 34.0),
                     width: court ? 122.0 : 210.0,
                     height: court ? 149.0 : 257.0,
-                    child: Phil(
-                      controller: _phil,
-                      humeur: PhilHumeur.joyeux,
-                      tenue: const PhilTenue(chapeau: 'couronne'),
-                      label: 'Phil’ avec sa couronne',
-                    ),
+                    child: () {
+                      final phil = Phil(
+                        controller: _phil,
+                        humeur: PhilHumeur.joyeux,
+                        tenue: const PhilTenue(chapeau: 'couronne'),
+                        label: 'Phil’ avec sa couronne',
+                      );
+                      return widget.autourDePhil?.call(phil) ?? phil;
+                    }(),
                   ),
                   Positioned(
                     left: 0.0,
@@ -381,6 +443,25 @@ class _CapyPaywallState extends State<CapyPaywall> {
                               ),
                             ],
                             const SizedBox(height: 18.0),
+                            if (widget.echeance != null && _reste > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 16.0),
+                                child: Text(
+                                    'L’offre s’arrête dans '
+                                    '${_reste ~/ 60}:'
+                                    '${(_reste % 60).toString().padLeft(2, '0')}',
+                                    textAlign: TextAlign.center,
+                                    style: capyTexte(14.5, FontWeight.w700,
+                                            const Color(0xFFF2505F))
+                                        .copyWith(fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ])),
+                              ),
+                            if (widget.enTete != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 14.0),
+                                child: widget.enTete,
+                              ),
                             if (principal != null)
                               _offre(
                                 paquet: idPrincipal,
@@ -473,22 +554,23 @@ class _CapyPaywallState extends State<CapyPaywall> {
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: 16.0,
-                    top: m.haut + 20.0,
-                    child: IgnorePointer(
-                      ignoring: !_croix || _occupe,
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 400),
-                        opacity: _croix ? 1.0 : 0.0,
-                        child: CapyRond(
-                          widget.locked ? CapyTrait.retour : CapyTrait.ferme,
-                          label: widget.locked ? 'Retour' : 'Fermer',
-                          onTap: _ferme,
+                  if (widget.fermable)
+                    Positioned(
+                      left: 16.0,
+                      top: m.haut + 20.0,
+                      child: IgnorePointer(
+                        ignoring: !_croix || _occupe,
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 400),
+                          opacity: _croix ? 1.0 : 0.0,
+                          child: CapyRond(
+                            widget.locked ? CapyTrait.retour : CapyTrait.ferme,
+                            label: widget.locked ? 'Retour' : 'Fermer',
+                            onTap: _ferme,
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               );
             },
@@ -744,4 +826,137 @@ class _CapyFinEssaiState extends State<CapyFinEssai> {
       ),
     );
   }
+}
+
+/// Offre réduite encore en cours, au-dessus des offres de l'onboarding :
+/// le temps qui reste, et un toucher pour la voir.
+class CapyOffreReduite extends StatefulWidget {
+  const CapyOffreReduite({
+    super.key,
+    required this.echeance,
+    required this.reduction,
+    required this.onTap,
+  });
+
+  final DateTime echeance;
+
+  /// « -33 % », calculé sur les prix du store, ou null.
+  final String? reduction;
+  final VoidCallback onTap;
+
+  @override
+  State<CapyOffreReduite> createState() => _CapyOffreReduiteState();
+}
+
+class _CapyOffreReduiteState extends State<CapyOffreReduite> {
+  late final Timer _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _t.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reste = widget.echeance.difference(DateTime.now()).inSeconds;
+    if (reste <= 0) return const SizedBox.shrink();
+    final temps = '${reste ~/ 60}:${(reste % 60).toString().padLeft(2, '0')}';
+    return CapyLigne(
+      onTap: widget.onTap,
+      couleur: kCapyJaune,
+      ombre: kCapyJauneOmbre,
+      minHeight: 58.0,
+      padding: const EdgeInsets.fromLTRB(18.0, 7.0, 12.0, 9.0),
+      titre: widget.reduction == null
+          ? 'Offre de bienvenue'
+          : 'Offre de bienvenue : ${widget.reduction}',
+      sous: 'Encore $temps',
+      couleurSous: const Color(0xFF6D4A14),
+      apres: const [CapySuite()],
+    );
+  }
+}
+
+/// « Dernière chance » de l'onboarding : Phil' surpris, revoir l'offre ou
+/// non merci. Les textes sont ceux de l'app. Renvoie vrai pour « Revoir
+/// l'offre ».
+Future<bool> showCapyDerniereChance(BuildContext context,
+        {required String texte}) async =>
+    await showCapyBoite<bool>(
+      context,
+      fermable: false,
+      builder: (context) => _DerniereChance(texte),
+    ) ??
+    false;
+
+class _DerniereChance extends StatefulWidget {
+  const _DerniereChance(this.texte);
+
+  final String texte;
+
+  @override
+  State<_DerniereChance> createState() => _DerniereChanceState();
+}
+
+class _DerniereChanceState extends State<_DerniereChance> {
+  final _phil = PhilController();
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(const Duration(milliseconds: 500), () {
+      if (mounted) _phil.geste('surpris');
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('DERNIÈRE CHANCE',
+              style: capyTexte(13.0, FontWeight.w700, const Color(0xFFF2505F))
+                  .copyWith(letterSpacing: 0.4)),
+          const SizedBox(height: 4.0),
+          SizedBox(
+            width: 120.0,
+            height: 147.0,
+            child: Phil(
+              controller: _phil,
+              humeur: PhilHumeur.content,
+              tenue: const PhilTenue(cou: 'noeud'),
+              label: 'Phil’ surpris',
+            ),
+          ),
+          const SizedBox(height: 14.0),
+          Text('Ton offre vient d’expirer…',
+              textAlign: TextAlign.center,
+              style: capyH2.copyWith(fontSize: 22.0)),
+          Padding(
+            padding: const EdgeInsets.only(top: 7.0, bottom: 20.0),
+            child: Text(widget.texte,
+                textAlign: TextAlign.center,
+                style: capyP.copyWith(color: kCapyGris)),
+          ),
+          CapyBouton('Revoir l’offre',
+              onTap: () => Navigator.of(context).pop(true)),
+          const SizedBox(height: 4.0),
+          CapyLien('Non merci', onTap: () => Navigator.of(context).pop(false)),
+        ],
+      );
 }
