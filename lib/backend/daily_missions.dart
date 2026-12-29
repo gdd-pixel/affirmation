@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '/backend/phil_coins.dart';
+import '/backend/phil_serie.dart';
 import '/backend/user_stats.dart';
 import '/custom_code/widget_status.dart';
 import 'package:flutter/foundation.dart';
@@ -232,6 +233,10 @@ class DailyMissions extends ChangeNotifier {
     // Accueil v2 : la mission rapporte ses pièces (une fois par jour).
     // Elles restent en attente jusqu'à l'écran « Mission accomplie ».
     unawaited(PhilCoins.instance.earn(mission, hold: true));
+    // Une mission suffit pour compter le jour dans la série.
+    try {
+      await PhilSerie.instance.avance();
+    } catch (_) {}
     pending.add(mission);
     return true;
   }

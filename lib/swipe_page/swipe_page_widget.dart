@@ -8,7 +8,7 @@ import '/auth/firebase_auth/auth_util.dart';
 import '/backend/backend.dart';
 import '/backend/daily_missions.dart';
 import '/backend/notification_settings.dart';
-import '/backend/streak.dart';
+import '/backend/phil_serie.dart';
 import '/backend/schema/enums/enums.dart';
 import '/components/app_themes.dart';
 import '/components/avantsettings_widget.dart';
@@ -18,6 +18,7 @@ import '/components/daily_goals_home.dart' show kHomeSky;
 import '/components/accueil_v2/daily_goals_home_v2.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/capy/maison.dart';
+import '/components/capy/serie.dart';
 import '/components/accueil_v2/home_v2_style.dart'
     show HomeSticker, homeSticker, homeV2Text, kHomeNightBlock;
 import '/components/phil_welcome.dart';
@@ -219,7 +220,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
         if (_accessChecked) {
           // L'essai a pu se terminer pendant que l'app était en arrière-plan.
           unawaited(enforceLapsedPaywall(context, from: 'resume'));
-          unawaited(recordDailyVisit());
+          unawaited(PhilSerie.instance.metAJour());
           unawaited(UserStats.appOpened());
           unawaited(_checkWidgetMission());
         }
@@ -248,7 +249,7 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
           return;
         }
         unawaited(repairNotificationSettingsIfNeeded());
-        unawaited(recordDailyVisit());
+        unawaited(PhilSerie.instance.metAJour());
         unawaited(UserStats.appOpened());
         unawaited(_checkWidgetMission());
         _model.isliked = false;
@@ -992,14 +993,19 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                               right: 0.0,
                                               child: _FadeIn(
                                                 visible: topVisible,
-                                                child: HomeTopBar(
-                                                  streak: valueOrDefault<int>(
-                                                      currentUserDocument
-                                                          ?.currentstreak,
-                                                      0),
-                                                  onSettings: _openSettings,
-                                                  onCoins: () =>
-                                                      _onNav(HomeNavTab.shop),
+                                                child: ListenableBuilder(
+                                                  listenable:
+                                                      PhilSerie.instance,
+                                                  builder: (context, _) =>
+                                                      HomeTopBar(
+                                                    streak: PhilSerie
+                                                        .instance.montree,
+                                                    onSettings: _openSettings,
+                                                    onStreak: () =>
+                                                        showSerie(context),
+                                                    onCoins: () => _onNav(
+                                                        HomeNavTab.shop),
+                                                  ),
                                                 ),
                                               ),
                                             ),

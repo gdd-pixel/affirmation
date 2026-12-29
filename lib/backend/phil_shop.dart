@@ -75,8 +75,7 @@ class ShopItem {
 
   bool get isFurniture => kind == ShopKind.meuble;
 
-  ShopColor? color(String id) =>
-      couleurs.where((c) => c.id == id).firstOrNull;
+  ShopColor? color(String id) => couleurs.where((c) => c.id == id).firstOrNull;
 }
 
 /// Meuble posé dans la cabane (de base ou acheté).
@@ -374,7 +373,8 @@ class PhilShop extends ChangeNotifier {
       });
     }
     if (kShopOneBuyUnlocksAllColors) {
-      return item.couleurs.any((c) => _state.owned.contains(ShopState.key(item.id, c.id)));
+      return item.couleurs
+          .any((c) => _state.owned.contains(ShopState.key(item.id, c.id)));
     }
     return _state.owned.contains(ShopState.key(item.id, color.id));
   }
@@ -509,7 +509,9 @@ class PhilShop extends ChangeNotifier {
         }
     }
     _state = _state.copyWith(
-        worn: worn, room: room, updatedAt: DateTime.now().millisecondsSinceEpoch);
+        worn: worn,
+        room: room,
+        updatedAt: DateTime.now().millisecondsSinceEpoch);
     notifyListeners();
   }
 
@@ -530,7 +532,24 @@ class PhilShop extends ChangeNotifier {
         }
     }
     _state = _state.copyWith(
-        worn: worn, room: room, updatedAt: DateTime.now().millisecondsSinceEpoch);
+        worn: worn,
+        room: room,
+        updatedAt: DateTime.now().millisecondsSinceEpoch);
+    notifyListeners();
+    await _save(remote: {});
+  }
+
+  /// Cadeau ou vêtement du capybara (« emplacement:article », sans
+  /// couleur) : [owned] s'ajoute aux articles possédés, [worn] remplace les
+  /// vêtements portés.
+  Future<void> setCapy(
+      {Set<String> owned = const {}, Map<String, String>? worn}) async {
+    await load();
+    _state = _state.copyWith(
+      owned: {..._state.owned, ...owned},
+      worn: worn,
+      updatedAt: worn == null ? null : DateTime.now().millisecondsSinceEpoch,
+    );
     notifyListeners();
     await _save(remote: {});
   }
@@ -545,8 +564,8 @@ class PhilShop extends ChangeNotifier {
     } catch (_) {}
     final ref = currentUserReference;
     if (remote != null && ref != null && ref.id == uid) {
-      unawaited(ref
-          .update({...remote, 'shop': _state.toJson()}).catchError((_) {}));
+      unawaited(
+          ref.update({...remote, 'shop': _state.toJson()}).catchError((_) {}));
     }
   }
 }

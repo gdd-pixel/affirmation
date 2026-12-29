@@ -199,6 +199,8 @@ Demandes du 23 décembre, à cocher si c'est fait :
 **Pour Antoine**
 - [ ] Jouer l'app complète et valider : Phil' de face, les animations, les écrans.
 - [ ] **Vêtements achetés avec l'ourson** : chacun garde son équivalent capybara (bonnet, chapeau de paille, fleur, couronne, lunettes rondes et de soleil, nœud papillon, écharpe, pull rayé, cape). Deux n'existent plus : la **salopette** devient la marinière et le **ciré** devient le sweat vert, en attendant ton choix (rembourser les pièces, ou garder cet échange). Les couleurs n'existent plus chez le capybara.
+- [ ] **Série, cadeaux des utilisateurs actuels** : quelqu'un qui arrive avec 40 jours de série n'a jamais reçu les cadeaux des 3, 7, 14 et 30 jours. Code les lui donne l'un après l'autre, un par jour, à sa prochaine mission (dans le prototype, ils seraient perdus). Dire si ça te va.
+- [ ] **Série, une mission au lieu d'une visite** : comme le demande la fiche, ouvrir l'app ne suffit plus, il faut une mission. Un utilisateur actuel qui ouvre l'app sans rien faire verra son jour de repos partir le lendemain.
 - [ ] **Demande d'avis de l'App Store** : elle arrive toujours après la première mission, maintenant 1,5 s après l'écran « Mission accomplie » (le temps que les pièces arrivent). À revoir avec l'écran « avis » du prototype, à l'étape des réglages.
 - [ ] Prix de la boutique, cadeaux de série et jours de repos : proposés par Studio, à confirmer.
 - [ ] Icône de l'app : une proposition dans `assets/images/capy/icone_app_proposition.png`.
@@ -215,6 +217,27 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 29 décembre 2026, Code, capybara, étape 3 : la série (branche `capybara`)
+- **Le moteur** (`lib/backend/phil_serie.dart`, d'après `avanceSerie` du prototype) :
+  - Un jour compte dès la **première mission accomplie** (avant : dès l'ouverture de l'app). La série avance au moment où la mission est faite, même si l'app est fermée avant la fête, et **sans réseau** (gardée sur le téléphone, envoyée à Firestore ensuite).
+  - **Jours de repos** : 1 au départ, 2 au plus, 60 pièces. Un jour raté en prend un tout seul, à l'ouverture de l'app ou à la mission suivante. S'il n'y en a pas assez, la série repart de zéro et le record reste.
+  - **Rien de perdu** : la série, le record et le dernier jour restent dans les mêmes champs de Firestore (`currentstreak`, `beststreak`, `lastCheckinDate`), les jours dans `checkins` (un jour de repos y porte `rest: true`). Trois champs s'ajoutent au compte : `streakRestBought`, `streakRestUsed`, `streakMilestones`. Aucune règle Firebase à changer, rien à déployer.
+  - Téléphone et Firestore réunis comme les pièces : la série du côté le plus récent, le plus grand record, tous les paliers et tous les jours.
+- **La fête du jour** (`serie.dart`, après « Mission accomplie » de la première mission) : fond orange et rayons, la flamme Rive grise s'allume à 0,65 s, l'ancien nombre s'en va et le nouveau arrive avec un rebond, « jours avec Phil' », la semaine où la flamme du jour se pose à 1,85 s, puis « Continuer » ou « Voir mon cadeau ». La pastille du haut garde l'ancien nombre jusqu'à la fin de la fête.
+- **Le cadeau d'un palier** (3, 7, 14, 30, 60, 100 jours, lus dans `phil_app.json`) : « 1 semaine ensemble ! », le paquet Rive s'ouvre (seul après 1,7 s, ou au toucher), Phil' essaie son vêtement, saute de joie, « Lunettes jaunes, et 50 pièces », « Le lui mettre ». Le vêtement et les pièces sont acquis dès « Voir mon cadeau », même si l'app est fermée ensuite.
+- **L'écran « Ta série »** (toucher la pastille de la flamme) : flamme, nombre de jours, phrase du jour, semaine, record, jours de repos, « Tes cadeaux » avec leur barre, calendrier du mois (mois précédent et suivant, jours faits en orange, jours de repos en bleu). Feuille « Les jours de repos » : « En ajouter un, 60 », ou « Tu en as deux, parfait ». Pas assez de pièces : le bouton se secoue, son de refus, « Il te manque N pièces » (`capyManque`, qui servira à la boutique).
+- **Vêtements offerts** : rangés avec ceux de la boutique (`PhilShop`, « emplacement:article »). Phil' les porte sur l'accueil ; ils apparaîtront dans la boutique à l'étape 5.
+- **Corrigé au passage** :
+  - Une erreur à la toute première mission (calcul des jours de la pop-up d'avis, `feedback_prompt.dart`), présente avant le capybara.
+  - Une erreur à la fermeture d'un écran qui montre le cadeau ou la flamme (composant `Phil`).
+  - Hauteur de ligne des textes sans réglage : celle de la police (1,185), comme le prototype, et non celle de Material.
+- **Contrôlé** : superposé aux captures `serie`, `serie_fete`, `serie_palier` : mêmes positions, mêmes tailles, mêmes textes (1 point d'écart au plus). Joué sur simulateur : mission → pièces → fête 6 → 7 → cadeau → Phil' porte ses lunettes sur l'accueil, pastille à 7 ; sans palier (4 → 5) ; achat d'un jour de repos (1 → 2) ; pas assez de pièces ; mois précédent. Écran court 375 × 667 et grand 430 × 932 : rien ne déborde. Accueil et « Mission accomplie » revérifiés sur leurs captures. 9 tests automatiques de plus (`test/serie_test.dart`) : avance, jour raté, remise à zéro, utilisateur actuel repris, compte neuf, réunion téléphone et Firestore.
+- **Différences avec le prototype** :
+  - Une série cassée affiche 0 tout de suite (le prototype garde l'ancien nombre jusqu'à la mission suivante, puis passe de 6 à 1 pendant la fête).
+  - Les cadeaux se rattrapent : voir « Pour Antoine ».
+  - Le calendrier montre aussi les jours d'avant la mise à jour (les jours où l'app a été ouverte).
+- **Pas encore fait** : l'essai sur un vrai téléphone. L'ancien Profil affiche encore l'ancienne semaine (il sera refait à l'étape des réglages). L'onboarding actuel montre encore « jour 1 » alors que la série commence maintenant à la première mission (étape de l'onboarding).
 
 ### 29 décembre 2026, Code, capybara, étape 2 : l'accueil, les missions, les lieux et le coffre (branche `capybara`)
 - **Le kit commun** (`lib/components/capy/`), repris de `style.css` et `core.js`, servira à tous les écrans :

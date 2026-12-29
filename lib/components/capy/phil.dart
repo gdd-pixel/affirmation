@@ -382,10 +382,9 @@ class _PhilState extends State<Phil> with SingleTickerProviderStateMixin {
   _Planche? _b; // l'autre profil, en pause
   Timer? _prepare;
   late PhilVue _vue = widget.vue;
-  late final AnimationController _tour = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 305),
-  );
+  // Créé dès initState : une planche seule (flamme, cadeau) ne s'en sert
+  // pas, et un contrôleur ne peut pas naître dans dispose.
+  late final AnimationController _tour;
   PhilController? _propre;
 
   PhilController get _c => widget.controller ?? (_propre ??= PhilController());
@@ -398,6 +397,10 @@ class _PhilState extends State<Phil> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _tour = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 305),
+    );
     _c._etat = this;
     final f = PhilFichiers.de(widget.fichier);
     if (f == null) return;

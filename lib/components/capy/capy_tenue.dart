@@ -46,3 +46,25 @@ PhilTenue tenueDe(Map<String, String> porte) {
 
 /// La tenue actuelle de Phil'.
 PhilTenue get tenueDePhil => tenueDe(PhilShop.instance.state.worn);
+
+/// Un article du capybara est-il à l'utilisateur ?
+bool possedeArticle(String emplacement, String article) =>
+    PhilShop.instance.state.owned
+        .any((cle) => articleCapy(cle) == (emplacement, article));
+
+/// Donne un article (cadeau d'un palier), sans le lui mettre.
+Future<void> offreArticle(String emplacement, String article) async {
+  if (possedeArticle(emplacement, article)) return;
+  await PhilShop.instance.setCapy(owned: {'$emplacement:$article'});
+}
+
+/// Phil' met un article : il remplace ce qu'il portait au même endroit
+/// (ancien vêtement de l'ourson compris).
+Future<void> porteArticle(String emplacement, String article) async {
+  final porte = {
+    for (final e in PhilShop.instance.state.worn.entries)
+      if (articleCapy(e.value)?.$1 != emplacement) e.key: e.value,
+    emplacement: '$emplacement:$article',
+  };
+  await PhilShop.instance.setCapy(worn: porte);
+}

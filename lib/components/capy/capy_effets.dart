@@ -612,3 +612,55 @@ class _VolState extends State<_Vol> with SingleTickerProviderStateMixin {
     );
   }
 }
+
+/// Fait « non » : son enfant se secoue de gauche à droite (300 ms).
+class CapySecoue extends StatefulWidget {
+  const CapySecoue({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<CapySecoue> createState() => CapySecoueState();
+}
+
+class CapySecoueState extends State<CapySecoue>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 300));
+
+  static const _pas = [0.0, -7.0, 7.0, -4.0, 0.0];
+
+  void secoue() {
+    if (mounted) _c.forward(from: 0.0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) {
+          final t = _c.value * (_pas.length - 1);
+          final i = t.floor().clamp(0, _pas.length - 2);
+          final x = _pas[i] + (_pas[i + 1] - _pas[i]) * (t - i);
+          return Transform.translate(offset: Offset(x, 0.0), child: child);
+        },
+        child: widget.child,
+      );
+}
+
+/// Pas assez de pièces pour [prix] (`manque` dans `boutique.js`) : son de
+/// refus, le bouton se secoue, et un mot dit combien il en manque.
+void capyManque(BuildContext context, int prix,
+    {GlobalKey<CapySecoueState>? bouton}) {
+  PhilSons.joue('refus', 0.4);
+  PhilSons.vib(const [20, 30, 20]);
+  bouton?.currentState?.secoue();
+  final n = prix - PhilCoins.instance.balance;
+  capyToast(context, 'Il te manque $n pièce${n > 1 ? 's' : ''}',
+      icone: Image.asset(capyImg('piece')));
+}

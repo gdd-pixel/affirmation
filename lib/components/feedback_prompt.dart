@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '/backend/backend.dart';
 import '/backend/user_stats.dart';
@@ -75,8 +76,8 @@ abstract final class FeedbackPrompt {
     final days = prefs.getStringList(_daysKey) ?? [];
     if (!days.contains(today)) {
       days.add(today);
-      await prefs.setStringList(
-          _daysKey, days.skip(days.length - _minMissionDays).toList());
+      await prefs.setStringList(_daysKey,
+          days.skip(math.max(0, days.length - _minMissionDays)).toList());
     }
     final next = DateTime.tryParse(prefs.getString(_nextKey) ?? '');
     if (days.length < _minMissionDays ||

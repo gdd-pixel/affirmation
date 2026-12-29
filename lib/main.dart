@@ -2,6 +2,7 @@ import '/backend/phil_coins.dart';
 import '/components/capy/capy_donnees.dart';
 import '/components/capy/capy_sons.dart';
 import '/components/capy/phil.dart';
+import '/backend/phil_serie.dart';
 import '/backend/phil_shop.dart';
 import '/lecture/paysages.dart';
 import '/carnet/carnet_store.dart';
@@ -88,6 +89,7 @@ class _MyAppState extends State<MyApp> {
     // Pièces et boutique : réunies avec le document de l'utilisateur.
     PhilCoins.instance.onUserDocument(user);
     PhilShop.instance.onUserDocument(user);
+    PhilSerie.instance.onUserDocument(user);
     LectureTheme.instance.onUserDocument(user);
     CarnetPrefs.instance.onUserDocument(user);
     final carnetStore = CarnetStore.instance;

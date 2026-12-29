@@ -10,6 +10,7 @@ import 'capy_effets.dart';
 import 'capy_tenue.dart';
 import 'capy_ui.dart';
 import 'phil.dart';
+import 'serie.dart';
 
 /// Les annonces après une action (`annonce`, `missionFaite` et `coffre` dans
 /// `docs/phil/app/prototype/maison.js`) : chaque mission accomplie a son
@@ -40,10 +41,6 @@ abstract final class JourneeDePhil {
   static String visage(int rang) => capyImg('visage_${kClesHumeur[rang]}');
 }
 
-/// Après la série du jour (étape « la série ») : branché par l'écran de la
-/// série, appelé après la première mission de la journée.
-Future<void> Function(BuildContext context)? apresPremiereMission;
-
 bool _enCours = false;
 
 /// Annonce, l'une après l'autre, les missions qui viennent d'être
@@ -63,7 +60,8 @@ Future<void> annonceMissions(BuildContext context) async {
       await showMissionFaite(context, m, restantes: missions.pending.length);
       annoncee = true;
       if (!context.mounted) break;
-      await apresPremiereMission?.call(context);
+      // Première mission de la journée : la série gagne un jour.
+      await feteSerieDuJour(context);
     }
     if (!context.mounted) return;
     if (JourneeDePhil.total > 0 &&

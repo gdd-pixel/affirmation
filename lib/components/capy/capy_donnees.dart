@@ -33,6 +33,38 @@ abstract final class PhilApp {
         for (final t in (j['paroles'] as Map?)?[cle] as List? ?? const [])
           t as String,
       ];
+
+  /// Paliers de la série : 3, 7, 14, 30, 60 et 100 jours.
+  static List<Palier> get paliers => [
+        for (final p in j['paliers'] as List? ?? const [])
+          if (p is List && p.length >= 5 && '${p[2]}'.contains(':'))
+            Palier(
+              (p[0] as num).toInt(),
+              '${p[1]}',
+              '${p[2]}'.split(':').first,
+              '${p[2]}'.split(':').last,
+              '${p[3]}',
+              (p[4] as num).toInt(),
+            ),
+      ];
+}
+
+/// Un palier de la série : après [jours] jours de suite, un vêtement
+/// ([emplacement], [article]) et des [pieces].
+class Palier {
+  const Palier(this.jours, this.duree, this.emplacement, this.article, this.nom,
+      this.pieces);
+
+  final int jours;
+
+  /// « 3 jours », « 1 semaine »…
+  final String duree;
+  final String emplacement, article;
+  final String nom;
+  final int pieces;
+
+  /// Vignette de la boutique.
+  String get image => 'assets/images/capy/b_${emplacement}_$article.webp';
 }
 
 final _hasard = math.Random();

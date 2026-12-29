@@ -5,7 +5,9 @@
 //
 // Réglages dans Documents/capy.txt (lignes CLE=valeur), déposé dans le
 // dossier de l'app sur le simulateur :
-//   ECRAN=maison|mission|coffre  DECOR=cabane  DONE=2  COINS=420  STREAK=6
+//   ECRAN=maison|mission|coffre|serie|serie_fete|serie_palier  DECOR=cabane
+//   DONE=2  COINS=420  STREAK=6  RECORD=12  REPOS=1  FAIT=1 (aujourd'hui
+//   compté)  JOURS=-1f;-2g (jours passés : fait ou repos)  PALIERS=3;7
 //   NUIT=1  AUTO=1 (accomplit la mission suivante après 4 s)
 //   WORN=tete=bonnet:rouge;cou=echar:bleu  ROOM=lit=litnuage:rose
 import 'dart:async';
@@ -19,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '/backend/daily_missions.dart';
 import '/backend/phil_coins.dart';
+import '/backend/phil_serie.dart';
 import '/backend/phil_shop.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/accueil_v2/home_v2_style.dart';
@@ -27,6 +30,7 @@ import '/components/capy/capy_ui.dart';
 import '/components/capy/maison.dart';
 import '/components/capy/mission_faite.dart';
 import '/components/capy/phil.dart';
+import '/components/capy/serie.dart';
 
 Map<String, String> _file = {};
 
@@ -90,6 +94,29 @@ Future<void> main() async {
     room: pairs(_env('ROOM', '')),
   ));
   homeShopUnseen.value = true;
+  // La série : STREAK jours, dernier jour hier (ou aujourd'hui avec FAIT=1).
+  final auj = jourDe(DateTime.now());
+  final fait = _env('FAIT', '0') == '1';
+  final serie = int.parse(_env('STREAK', '6'));
+  final repos = int.parse(_env('REPOS', '1'));
+  // ignore: invalid_use_of_visible_for_testing_member
+  PhilSerie.instance.debugSetEtat(SerieEtat(
+    serie: serie,
+    record: int.parse(_env('RECORD', '12')),
+    dernier: fait ? auj : auj.subtract(const Duration(days: 1)),
+    reposAchetes: repos - kReposDepart,
+    paliers: {
+      for (final p in _env('PALIERS', '').split(';'))
+        if (int.tryParse(p) case final n?) n,
+    },
+    jours: {
+      if (fait) cleJour(auj): JourSerie.fait,
+      for (final j in _env('JOURS', '').split(';'))
+        if (RegExp(r'^(-?\d+)([fg])$').firstMatch(j.trim()) case final m?)
+          cleJour(auj.add(Duration(days: int.parse(m[1]!)))):
+              m[2] == 'g' ? JourSerie.repos : JourSerie.fait,
+    },
+  ));
   runApp(const _App());
 }
 
@@ -152,6 +179,19 @@ class _AccueilState extends State<_Accueil> {
         if (mounted) await annonceMissions(context);
       } else if (ecran == 'coffre') {
         await showCoffre(context);
+      } else if (ecran == 'serie') {
+        await showSerie(context);
+      } else if (ecran == 'serie_fete') {
+        // Comme après la première mission du jour.
+        final e = PhilSerie.instance.etat;
+        final apres = e.avance(DateTime.now()) ?? e;
+        // ignore: invalid_use_of_visible_for_testing_member
+        PhilSerie.instance.debugSetEtat(apres, aFeter: e.serie);
+        await feteSerieDuJour(context);
+      } else if (ecran == 'serie_palier') {
+        final p = PhilApp.paliers
+            .firstWhere((p) => p.jours == int.parse(_env('PALIER', '7')));
+        await showPalierFete(context, p);
       }
     });
     // TAPS=350,605@3500;195,700@5000 : touchers simulés (points, puis ms).
@@ -165,6 +205,29 @@ class _AccueilState extends State<_Accueil> {
         await Future<void>.delayed(const Duration(milliseconds: 60));
         GestureBinding.instance
             .handlePointerEvent(PointerUpEvent(position: p, pointer: 90));
+      });
+    }
+    // GLISSE=195,700,200@3000 : un doigt glisse de y=700 à y=200 (points).
+    for (final t in _env('GLISSE', '').split(';')) {
+      final m =
+          RegExp(r'^([\d.]+),([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
+      if (m == null) continue;
+      final x = double.parse(m[1]!);
+      final y1 = double.parse(m[2]!), y2 = double.parse(m[3]!);
+      Future.delayed(Duration(milliseconds: int.parse(m[4]!)), () async {
+        final b = GestureBinding.instance;
+        b.handlePointerEvent(
+            PointerDownEvent(position: Offset(x, y1), pointer: 91));
+        for (var i = 1; i <= 12; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 16));
+          b.handlePointerEvent(PointerMoveEvent(
+              position: Offset(x, y1 + (y2 - y1) * i / 12),
+              delta: Offset(0.0, (y2 - y1) / 12),
+              pointer: 91));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        b.handlePointerEvent(
+            PointerUpEvent(position: Offset(x, y2), pointer: 91));
       });
     }
     if (_env('AUTO', '0') == '1') {
@@ -200,12 +263,15 @@ class _AccueilState extends State<_Accueil> {
               top: MediaQuery.paddingOf(context).top,
               left: 0.0,
               right: 0.0,
-              child: HomeTopBar(
-                streak: int.parse(_env('STREAK', '6')),
-                onSettings: () => maisonForceNuit.value =
-                    !(maisonForceNuit.value ?? estNuitChezPhil),
-                onStreak: () => _note('Série'),
-                onCoins: () => _note('Boutique'),
+              child: ListenableBuilder(
+                listenable: PhilSerie.instance,
+                builder: (context, _) => HomeTopBar(
+                  streak: PhilSerie.instance.montree,
+                  onSettings: () => maisonForceNuit.value =
+                      !(maisonForceNuit.value ?? estNuitChezPhil),
+                  onStreak: () => showSerie(context),
+                  onCoins: () => _note('Boutique'),
+                ),
               ),
             ),
             Positioned(

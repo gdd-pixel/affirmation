@@ -30,6 +30,8 @@ String capyIcone(String nom) => 'assets/images/capy/icones/$nom.webp';
 
 /// Rubik, la police de toute l'app : la police variable du prototype,
 /// embarquée (`assets/fonts/Rubik-VF.ttf`), donc identique et sans réseau.
+/// Sans [interligne], la hauteur de ligne est celle de la police (1,185,
+/// le « normal » du prototype), et non celle du thème Material.
 TextStyle capyTexte(double taille, FontWeight graisse,
         [Color couleur = kCapyInk, double? interligne]) =>
     TextStyle(
@@ -38,7 +40,7 @@ TextStyle capyTexte(double taille, FontWeight graisse,
       fontWeight: graisse,
       fontVariations: [FontVariation('wght', graisse.value.toDouble())],
       color: couleur,
-      height: interligne,
+      height: interligne ?? 1.185,
       letterSpacing: 0.0,
       decoration: TextDecoration.none,
     );
