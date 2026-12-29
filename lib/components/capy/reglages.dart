@@ -17,7 +17,7 @@ import '/flutter_flow/flutter_flow_util.dart';
 import '/flutter_flow/revenue_cat_util.dart' as revenue_cat;
 import '/flutter_flow/tester_mode.dart';
 import '/index.dart';
-import '/inscription/intro_story.dart';
+import '/dev/rive_essai.dart' show ouvreRiveEssai;
 import '/lecture/themes_page.dart';
 import 'capy_donnees.dart';
 import 'capy_tenue.dart';
@@ -413,16 +413,6 @@ class _ReglagesEcranState extends State<ReglagesEcran>
     router.goNamed(InscriptionWidget.routeName);
   }
 
-  void _introAnimee() {
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    navigator.push(MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (context) =>
-          PhilIntroStory(onStart: () => Navigator.of(context).pop()),
-    ));
-  }
-
   Widget _outil(String texte, VoidCallback onTap) => Semantics(
         button: true,
         child: GestureDetector(
@@ -653,7 +643,10 @@ class _ReglagesEcranState extends State<ReglagesEcran>
             crossAxisSpacing: 9.0,
             childAspectRatio: 174.5 / 46.0,
             children: [
-              _outil('Introduction animée', _introAnimee),
+              // L'ancienne « Introduction animée » (l'ourson) n'est plus
+              // proposée ; à sa place, l'essai des animations du capybara.
+              _outil('Essai des animations',
+                  () => unawaited(ouvreRiveEssai(context))),
               _outil('Rejouer la 1re visite',
                   () => Navigator.of(context).pop(kReglagesRejouerIntro)),
               _outil('Refaire l’onboarding', _recommenceOnboarding),

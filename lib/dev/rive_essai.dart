@@ -66,6 +66,19 @@ Future<void> _charge() async {
 
 Map<String, String> _reglages = {};
 
+/// Ouvre l'écran d'essai depuis les outils de test de l'app (Réglages) :
+/// les trois fichiers Rive, leurs humeurs, vêtements et gestes, et le
+/// nombre d'images par seconde.
+Future<void> ouvreRiveEssai(BuildContext context) async {
+  final navigator = Navigator.of(context);
+  final pret = await rive.RiveNative.init();
+  debugPrint('Rive : $pret');
+  await _charge();
+  await PhilFichiers.charge();
+  await navigator
+      .push(MaterialPageRoute<void>(builder: (context) => const RiveEssai()));
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final pret = await rive.RiveNative.init();
@@ -187,6 +200,9 @@ class _RiveEssaiState extends State<RiveEssai> {
               child: Row(
                 children: [
                   const SizedBox(width: 8),
+                  // Ouvert depuis les outils de test de l'app : un retour.
+                  if (Navigator.of(context).canPop())
+                    _Bouton('Fermer', () => Navigator.of(context).pop()),
                   _Bouton(_planches ? 'Jouer' : 'Planches',
                       () => setState(() => _planches = !_planches)),
                   _Bouton(
