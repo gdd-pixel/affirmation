@@ -17,6 +17,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:rive/rive.dart' as rive;
 
+import '/components/capy/phil.dart';
 import 'rive_essai_cas.dart';
 
 /// Planche, fichier, machine à états.
@@ -76,12 +77,14 @@ Future<void> main() async {
     if (f.existsSync()) {
       for (final l in f.readAsLinesSync()) {
         final i = l.indexOf('=');
-        if (i > 0) _reglages[l.substring(0, i).trim()] = l.substring(i + 1).trim();
+        if (i > 0)
+          _reglages[l.substring(0, i).trim()] = l.substring(i + 1).trim();
       }
     }
   } catch (_) {}
   _renduRive = _reglages['rendu'] == 'rive';
   await _charge();
+  await PhilFichiers.charge();
   runApp(const _App());
 }
 
@@ -127,6 +130,7 @@ class RiveEssai extends StatefulWidget {
 
 class _RiveEssaiState extends State<RiveEssai> {
   bool _planches = _reglages['mode'] == 'planches';
+  bool _composant = _reglages['mode'] == 'composant';
   int _page = int.tryParse(_reglages['page'] ?? '') ?? 0;
   int _choix = 0;
 
@@ -185,6 +189,9 @@ class _RiveEssaiState extends State<RiveEssai> {
                   const SizedBox(width: 8),
                   _Bouton(_planches ? 'Jouer' : 'Planches',
                       () => setState(() => _planches = !_planches)),
+                  _Bouton(
+                      'Phil’', () => setState(() => _composant = !_composant),
+                      actif: _composant),
                   _Bouton(_renduRive ? 'Rendu : Rive' : 'Rendu : Flutter',
                       _changeRendu),
                   Expanded(
@@ -193,24 +200,27 @@ class _RiveEssaiState extends State<RiveEssai> {
                         maxLines: 2,
                         style: TextStyle(
                             fontSize: 10,
-                            color: _erreur == null ? Colors.black87 : Colors.red)),
+                            color:
+                                _erreur == null ? Colors.black87 : Colors.red)),
                   ),
                   const SizedBox(width: 8),
                 ],
               ),
             ),
             Expanded(
-              child: _planches
-                  ? _Planches(
-                      key: ValueKey('p$_page$_renduRive'),
-                      page: _page,
-                      onPage: (p) => setState(() => _page = p),
-                    )
-                  : _Jouer(
-                      key: ValueKey('j$_choix$_renduRive'),
-                      choix: _choix,
-                      onChoix: (i) => setState(() => _choix = i),
-                    ),
+              child: _composant
+                  ? const _Composant()
+                  : _planches
+                      ? _Planches(
+                          key: ValueKey('p$_page$_renduRive'),
+                          page: _page,
+                          onPage: (p) => setState(() => _page = p),
+                        )
+                      : _Jouer(
+                          key: ValueKey('j$_choix$_renduRive'),
+                          choix: _choix,
+                          onChoix: (i) => setState(() => _choix = i),
+                        ),
             ),
           ],
         ),
@@ -394,6 +404,7 @@ class _CelluleState extends State<_Cellule> {
         }
       } else {
         p.advance(0);
+        // ignore: invalid_use_of_internal_member
         p.updatePass();
       }
     } catch (e) {
@@ -595,9 +606,8 @@ class _JouerState extends State<_Jouer> with SingleTickerProviderStateMixin {
               vues.add(_UneVue(
                 key: ValueKey('${_p.$1}$i$_retourne'),
                 fichier: _fichiers[_p.$2]!,
-                planche: _retourne
-                    ? (_p.$1 == 'Phil' ? 'PhilFace' : 'Phil')
-                    : _p.$1,
+                planche:
+                    _retourne ? (_p.$1 == 'Phil' ? 'PhilFace' : 'Phil') : _p.$1,
                 machine: _p.$3,
                 principale: i == 0 ? _vue : null,
               ));
@@ -768,6 +778,143 @@ class _Reglage extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+// ------------------------------------------------- Le composant de l'app
+
+/// Le composant `Phil` tel que les écrans l'utilisent : de face, il se tourne
+/// pour marcher ou écrire, la tête figée de la séance, un marchand, le cadeau.
+class _Composant extends StatefulWidget {
+  const _Composant();
+
+  @override
+  State<_Composant> createState() => _ComposantState();
+}
+
+class _ComposantState extends State<_Composant> {
+  final _phil = PhilController();
+  final _tete = PhilController();
+  final _cadeau = PhilController();
+  final _gus = PhilController();
+  double _t = double.tryParse(_reglages['t'] ?? '') ?? 0;
+  PhilHumeur _h = PhilHumeur.content;
+  int _tenue = 0;
+
+  static const _tenues = [
+    PhilTenue.rien,
+    PhilTenue(chapeau: 'bonnet', cou: 'echarpe', haut: 'tricot'),
+    PhilTenue(dos: 'cape', lunettes: 'masque'),
+    PhilTenue(chapeau: 'paille', lunettes: 'soleil', haut: 'mariniere'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final h = PhilHumeur.deCle(_reglages['humeur'] ?? '');
+    if (h != null) {
+      _h = h;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _phil.humeur(h));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+      children: [
+        Center(
+          child: SizedBox(
+            width: 252,
+            height: 308,
+            child: Phil(controller: _phil, humeur: _h, tenue: _tenues[_tenue]),
+          ),
+        ),
+        Wrap(
+          runSpacing: 6,
+          children: [
+            for (final h in PhilHumeur.values)
+              _Bouton(h.cle, () {
+                setState(() => _h = h);
+                _phil.humeur(h);
+              }, actif: h == _h),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          runSpacing: 6,
+          children: [
+            for (final g in const [
+              'coucou', 'joie', 'caresse', 'surpris', 'baille', 'mange', //
+              'oui', 'non', 'eternue', 'essaye', 'refuse'
+            ])
+              _Bouton(g, () => _phil.geste(g)),
+            _Bouton(
+                '↻ se tourne',
+                () => _phil.tourne(
+                    _phil.vue == PhilVue.face ? PhilVue.cote : PhilVue.face),
+                actif: true),
+            _Bouton('tenue ${_tenue + 1}',
+                () => setState(() => _tenue = (_tenue + 1) % _tenues.length),
+                actif: true),
+            _Bouton('il parle', () => _phil.dit('Bonjour, ça va bien ?'),
+                actif: true),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            SizedBox(
+              width: 140,
+              height: 128,
+              child: Phil(
+                controller: _tete,
+                planche: 'PhilTeteFace',
+                fige: true,
+                pose: [('inspire', _t), ('acc_serviette', 0)],
+              ),
+            ),
+            Expanded(
+              child: Slider(
+                value: _t,
+                max: 4,
+                onChanged: (v) {
+                  setState(() => _t = v);
+                  _tete.pose([('inspire', v), ('acc_serviette', 0)]);
+                },
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            GestureDetector(
+              onTap: () => _gus.geste('coucou'),
+              child: SizedBox(
+                width: 130,
+                height: 159,
+                child: Phil(
+                    controller: _gus, fichier: 'marchands', planche: 'Gus'),
+              ),
+            ),
+            GestureDetector(
+              onTap: () => _cadeau.geste('ouvre'),
+              child: SizedBox(
+                width: 120,
+                height: 175,
+                child: Phil(
+                    controller: _cadeau, fichier: 'effets', planche: 'Cadeau'),
+              ),
+            ),
+            const SizedBox(
+              width: 90,
+              height: 110,
+              child: Phil(fichier: 'effets', planche: 'Flamme'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

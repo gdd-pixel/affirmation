@@ -212,6 +212,15 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 ## Historique
 
+### 29 décembre 2026, Code, capybara, étape 1 : le composant Phil' (branche `capybara`)
+- **Fait** : `lib/components/capy/phil.dart`. Un widget `Phil` et son `PhilController`, calqués sur la classe `Phil` de `core.js` : humeur, gestes, vêtements (rang lu dans l'ordre de `TENUES`), regard, bouche qui parle (45 ms par lettre, 1,2 s au plus), valeurs gardées en mémoire et rejouées sur l'autre profil.
+- **De face par défaut, de trois quarts quand il agit** : sans planche imposée, il montre `PhilFace` ; pour `ecrit` et `marche` il se tourne tout seul vers `Phil`, puis revient de face. Le demi-tour suit la fiche : aplati à 72 % en 95 ms, change de planche, dépasse à 104,5 % puis se pose en 210 ms, autour de ses pieds. Les deux planches restent chargées, la cachée en pause (préparée 0,9 s après l'arrivée).
+- **Proportions** : la planche est toujours contenue en entier et centrée dans la boîte donnée, jamais étirée.
+- **Autres planches** par le même widget : `PhilTeteFace` (figée, animations posées à la main pour la séance), `PhilCouche`, `PhilNage`, `PhilLit`, `Marcelle`, `Gus`, `Flamme`, `Cadeau`.
+- **Chargement** : les trois fichiers sont lus une fois au démarrage (`PhilFichiers.charge` dans `main.dart`), depuis l'app, donc sans réseau.
+- **Contrôlé** : sur simulateur, dans l'écran d'essai (bouton « Phil' ») : de face, marche et écrit de trois quarts, tête posée à un instant d'`inspire` avec la serviette. 4 tests automatiques (`test/capy_test.dart`) : rangs des humeurs et des vêtements identiques à `phil_app.json`, chaque article de la boutique existe dans le fichier Rive.
+- **Pas encore fait** : « Réduire les animations » (visages et fondus seulement) sera réglé écran par écran. Essai sur un vrai téléphone : toujours en attente.
+
 ### 29 décembre 2026, Code, capybara, essai des trois fichiers Rive dans Flutter (branche `capybara`)
 - **Installé** : le dossier `phil_app_complete.zip` (journal fusionné, rien d'écrasé), nouvelle branche `capybara` partie de `ecrans-v2`. Dossiers d'images déclarés.
 - **Paquet** : `rive` 0.15.0 (moteur C++ `rive_native` 0.2.0, le même que le lecteur officiel). Android : rien à régler. iOS : le projet lie ses pods en statique, il a fallu ajouter les bibliothèques de Rive à l'édition de liens dans `ios/Podfile` (sinon « Undefined symbol »).
