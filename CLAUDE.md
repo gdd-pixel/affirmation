@@ -76,4 +76,6 @@ L'app sait si le widget est installé via `isAffirmationWidgetInstalled()` (`lib
 
 Les actions Dart qui écrivent ces données sont `sync_widget_content.dart`, `change_widget_affirmation.dart`, `sync_favorite_affirmations_to_widget.dart` et `update_affirmation_widget.dart`. Côté Swift, la timeline fait tourner les affirmations toutes les heures, avec sa propre liste d'affirmations de secours.
 
+Le dessin du widget de l'écran d'accueil est celui du prototype capybara (`widgetH` dans `docs/phil/app/prototype/reglages.js`) : ciel, deux collines, soleil, l'affirmation à gauche et Phil' assis à droite. Côté iPhone : `PhilHomeWidgetView` et `PhilHomeWidgetBackground` (image `PhilCalme` du catalogue de l'extension) ; les formats de l'écran verrouillé restent du texte seul. Côté Android : `AffirmationWidgetProvider.kt` (même contrat, même clé) choisit `res/layout/affirmation_widget_large.xml` (4 cases de large ou plus) ou `affirmation_widget.xml` (petit format).
+
 `ios/ImageNotification/` est une Notification Service Extension qui affiche les images dans les notifications push.

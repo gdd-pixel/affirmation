@@ -45,7 +45,12 @@ class _PushNotificationsHandlerState extends State<PushNotificationsHandler> {
       final initialPageName = message.data['initialPageName'] as String;
       final initialParameterData = getInitialParameterData(message.data);
       final parametersBuilder = parametersBuilderMap[initialPageName];
-      if (parametersBuilder != null) {
+      // Les anciens écrans (favoris, Je manifeste) ne sont plus affichés
+      // depuis le capybara : une notification qui les vise ouvre simplement
+      // l'app sur l'accueil.
+      const anciensEcrans = {'swipePageFav', 'swipePageOwn'};
+      if (parametersBuilder != null &&
+          !anciensEcrans.contains(initialPageName)) {
         final parameterData = await parametersBuilder(initialParameterData);
         if (mounted) {
           context.pushNamed(

@@ -2922,23 +2922,7 @@ class _InscriptionWidgetState extends State<InscriptionWidget>
   }
 
   /// Avant de savoir où reprendre : l'écran de départ du prototype.
-  Widget _capyDemarrage() => ColoredBox(
-        color: kOnbFonds[0],
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset(capyImg('visage_content'), width: 150.0),
-              const SizedBox(height: 8.0),
-              Text(
-                'Phil’O',
-                style: capyTexte(42.0, FontWeight.w700, Colors.white)
-                    .copyWith(letterSpacing: -0.5),
-              ),
-            ],
-          ),
-        ),
-      );
+  Widget _capyDemarrage() => const SplashImage();
 
   /// Fin de l'onboarding de l'iPhone (essai gratuit) ou d'Android.
   bool get _iphone => isiOS && !(kDebugMode && InscriptionWidget.apercuAndroid);

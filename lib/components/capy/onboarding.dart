@@ -270,16 +270,20 @@ Widget onbBas(String texte, VoidCallback? onTap) => Positioned(
       child: CapyBouton(texte, onTap: onTap),
     );
 
-/// Titre blanc centré en haut d'un écran à lire.
+/// Titre blanc centré en haut d'un écran à lire. Déjà grand, il ne suit pas
+/// le texte agrandi du téléphone : ce qui est posé dessous ne bouge pas, il
+/// passerait dessus.
 Widget onbTitre(String texte,
         {double top = 86.0, double taille = 27.0, double marge = 24.0}) =>
     Positioned(
       left: marge,
       right: marge,
       top: top,
-      child: OnbEquilibre(texte,
-          style: capyH1.copyWith(
-              color: Colors.white, fontSize: taille, letterSpacing: -0.2)),
+      child: MediaQuery.withNoTextScaling(
+        child: OnbEquilibre(texte,
+            style: capyH1.copyWith(
+                color: Colors.white, fontSize: taille, letterSpacing: -0.2)),
+      ),
     );
 
 /// `text-wrap: balance` : la plus petite largeur qui garde le même nombre
@@ -1133,8 +1137,11 @@ class _OnbCourbeState extends State<OnbCourbe>
           left: 34.0,
           right: 34.0,
           top: y + 46.0 + carte,
+          // Écran court : la place est comptée, la phrase garde sa taille
+          // même si le texte du téléphone est agrandi.
           child: Text(widget.note,
               textAlign: TextAlign.center,
+              textScaler: petit ? TextScaler.noScaling : null,
               style: _blanc(petit ? 13.0 : 14.0, FontWeight.w500, 1.42)),
         ),
         onbBas('Continuer', widget.onBouton),
@@ -2253,10 +2260,14 @@ class _OnbPromesseState extends State<OnbPromesse> {
             left: 20.0,
             right: 104.0,
             top: 92.0,
-            child: OnbEquilibre(widget.titre,
-                align: TextAlign.left,
-                style: capyH1.copyWith(
-                    color: Colors.white, fontSize: 22.0, letterSpacing: -0.2)),
+            child: MediaQuery.withNoTextScaling(
+              child: OnbEquilibre(widget.titre,
+                  align: TextAlign.left,
+                  style: capyH1.copyWith(
+                      color: Colors.white,
+                      fontSize: 22.0,
+                      letterSpacing: -0.2)),
+            ),
           ),
           Positioned(
             left: 20.0,

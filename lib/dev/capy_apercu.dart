@@ -26,6 +26,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '/auth/firebase_auth/auth_util.dart';
+import '/main.dart' as app;
 import '/auth/firebase_auth/firebase_user_provider.dart';
 import '/flutter_flow/nav/nav.dart' show AppStateNotifier;
 import '/inscription/inscription_widget.dart';
@@ -97,6 +98,28 @@ Future<void> _accomplit(DailyMission m) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await _readFile();
+  if (_env('ECRAN', '') == 'app') {
+    // ECRAN=app : la vraie app (lib/main.dart), avec les touchers simulés
+    // (TAPS, GLISSEX, GLISSEY, TIENS, ECRIT). NEUF=1 : repart de zéro
+    // (déconnexion, préférences du téléphone vidées).
+    if (_env('NEUF', '0') == '1') {
+      await initFirebase();
+      await FirebaseAuth.instance.signOut();
+      await (await SharedPreferences.getInstance()).clear();
+    }
+    // VIDE=1 : vide seulement les préférences du téléphone (missions du
+    // jour, première visite), sans changer de compte.
+    if (_env('VIDE', '0') == '1') {
+      await (await SharedPreferences.getInstance()).clear();
+    }
+    // ETAPE=paywall : l'onboarding s'ouvre sur cette étape.
+    final etape = _env('ETAPE', '');
+    InscriptionWidget.apercuEtape = int.tryParse(etape) ??
+        OnboardingStep.values.asNameMap()[etape]?.index ??
+        0;
+    _gestes();
+    return app.main();
+  }
   final prefs = await SharedPreferences.getInstance();
   final vue = _env('VISITE', '0') == '1';
   await prefs.clear();
@@ -379,17 +402,47 @@ class _App extends StatelessWidget {
         supportedLocales: const [Locale('fr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: _cadreTaille,
-        home: _env('ECRAN', 'maison').startsWith('affirmations')
-            ? const _Lecture()
-            : const {'respirer', 'seance', 'bravoresp'}
-                    .contains(_env('ECRAN', 'maison'))
-                ? const _Respirer()
-                : _env('ECRAN', 'maison') == 'carnet'
-                    ? const _Carnet()
-                    : _reglages.contains(_env('ECRAN', 'maison'))
-                        ? const _Reglages()
-                        : const _Accueil(),
+        home: _env('ECRAN', 'maison') == 'popupjour'
+            ? const _PopupJour()
+            : _env('ECRAN', 'maison').startsWith('affirmations')
+                ? const _Lecture()
+                : const {'respirer', 'seance', 'bravoresp'}
+                        .contains(_env('ECRAN', 'maison'))
+                    ? const _Respirer()
+                    : _env('ECRAN', 'maison') == 'carnet'
+                        ? const _Carnet()
+                        : _reglages.contains(_env('ECRAN', 'maison'))
+                            ? const _Reglages()
+                            : const _Accueil(),
       );
+}
+
+/// ECRAN=popupjour : la pop-up du premier lancement de la journée.
+class _PopupJour extends StatefulWidget {
+  const _PopupJour();
+
+  @override
+  State<_PopupJour> createState() => _PopupJourState();
+}
+
+class _PopupJourState extends State<_PopupJour> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => capyDemande(
+          context,
+          image: capyImg('visage_content'),
+          titre: 'Ta séance est prête',
+          texte: 'Deux minutes d’affirmations positives pour reprendre '
+              'le contrôle de tes pensées.',
+          oui: 'C’est parti\u00a0!',
+          non: 'Plus tard',
+        ));
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const ColoredBox(color: Color(0xFF3F8F86));
 }
 
 // TAILLE=375x667 (HAUT=20 BAS=0) : un autre écran simulé, calé en haut à
@@ -411,8 +464,13 @@ Widget _cadreTaille(BuildContext context, Widget? child) {
           child: SizedBox.fromSize(
             size: taille,
             child: MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(size: taille, padding: marges, viewPadding: marges),
+              // TEXTE=1.3 : le texte agrandi dans les réglages du téléphone.
+              data: MediaQuery.of(context).copyWith(
+                  size: taille,
+                  padding: marges,
+                  viewPadding: marges,
+                  textScaler:
+                      TextScaler.linear(double.parse(_env('TEXTE', '1')))),
               child: ClipRect(child: child),
             ),
           ),

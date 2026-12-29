@@ -303,6 +303,18 @@ struct Provider: TimelineProvider {
     }
 }
 
+// MARK: - Couleurs du capybara
+
+private extension Color {
+    /// Ciel, collines, soleil et texte du widget (docs/phil/app/prototype,
+    /// `widgetH` dans reglages.js).
+    static let philCiel = Color(red: 0xBF / 255, green: 0xE6 / 255, blue: 0xF5 / 255)
+    static let philColline = Color(red: 0x7F / 255, green: 0xD0 / 255, blue: 0x8A / 255)
+    static let philPre = Color(red: 0x43 / 255, green: 0xA5 / 255, blue: 0x66 / 255)
+    static let philSoleil = Color(red: 0xFF / 255, green: 0xD8 / 255, blue: 0x4F / 255)
+    static let philTexte = Color(red: 0x17 / 255, green: 0x45 / 255, blue: 0x2F / 255)
+}
+
 // MARK: - Vue
 
 struct AffirmationWidgetEntryView: View {
@@ -313,37 +325,38 @@ struct AffirmationWidgetEntryView: View {
     let entry: Provider.Entry
 
     var body: some View {
-        Text(entry.affirmation)
-            .font(fontForFamily)
-            .fontWeight(.semibold)
-            .foregroundStyle(.white)
-            .multilineTextAlignment(.center)
-            .lineLimit(lineLimitForFamily)
-            .minimumScaleFactor(0.5)
-            .frame(
-                maxWidth: .infinity,
-                maxHeight: .infinity,
-                alignment: .center
+        switch family {
+        case .systemSmall, .systemMedium:
+            PhilHomeWidgetView(
+                affirmation: entry.affirmation,
+                large: family == .systemMedium
             )
-            .padding(paddingForFamily)
+
+        default:
+            // Écran verrouillé : le texte seul, dessiné par le système.
+            Text(entry.affirmation)
+                .font(fontForFamily)
+                .fontWeight(.semibold)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .lineLimit(lineLimitForFamily)
+                .minimumScaleFactor(0.5)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .center
+                )
+                .padding(paddingForFamily)
+        }
     }
 
     private var fontForFamily: Font {
         switch family {
-        case .accessoryInline:
-            return .caption
-
-        case .accessoryCircular:
-            return .caption
-
         case .accessoryRectangular:
             return .system(size: 15)
 
-        case .systemMedium:
-            return .title2
-
         default:
-            return .title3
+            return .caption
         }
     }
 
@@ -355,33 +368,120 @@ struct AffirmationWidgetEntryView: View {
         case .accessoryCircular:
             return 3
 
-        case .accessoryRectangular:
-            return 4
-
-        case .systemMedium:
-            return 5
-
         default:
-            return 6
+            return 4
         }
     }
 
     private var paddingForFamily: CGFloat {
-        switch family {
-        case .accessoryInline:
-            return 0
+        family == .accessoryInline ? 0 : 4
+    }
+}
 
-        case .accessoryCircular,
-             .accessoryRectangular:
-            return 4
+// MARK: - Écran d'accueil : l'affirmation et Phil'
 
-        default:
-            return 14
+/// Le widget du prototype : l'affirmation à gauche, Phil' assis à droite
+/// (format moyen, maquette de 300 × 142). En petit format, l'affirmation
+/// passe au-dessus et Phil' se met dans le coin. Phil' garde toujours ses
+/// proportions.
+struct PhilHomeWidgetView: View {
+
+    let affirmation: String
+    let large: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            // Points de l'appareil pour un point de la maquette.
+            let z = large ? min(w / 300, h / 142) : min(w, h) / 158
+
+            ZStack(alignment: .topLeading) {
+                Text(affirmation)
+                    .font(.system(
+                        size: (large
+                            ? (affirmation.count > 70 ? 14 : 17)
+                            : (affirmation.count > 60 ? 13 : 15)) * z,
+                        weight: .semibold,
+                        design: .rounded
+                    ))
+                    .lineSpacing(1 * z)
+                    .foregroundColor(.philTexte)
+                    .multilineTextAlignment(.leading)
+                    .minimumScaleFactor(0.6)
+                    .frame(
+                        width: large ? max(0, w - 128 * z) : max(0, w - 28 * z),
+                        height: large ? 100 * z : max(0, h * 0.48),
+                        alignment: large ? .leading : .topLeading
+                    )
+                    .offset(
+                        x: (large ? 18 : 14) * z,
+                        y: large ? (h - 142 * z) / 2 + 14 * z : 14 * z
+                    )
+
+                phil
+                    .frame(height: (large ? 100 : 66) * z)
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .bottomTrailing
+                    )
+                    .padding(.trailing, (large ? 14 : 8) * z)
+                    .padding(.bottom, (large ? 6 : 4) * z)
+                    .accessibilityHidden(true)
+            }
+            .frame(width: w, height: h, alignment: .topLeading)
+        }
+    }
+
+    @ViewBuilder
+    private var phil: some View {
+        if #available(iOSApplicationExtension 18.0, *) {
+            // Écran d'accueil teinté : Phil' garde ses couleurs.
+            Image("PhilCalme")
+                .resizable()
+                .widgetAccentedRenderingMode(.fullColor)
+                .scaledToFit()
+        } else {
+            Image("PhilCalme")
+                .resizable()
+                .scaledToFit()
         }
     }
 }
 
 // MARK: - Fond
+
+/// Une colline : la courbe de la maquette (300 × 142), étirée à la taille
+/// du widget.
+private struct PhilHill: Shape {
+    /// Départ, point de contrôle, milieu, arrivée (le second point de
+    /// contrôle est le symétrique du premier, comme le « T » du SVG).
+    let start: CGPoint
+    let control: CGPoint
+    let middle: CGPoint
+    let end: CGPoint
+
+    func path(in rect: CGRect) -> Path {
+        let sx = rect.width / 300
+        let sy = rect.height / 142
+        func p(_ point: CGPoint) -> CGPoint {
+            CGPoint(x: rect.minX + point.x * sx, y: rect.minY + point.y * sy)
+        }
+        let mirrored = CGPoint(
+            x: 2 * middle.x - control.x,
+            y: 2 * middle.y - control.y
+        )
+        var path = Path()
+        path.move(to: p(start))
+        path.addQuadCurve(to: p(middle), control: p(control))
+        path.addQuadCurve(to: p(end), control: p(mirrored))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
 
 struct AffirmationWidgetBackground: View {
 
@@ -396,18 +496,58 @@ struct AffirmationWidgetBackground: View {
             Color.clear
 
         default:
-            LinearGradient(
-                colors: [
-                    Color(
-                        red: 0.14,
-                        green: 0.14,
-                        blue: 0.17
-                    ),
-                    Color.black
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            PhilHomeWidgetBackground(large: family == .systemMedium)
+        }
+    }
+}
+
+/// Le ciel, le soleil et les deux collines du widget de l'écran d'accueil.
+struct PhilHomeWidgetBackground: View {
+
+    let large: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let z = large ? min(w / 300, h / 142) : min(w, h) / 158
+            // Petit format : les collines gardent leur hauteur de la
+            // maquette, en bas.
+            let hillsTop = large ? 0 : h - 142 * z
+            let hillsHeight = large ? h : 142 * z
+
+            ZStack(alignment: .topLeading) {
+                Color.philCiel
+
+                // Petit format : pas de soleil, l'affirmation prend le haut.
+                if large {
+                    Circle()
+                        .fill(Color.philSoleil)
+                        .frame(width: 28 * z, height: 28 * z)
+                        .position(x: w - 38 * z, y: 28 * z)
+                }
+
+                PhilHill(
+                    start: CGPoint(x: 0, y: 96),
+                    control: CGPoint(x: 80, y: 78),
+                    middle: CGPoint(x: 160, y: 92),
+                    end: CGPoint(x: 300, y: 84)
+                )
+                .fill(Color.philColline)
+                .frame(width: w, height: hillsHeight)
+                .offset(y: hillsTop)
+
+                PhilHill(
+                    start: CGPoint(x: 0, y: 118),
+                    control: CGPoint(x: 90, y: 104),
+                    middle: CGPoint(x: 180, y: 114),
+                    end: CGPoint(x: 300, y: 108)
+                )
+                .fill(Color.philPre)
+                .frame(width: w, height: hillsHeight)
+                .offset(y: hillsTop)
+            }
+            .frame(width: w, height: h, alignment: .topLeading)
         }
     }
 }

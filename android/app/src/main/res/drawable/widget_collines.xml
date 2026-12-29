@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les deux collines de la maquette (300 × 142), de y = 78 à y = 118 :
+     étirées en largeur, posées sur la bande widget_pre. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="300dp"
+    android:height="40dp"
+    android:viewportWidth="300"
+    android:viewportHeight="40">
+    <path
+        android:fillColor="#7FD08A"
+        android:pathData="M0,18Q80,0 160,14T300,6V40H0Z" />
+    <path
+        android:fillColor="#43A566"
+        android:pathData="M0,40Q90,26 180,36T300,30V40H0Z" />
+</vector>

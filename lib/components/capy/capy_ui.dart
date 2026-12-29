@@ -951,9 +951,15 @@ Future<bool> capyDemande(
   required String oui,
   required String non,
   CapyBoutonStyle style = CapyBoutonStyle.jaune,
+  String? image,
 }) async =>
     await capyQuestion(context,
-        titre: titre, texte: texte, oui: oui, non: non, style: style) ??
+        titre: titre,
+        texte: texte,
+        oui: oui,
+        non: non,
+        style: style,
+        image: image) ??
     false;
 
 /// La même question, en distinguant la pop-up fermée sans répondre (null)
@@ -965,12 +971,21 @@ Future<bool?> capyQuestion(
   required String oui,
   required String non,
   CapyBoutonStyle style = CapyBoutonStyle.jaune,
+
+  /// Une image au-dessus du titre (la tête de Phil', par exemple).
+  String? image,
 }) {
   return showCapyBoite<bool>(
     context,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (image != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10.0),
+            child: ExcludeSemantics(
+                child: Image.asset(image, width: 96.0, height: 96.0)),
+          ),
         Text(titre,
             textAlign: TextAlign.center,
             style: capyTexte(21.0, FontWeight.w700, kCapyInk, 1.25)),

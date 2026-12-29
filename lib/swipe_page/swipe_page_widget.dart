@@ -28,7 +28,7 @@ import '/components/phil_welcome.dart';
 import '/components/daily_missions_ui.dart';
 import '/components/nolikeyet_widget.dart';
 import '/components/phil_nav_bar.dart';
-import '/components/popupexo_widget.dart';
+import '/components/capy/capy_ui.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import '/flutter_flow/flutter_flow_util.dart';
 import '/custom_code/actions/index.dart' as actions;
@@ -277,27 +277,22 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                   currentUserDocument?.createdTime,
                   locale: FFLocalizations.of(context).languageCode,
                 ))) {
-          await showModalBottomSheet(
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            enableDrag: false,
-            context: context,
-            builder: (context) {
-              return GestureDetector(
-                onTap: () {
-                  FocusScope.of(context).unfocus();
-                  FocusManager.instance.primaryFocus?.unfocus();
-                },
-                child: Padding(
-                  padding: MediaQuery.viewInsetsOf(context),
-                  child: Container(
-                    height: double.infinity,
-                    child: PopupexoWidget(),
-                  ),
-                ),
-              );
-            },
-          ).then((value) => safeSetState(() {}));
+          // La pop-up du jour, redessinée avec le capybara (l'ancienne,
+          // `PopupexoWidget`, n'est plus affichée).
+          final partir = await capyDemande(
+            context,
+            image: capyImg('visage_content'),
+            titre: 'Ta séance est prête',
+            texte: 'Deux minutes d’affirmations positives pour reprendre '
+                'le contrôle de tes pensées.',
+            oui: 'C’est parti\u00a0!',
+            non: 'Plus tard',
+          );
+          if (partir && mounted) {
+            logFirebaseEvent('Pratiquepopup');
+            unawaited(context.pushNamed(PratiqueWidget.routeName));
+          }
+          safeSetState(() {});
         }
 
         await currentUserReference!.update(createUsersRecordData(
@@ -736,8 +731,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
         _showManifest(lessons: true);
       case DailyMission.widget:
         // La page du capybara, par-dessus la maison.
-        unawaited(ouvrePageCapy<void>(
-            context, (_) => const WidgetsPageWidget()));
+        unawaited(
+            ouvrePageCapy<void>(context, (_) => const WidgetsPageWidget()));
       case DailyMission.likes || DailyMission.readAffirmations:
         _lectureMission = mission;
         _showFeed(_Feed.forYou);
@@ -1053,15 +1048,22 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                                                       child: _buildIntro(
                                                                           look),
                                                                     )
-                                                                  : _feed ==
-                                                                          _Feed
-                                                                              .forYou
-                                                                      ? _buildForYouFeed(
-                                                                          look,
-                                                                          favorites)
-                                                                      : _buildFavoritesFeed(
-                                                                          look,
-                                                                          favorites),
+                                                                  // Le paysage n'est pas encore chargé : rien, plutôt
+                                                                  // que l'ancien fil (ses mascottes ne sont plus
+                                                                  // affichées).
+                                                                  : scene ==
+                                                                          null
+                                                                      ? const SizedBox
+                                                                          .expand()
+                                                                      : _feed ==
+                                                                              _Feed
+                                                                                  .forYou
+                                                                          ? _buildForYouFeed(
+                                                                              look,
+                                                                              favorites)
+                                                                          : _buildFavoritesFeed(
+                                                                              look,
+                                                                              favorites),
                                 ),
                                 // Autres onglets : la barre sous la page.
                                 // Sur l'accueil, elle est posée sur la page

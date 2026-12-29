@@ -7,7 +7,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Bundle
 import android.widget.RemoteViews
+import es.antonborri.home_widget.HomeWidgetPlugin
 import es.antonborri.home_widget.HomeWidgetProvider
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -23,6 +25,10 @@ import java.util.TimeZone
  * `{mode, affirmations, currentIndex, updatedAt}` (home_widget, côté Dart :
  * lib/custom_code/actions/sync_widget_content.dart). L'affirmation affichée
  * est `currentIndex`, puis la suivante à chaque nouvelle heure.
+ *
+ * Deux mises en page, choisies selon la largeur du widget : le format large
+ * du prototype (l'affirmation à gauche, Phil' assis à droite) et un petit
+ * format (l'affirmation en haut, Phil' dans le coin).
  */
 class AffirmationWidgetProvider : HomeWidgetProvider() {
 
@@ -34,13 +40,38 @@ class AffirmationWidgetProvider : HomeWidgetProvider() {
     ) {
         val affirmation = currentAffirmation(widgetData)
         for (id in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.affirmation_widget).apply {
+            // Largeur inconnue (certains lanceurs) : le petit format, qui
+            // tient à toutes les tailles.
+            val width = appWidgetManager.getAppWidgetOptions(id)
+                ?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+            val layout = if (width >= LARGE_MIN_WIDTH_DP) {
+                R.layout.affirmation_widget_large
+            } else {
+                R.layout.affirmation_widget
+            }
+            val views = RemoteViews(context.packageName, layout).apply {
                 setTextViewText(R.id.widget_affirmation, affirmation)
                 setOnClickPendingIntent(R.id.widget_root, openApp(context))
             }
             appWidgetManager.updateAppWidget(id, views)
         }
         scheduleNextHour(context)
+    }
+
+    /** Le widget a changé de taille : on reprend la bonne mise en page. */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        onUpdate(
+            context,
+            appWidgetManager,
+            intArrayOf(appWidgetId),
+            HomeWidgetPlugin.getData(context),
+        )
     }
 
     override fun onDisabled(context: Context) {
@@ -129,6 +160,9 @@ class AffirmationWidgetProvider : HomeWidgetProvider() {
 
     private companion object {
         const val STORAGE_KEY = "widget_content_json"
+
+        /** À partir de cette largeur (dp), le format large du prototype. */
+        const val LARGE_MIN_WIDTH_DP = 220
 
         /** Affirmations de secours, les mêmes que sur iPhone. */
         val FALLBACK = listOf(
