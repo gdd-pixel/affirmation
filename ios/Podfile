@@ -50,6 +50,31 @@ post_install do |installer|
       ]
     end
   end
+
+  # Rive (rive_native) : ce projet lie ses pods en frameworks statiques. Dans
+  # ce cas CocoaPods ne transmet pas à l'app les bibliothèques C++ de Rive
+  # (son podspec ne les donne qu'à son propre framework). On les ajoute donc
+  # à l'édition de liens de Runner, comme le fait le podspec.
+  rive_libs = %w[rive rive_pls_renderer rive_yoga rive_harfbuzz rive_sheenbidi
+                 rive_decoders libpng zlib libjpeg libwebp miniaudio luau_vm
+                 luau_compiler luau_analyzer rive_scripting_workspace rasc_front
+                 spirv_cross brotli]
+  rive_bin = '${PODS_ROOT}/../.symlinks/plugins/rive_native/native/build/iphoneos/bin'
+  rive_flags = ' -Wl,-force_load,"$(RIVE_NATIVE_LIBS)/librive_native.a" -L"$(RIVE_NATIVE_LIBS)" ' +
+               rive_libs.map { |l| "-l#{l}" }.join(' ')
+  installer.aggregate_targets.each do |aggregate|
+    next unless aggregate.name == 'Pods-Runner'
+    aggregate.user_build_configurations.each_key do |config_name|
+      path = aggregate.xcconfig_path(config_name)
+      next unless File.exist?(path)
+      text = File.read(path)
+      next if text.include?('RIVE_NATIVE_LIBS')
+      text = text.sub(/^OTHER_LDFLAGS = (.*)$/) { "OTHER_LDFLAGS = #{$1}#{rive_flags}" }
+      text += "RIVE_NATIVE_LIBS[sdk=iphoneos*] = #{rive_bin}/release\n"
+      text += "RIVE_NATIVE_LIBS[sdk=iphonesimulator*] = #{rive_bin}/emulator\n"
+      File.write(path, text)
+    end
+  end
 end
 
 target 'ImageNotification' do

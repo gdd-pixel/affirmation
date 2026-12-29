@@ -212,6 +212,14 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 ## Historique
 
+### 29 décembre 2026, Code, capybara, essai des trois fichiers Rive dans Flutter (branche `capybara`)
+- **Installé** : le dossier `phil_app_complete.zip` (journal fusionné, rien d'écrasé), nouvelle branche `capybara` partie de `ecrans-v2`. Dossiers d'images déclarés.
+- **Paquet** : `rive` 0.15.0 (moteur C++ `rive_native` 0.2.0, le même que le lecteur officiel). Android : rien à régler. iOS : le projet lie ses pods en statique, il a fallu ajouter les bibliothèques de Rive à l'édition de liens dans `ios/Podfile` (sinon « Undefined symbol »).
+- **Écran d'essai** : `lib/dev/rive_essai.dart` (`flutter run -t lib/dev/rive_essai.dart`). Les 11 planches, toutes leurs entrées en boutons, Phil' qui se tourne, × 4 et × 8 pour la fluidité, compteur d'images par seconde, les deux moteurs de rendu.
+- **Comparé au lecteur officiel** (celui du prototype, `rive.js`), sur simulateur iPhone : 346 images calculées pas à pas des deux côtés (chaque humeur, chaque geste, chaque vêtement, regard, parole, tête de la séance à chaque seconde d'inspire et d'expire, couché, nage, lit, Marcelle, Gus, flamme, cadeau, de face et de trois quarts ; par animation seule, puis par la machine à états). **Aucune différence** : écart moyen de 0,2 sur 255 (le pire cas : 0,8, du lissage des bords). Aucun nom d'animation ni d'entrée manquant. Scripts et liste des cas : `docs/phil/app/essai_rive/` (`cas.py`, `reference.py`, `compare.py`).
+- **À savoir pour la suite** : poser une animation à la main (`animation.time`, `apply`) demande ensuite `artboard.advance(0)` **puis** `artboard.updatePass()`, sinon rien ne bouge à l'écran. Utile pour la tête de la séance.
+- **Pas encore fait** : l'essai sur le vrai téléphone Android (fluidité à 60 images par seconde, rendu). La version d'essai est prête, le débogage sans fil du Xiaomi était éteint. L'iPhone : pas encore.
+
 ### 28 décembre 2026, Studio, toute l'app avec le capybara
 - **Demande d'Antoine** : refaire l'app de A à Z avec sa nouvelle mascotte, toutes les animations dans Rive, tous les écrans.
 - **Retours d'Antoine intégrés** : Phil' de face par défaut et plus seulement de trois quarts, plus petit sur l'accueil, trait plus fin, bras courts, sur deux pattes sauf sieste, repos dehors et nage.
