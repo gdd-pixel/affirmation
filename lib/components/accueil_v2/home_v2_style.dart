@@ -4,7 +4,6 @@ import '/backend/daily_missions.dart';
 import '/backend/phil_shop.dart';
 import '/components/accueil_v2/phil_rig.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Accueil v2 : décors, humeurs de Phil', stickers et police, d'après
 /// `docs/phil/accueil/FICHE.md`. Les mesures sont celles de la maquette, en
@@ -203,7 +202,12 @@ class HomeSticker extends StatelessWidget {
 /// Police de l'accueil et de la barre de navigation : Rubik.
 TextStyle homeV2Text(double size, FontWeight weight, Color color,
         {double? lineHeight}) =>
-    GoogleFonts.rubik(
+    // Rubik embarquée (`assets/fonts/Rubik-VF.ttf`) : la même que celle des
+    // écrans du capybara, sans rien télécharger.
+    TextStyle(
+      fontFamily: 'RubikCapy',
+      fontVariations: [FontVariation('wght', weight.value.toDouble())],
+      decoration: TextDecoration.none,
       fontSize: size,
       fontWeight: weight,
       color: color,

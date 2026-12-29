@@ -185,10 +185,18 @@ class PageTurner extends StatefulWidget {
 
 class _PageTurnerState extends State<PageTurner>
     with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 720));
+  // Créé dès le départ : le créer à la fermeture (page jamais tournée)
+  // ferait chercher un ancêtre d'un écran déjà retiré.
+  late final AnimationController _c;
   Widget? _old;
   int _dir = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 720));
+  }
 
   // Clés globales : la page garde son état (champs, images) pendant et
   // après le tour, même si elle change de place dans l'arbre.

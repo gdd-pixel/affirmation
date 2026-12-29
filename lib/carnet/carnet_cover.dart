@@ -118,12 +118,10 @@ class CarnetCover extends StatelessWidget {
               style: CarnetFonts.printed(35.0, c.dorure, height: 1.11),
             ),
           ),
-          // Dorure.
+          // Dorure : centrée sous le titre, le haut à 216 (prototype).
           Positioned(
-            left: 173.0 - 28.0,
-            top: 215.0 - 28.0,
-            width: 56.0,
-            height: 56.0,
+            left: 150.0 - CarnetDorure.taille(dorure).width / 2,
+            top: 216.0,
             child: CarnetDorure(id: dorure, color: c.dorure),
           ),
           // Prénom.
@@ -247,21 +245,25 @@ class CarnetDorure extends StatelessWidget {
     final catalog = CarnetPrefs.instance.catalog ?? CarnetCatalog.loaded;
     final image = catalog?.images['dorure_$id'];
     if (image == null) return const SizedBox.shrink();
-    // Phil' : 41 points de large (capture 01), image de 120 de large.
-    const k = 41.0 / 120.0;
-    return OverflowBox(
-      minWidth: 0.0,
-      minHeight: 0.0,
-      maxWidth: double.infinity,
-      maxHeight: double.infinity,
-      child: TintedImage(
-        image.path,
-        color: color,
-        width: image.size.width * k,
-        height: image.size.height * k,
-      ),
+    final t = taille(id);
+    return TintedImage(
+      image.path,
+      color: color,
+      width: t.width,
+      height: t.height,
     );
   }
+
+  /// Tailles sur une couverture de 280 de large (`DOR` du prototype).
+  static const _tailles = <String, Size>{
+    'phil': Size(62.0, 53.0),
+    'eucalyptus': Size(24.0, 84.0),
+    'cosmos': Size(36.0, 82.0),
+    'lune': Size(52.0, 54.0),
+    'ginkgo': Size(42.0, 66.0),
+  };
+
+  static Size taille(String id) => _tailles[id] ?? const Size(52.0, 54.0);
 }
 
 class _PagesEdgePainter extends CustomPainter {

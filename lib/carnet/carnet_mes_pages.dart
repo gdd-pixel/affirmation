@@ -98,17 +98,21 @@ class _MesPagesScreenState extends State<MesPagesScreen> {
                     Positioned.fill(
                       top: _gridTop - 12.0,
                       child: pages.isEmpty
+                          // Rien à montrer : Phil' écrit, en attendant.
                           ? Padding(
                               padding: const EdgeInsets.only(top: 60.0),
-                              child: Text(
-                                _filter == MesPagesFilter.arrives
-                                    ? 'Quand un rêve arrive, pose son sceau : il sera ici.'
-                                    : _filter == MesPagesFilter.marquePages
-                                        ? 'Les pages avec un marque-page seront ici.'
-                                        : 'Ton carnet t’attend.',
-                                textAlign: TextAlign.center,
-                                style: homeV2Text(
-                                    15.0, FontWeight.w500, look.fond.texte2),
+                              child: Column(
+                                children: [
+                                  Image.asset('assets/images/capy/p_ecrit.webp',
+                                      width: 150.0),
+                                  const SizedBox(height: 14.0),
+                                  Text(
+                                    'Rien ici pour l’instant.',
+                                    textAlign: TextAlign.center,
+                                    style: homeV2Text(
+                                        15.5, FontWeight.w600, look.fond.texte),
+                                  ),
+                                ],
                               ),
                             )
                           : ListView.builder(

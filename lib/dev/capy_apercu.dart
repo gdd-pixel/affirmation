@@ -13,6 +13,8 @@
 //   ECRAN=affirmations  THEME=mer  MODE=nuit  FAV=1  AIMEES=0;2  MISSION=likes
 //   ECRAN=respirer|seance|bravoresp  RYTHME=coherence  MIN=3  T=4.2 (séance
 //   figée à cet instant)  PAUSE=1  GLISSEX=300,400,100@3000
+//   ECRAN=carnet  START=cover|couverture|sommaire|edit:manifestation|read:0|
+//   arrive:0|lessons|pages  CARNET=cobalt  FOND=rose  DORURE=phil  PAGES=12
 import 'dart:async';
 import 'dart:io';
 
@@ -38,6 +40,10 @@ import '/components/capy/capy_ui.dart';
 import '/components/capy/maison.dart';
 import '/components/capy/mission_faite.dart';
 import '/components/capy/phil.dart';
+import '/carnet/carnet_model.dart';
+import '/carnet/carnet_store.dart';
+import '/carnet/carnet_theme.dart';
+import '/carnet/carnet_view.dart';
 import '/components/capy/respirer.dart';
 import '/respiration/respiration_catalog.dart';
 import '/respiration/respiration_choice.dart' show rhythmOf;
@@ -141,7 +147,125 @@ Future<void> main() async {
               m[2] == 'g' ? JourSerie.repos : JourSerie.fait,
     },
   ));
+  if (_env('ECRAN', '') == 'carnet') await _setupCarnet();
   runApp(const _App());
+}
+
+const _sx = 86.0, _sy = 303.0, _sr = -0.13, _ss = 0.95;
+
+Future<void> _setupCarnet() async {
+  final catalog = await CarnetCatalog.load();
+  // ignore: invalid_use_of_visible_for_testing_member
+  CarnetPrefs.instance.debugSet(
+    catalog,
+    CarnetChoice(
+      carnet: _env('CARNET', 'cobalt'),
+      fond: _env('FOND', 'rose'),
+      dorure: _env('DORURE', 'phil'),
+      prenom: _env('PRENOM', 'Camille'),
+      coverOffered: true,
+    ),
+  );
+  // ignore: invalid_use_of_visible_for_testing_member
+  CarnetView.debugStart = _env('START', 'cover');
+  CarnetView.debugFlight = double.tryParse(_env('FLIGHT', ''));
+  final now = DateTime.now();
+  final count = int.parse(_env('PAGES', '12'));
+  const samples = [
+    (
+      CarnetKind.manifestation,
+      'un appartement lumineux, avec un balcon plein de plantes.',
+      'libre et fière.',
+      'visiter deux annonces samedi matin.'
+    ),
+    (CarnetKind.gratitude, 'le café avec Lina, le soleil du matin.', '', ''),
+    (CarnetKind.affirmation, 'plus forte que mes peurs.', '', ''),
+    (
+      CarnetKind.ressenti,
+      'J’ai eu peur de l’entretien, et j’y suis allée quand même.',
+      '',
+      ''
+    ),
+  ];
+  final pages = [
+    for (var i = 0; i < count; i++)
+      CarnetPage(
+        id: 'p$i',
+        kind: samples[i % samples.length].$1,
+        text: samples[i % samples.length].$2,
+        feeling: samples[i % samples.length].$3,
+        step: samples[i % samples.length].$4,
+        createdAt: now.subtract(Duration(days: 2 + i * 3)),
+        paper: i == 3 ? 'points' : 'uni',
+        arrivedAt: i == 4 ? now : null,
+        elements: i == 0
+            ? const [
+                CarnetElement(
+                    id: 'e1',
+                    type: CarnetElementType.sticker,
+                    ref: 'herbier_eucalyptus',
+                    x: _sx,
+                    y: _sy,
+                    rotation: _sr,
+                    scale: _ss),
+                CarnetElement(
+                    id: 'e2',
+                    type: CarnetElementType.photo,
+                    ref: 'exemple_900x1000.jpg',
+                    x: 216.0,
+                    y: 311.0,
+                    rotation: 0.04,
+                    scale: 1.11,
+                    order: 1,
+                    ribbon: 0xFFFFD34D),
+              ]
+            : i == 3
+                ? const [
+                    CarnetElement(
+                        id: 'f1',
+                        type: CarnetElementType.papier,
+                        ref: 'papier_dechire_1',
+                        x: 115.5,
+                        y: 237.0,
+                        rotation: -0.01,
+                        color: 0xFFD9CCFF,
+                        text: 'fière de moi'),
+                    CarnetElement(
+                        id: 'f2',
+                        type: CarnetElementType.sticker,
+                        ref: 'herbier_lavande',
+                        x: 271.5,
+                        y: 260.5,
+                        scale: 1.06,
+                        order: 1),
+                    CarnetElement(
+                        id: 'f3',
+                        type: CarnetElementType.photo,
+                        ref: 'exemple_900x1000.jpg',
+                        x: 273.0,
+                        y: 423.5,
+                        rotation: 0.05,
+                        scale: 0.71,
+                        order: 2,
+                        ribbon: 0xFFB39CFF),
+                    CarnetElement(
+                        id: 'f4',
+                        type: CarnetElementType.timbre,
+                        ref: 'timbre_confiance',
+                        x: 63.0,
+                        y: 546.0,
+                        rotation: -0.06,
+                        scale: 1.05,
+                        order: 3),
+                  ]
+                : const [],
+      ),
+  ];
+  final store = MemoryCarnetStore(pages)
+    ..debugPagesKept = count
+    ..debugArrived = 1;
+  CarnetStore.instance = store;
+  CarnetPages.reset();
 }
 
 class _App extends StatelessWidget {
@@ -183,7 +307,9 @@ class _App extends StatelessWidget {
             : const {'respirer', 'seance', 'bravoresp'}
                     .contains(_env('ECRAN', 'maison'))
                 ? const _Respirer()
-                : const _Accueil(),
+                : _env('ECRAN', 'maison') == 'carnet'
+                    ? const _Carnet()
+                    : const _Accueil(),
       );
 }
 
@@ -524,7 +650,6 @@ class _LectureState extends State<_Lecture> {
   }
 }
 
-
 /// La respiration, sans compte : le choix, la séance, l'après.
 class _Respirer extends StatefulWidget {
   const _Respirer();
@@ -553,40 +678,7 @@ class _RespirerState extends State<_Respirer> {
     RespirationCatalog.load().then((c) {
       if (mounted) setState(() => _cat = c);
     });
-    for (final t in _env('TAPS', '').split(';')) {
-      final m = RegExp(r'^([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
-      if (m == null) continue;
-      final p = Offset(double.parse(m[1]!), double.parse(m[2]!));
-      Future.delayed(Duration(milliseconds: int.parse(m[3]!)), () async {
-        GestureBinding.instance
-            .handlePointerEvent(PointerDownEvent(position: p, pointer: 90));
-        await Future<void>.delayed(const Duration(milliseconds: 60));
-        GestureBinding.instance
-            .handlePointerEvent(PointerUpEvent(position: p, pointer: 90));
-      });
-    }
-    // GLISSEX=300,400,100@3000 : un doigt glisse de x=300 à x=100, à y=400.
-    for (final t in _env('GLISSEX', '').split(';')) {
-      final m =
-          RegExp(r'^([\d.]+),([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
-      if (m == null) continue;
-      final x1 = double.parse(m[1]!), x2 = double.parse(m[3]!);
-      final y = double.parse(m[2]!);
-      Future.delayed(Duration(milliseconds: int.parse(m[4]!)), () async {
-        final b = GestureBinding.instance;
-        b.handlePointerEvent(
-            PointerDownEvent(position: Offset(x1, y), pointer: 91));
-        for (var i = 1; i <= 12; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 16));
-          b.handlePointerEvent(PointerMoveEvent(
-              position: Offset(x1 + (x2 - x1) * i / 12, y),
-              delta: Offset((x2 - x1) / 12, 0.0),
-              pointer: 91));
-        }
-        b.handlePointerEvent(
-            PointerUpEvent(position: Offset(x2, y), pointer: 91));
-      });
-    }
+    _gestes();
   }
 
   @override
@@ -650,5 +742,91 @@ class _RespirerState extends State<_Respirer> {
           ),
       },
     );
+  }
+}
+
+/// Le carnet de rêves, comme dans l'onglet « Manifester ».
+class _Carnet extends StatefulWidget {
+  const _Carnet();
+
+  @override
+  State<_Carnet> createState() => _CarnetState();
+}
+
+class _CarnetState extends State<_Carnet> {
+  @override
+  void initState() {
+    super.initState();
+    _gestes();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([CarnetPrefs.instance, carnetHidesNav]),
+      builder: (context, _) {
+        final look = CarnetPrefs.instance.look!;
+        return Scaffold(
+          backgroundColor: look.fond.fond,
+          resizeToAvoidBottomInset: false,
+          body: Stack(
+            children: [
+              const Positioned.fill(child: CarnetView()),
+              if (!carnetHidesNav.value)
+                Positioned(
+                  left: 0.0,
+                  right: 0.0,
+                  bottom: 0.0,
+                  child: HomeNavBar(
+                    decor: homeDecor.value,
+                    color: look.carnet.trancheEtBarre,
+                    selected: HomeNavTab.manifest,
+                    onTap: (_) {},
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// TAPS=350,605@3500;195,700@5000 : touchers simulés (points, puis ms).
+/// GLISSEX=300,400,100@3000 : un doigt glisse de x=300 à x=100, à y=400.
+void _gestes() {
+  for (final t in _env('TAPS', '').split(';')) {
+    final m = RegExp(r'^([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
+    if (m == null) continue;
+    final p = Offset(double.parse(m[1]!), double.parse(m[2]!));
+    Future.delayed(Duration(milliseconds: int.parse(m[3]!)), () async {
+      GestureBinding.instance
+          .handlePointerEvent(PointerDownEvent(position: p, pointer: 90));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      GestureBinding.instance
+          .handlePointerEvent(PointerUpEvent(position: p, pointer: 90));
+    });
+  }
+  // GLISSEX=300,400,100@3000 : un doigt glisse de x=300 à x=100, à y=400.
+  for (final t in _env('GLISSEX', '').split(';')) {
+    final m =
+        RegExp(r'^([\d.]+),([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
+    if (m == null) continue;
+    final x1 = double.parse(m[1]!), x2 = double.parse(m[3]!);
+    final y = double.parse(m[2]!);
+    Future.delayed(Duration(milliseconds: int.parse(m[4]!)), () async {
+      final b = GestureBinding.instance;
+      b.handlePointerEvent(
+          PointerDownEvent(position: Offset(x1, y), pointer: 91));
+      for (var i = 1; i <= 12; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 16));
+        b.handlePointerEvent(PointerMoveEvent(
+            position: Offset(x1 + (x2 - x1) * i / 12, y),
+            delta: Offset((x2 - x1) / 12, 0.0),
+            pointer: 91));
+      }
+      b.handlePointerEvent(
+          PointerUpEvent(position: Offset(x2, y), pointer: 91));
+    });
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '/components/accueil_v2/home_v2_style.dart';
+import '/components/capy/capy_ui.dart';
 import '/custom_code/phil_haptics.dart';
 import 'package:flutter/material.dart';
 
@@ -124,29 +125,36 @@ class CarnetRoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          PhilHaptics.selectionClick();
-          onTap();
-        },
-        child: Container(
-          width: 44.0,
-          height: 44.0,
-          decoration: BoxDecoration(
-            color: paper,
-            shape: BoxShape.circle,
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x26000000),
-                  blurRadius: 8.0,
-                  offset: Offset(0, 2)),
-            ],
-          ),
-          child: CustomPaint(painter: _IconPainter(icon, ink)),
+    // Le rond du capybara (48, en relief, trait épais), centré sur la
+    // place de 44 des captures du carnet.
+    final trait = switch (icon) {
+      CarnetIcon.back => CapyTrait.retour,
+      CarnetIcon.check => CapyTrait.coche,
+      CarnetIcon.close => CapyTrait.ferme,
+      CarnetIcon.grid => null,
+    };
+    return SizedBox(
+      width: 44.0,
+      height: 44.0,
+      child: OverflowBox(
+        minWidth: 48.0,
+        maxWidth: 48.0,
+        minHeight: 48.0,
+        maxHeight: 48.0,
+        child: CapyRelief(
+          onTap: onTap,
+          label: label,
+          couleur: paper,
+          width: 48.0,
+          height: 48.0,
+          rayon: 24.0,
+          creux: 4.0,
+          alignment: Alignment.center,
+          child: trait != null
+              ? CapyPicto(trait)
+              : CustomPaint(
+                  size: const Size.square(44.0),
+                  painter: _IconPainter(icon, ink)),
         ),
       ),
     );
@@ -236,11 +244,9 @@ class CarnetPillButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: paper,
             borderRadius: BorderRadius.circular(23.0),
+            // Relief du prototype : 0 3px 0 rgba(60,20,40,.14).
             boxShadow: const [
-              BoxShadow(
-                  color: Color(0x1F000000),
-                  blurRadius: 6.0,
-                  offset: Offset(0, 2)),
+              BoxShadow(color: Color(0x243C1428), offset: Offset(0, 3)),
             ],
           ),
           child: Text(label,
@@ -259,11 +265,15 @@ class CarnetFilledButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     required this.color,
+    this.ombre,
   });
 
   final String label;
   final VoidCallback onTap;
   final Color color;
+
+  /// Couleur du relief sous le bouton (le dos du carnet).
+  final Color? ombre;
 
   @override
   Widget build(BuildContext context) {
@@ -281,6 +291,11 @@ class CarnetFilledButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(25.0),
+            boxShadow: [
+              BoxShadow(
+                  color: ombre ?? Color.lerp(color, Colors.black, 0.28)!,
+                  offset: const Offset(0.0, 5.0)),
+            ],
           ),
           child: Text(label,
               maxLines: 1,

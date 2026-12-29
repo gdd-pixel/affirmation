@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import '/backend/daily_missions.dart';
 import '/backend/user_stats.dart';
 import '/components/accueil_v2/home_v2_style.dart';
+import '/components/capy/capy_effets.dart';
+import '/components/capy/capy_ui.dart';
 import '/components/daily_missions_ui.dart';
 import '/custom_code/actions/index.dart' as actions;
 import '/custom_code/phil_haptics.dart';
@@ -84,6 +86,9 @@ class CarnetBookState extends State<CarnetBook> {
 
   /// Feuille « C'est arrivé » ouverte, et timbre gagné.
   bool _arrivedSheet = false;
+
+  /// Les feuilles qui tombent quand un rêve arrive.
+  final _effets = GlobalKey<CapyEffetsState>();
   String? _arrivedStamp;
 
   /// Page dont le sceau est en train de tomber, et secousse de la page.
@@ -464,8 +469,7 @@ class CarnetBookState extends State<CarnetBook> {
       ));
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
-            content: Text('Cette photo n’a pas pu être ajoutée.')));
+        capyToast(context, 'Cette image ne s’ouvre pas');
       }
     } finally {
       _picking = false;
@@ -543,6 +547,8 @@ class CarnetBookState extends State<CarnetBook> {
     _page = null;
     _open(saved);
     _saving = false;
+    final missions = DailyMissions.instance;
+    final faitesAvant = missions.today.where(missions.isDone).length;
     // Missions : chaque page compte une seule fois, à sa création.
     if (created) {
       if (saved.kind != CarnetKind.ressenti) {
@@ -565,6 +571,23 @@ class CarnetBookState extends State<CarnetBook> {
       unawaited(CarnetStore.instance.save(saved));
       UserStats.increment('content.intentions');
       await recordMission(context, DailyMission.practice);
+    }
+    // Un mot en haut de l'écran (prototype), sauf si une mission vient
+    // d'être annoncée : où en est la mission d'écriture, sinon « Page
+    // gardée ».
+    if (mounted &&
+        missions.today.where(missions.isDone).length == faitesAvant) {
+      const ecrire = DailyMission.manifestations;
+      if (created && missions.isToday(ecrire) && !missions.isDone(ecrire)) {
+        capyToast(
+          context,
+          '${missions.progress(ecrire)} sur ${ecrire.target}, continue !',
+          icone: Image.asset(capyIcone('mission_manifestations'),
+              width: 26.0, height: 26.0),
+        );
+      } else {
+        capyToast(context, 'Page gardée');
+      }
     }
     // « Ma couverture » proposée une seule fois, après la première page.
     final prefs = CarnetPrefs.instance;
@@ -629,19 +652,9 @@ class CarnetBookState extends State<CarnetBook> {
     required String yes,
     required String no,
   }) {
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false), child: Text(no)),
-          TextButton(
-              onPressed: () => Navigator.pop(context, true), child: Text(yes)),
-        ],
-      ),
-    );
+    // La pop-up du capybara (null : fermée sans répondre).
+    return capyQuestion(context,
+        titre: title, texte: message, oui: yes, non: no);
   }
 
   // -------------------------------------------------------------------
@@ -680,6 +693,7 @@ class CarnetBookState extends State<CarnetBook> {
     if (wait > 0) await Future<void>.delayed(Duration(milliseconds: wait));
     if (!mounted || _mode != BookMode.read) return;
     setState(() => _arrivedSheet = true);
+    _effets.currentState?.feuilles(18);
     if (_arrivedStamp != null) {
       await Future<void>.delayed(const Duration(milliseconds: 400));
       if (mounted) PhilHaptics.celebrate();
@@ -702,12 +716,14 @@ class CarnetBookState extends State<CarnetBook> {
   Future<void> _removeSeal() async {
     final page = _read;
     if (page == null || page.arrivedAt == null) return;
+    // Pas pendant que le sceau tombe ou que la feuille est levée.
+    if (_sealDropId != null || _arrivedSheet) return;
     PhilHaptics.mediumImpact();
     final ok = await _confirm(
       title: 'Retirer le sceau ?',
-      message: 'La page ne sera plus marquée comme arrivée.',
+      message: 'La page redeviendra un rêve en cours.',
       yes: 'Retirer',
-      no: 'Annuler',
+      no: 'Laisser',
     );
     if (ok != true) return;
     await CarnetStore.instance.save(page.copyWith(clearArrived: true));
@@ -722,6 +738,8 @@ class CarnetBookState extends State<CarnetBook> {
     final page = _read;
     if (page == null) return;
     PhilHaptics.lightImpact();
+    capyToast(
+        context, page.favorite ? 'Marque-page retiré' : 'Marque-page posé');
     await CarnetStore.instance.save(page.copyWith(favorite: !page.favorite));
   }
 
@@ -730,9 +748,9 @@ class CarnetBookState extends State<CarnetBook> {
     if (page == null) return;
     final ok = await _confirm(
       title: 'Supprimer cette page ?',
-      message: 'Elle sera définitivement retirée de ton carnet.',
+      message: 'Elle disparaîtra pour toujours de ton carnet.',
       yes: 'Supprimer',
-      no: 'Annuler',
+      no: 'Garder la page',
     );
     if (ok != true) return;
     PhilHaptics.mediumImpact();
@@ -952,12 +970,22 @@ class CarnetBookState extends State<CarnetBook> {
                       from: -30.0,
                       ms: 350,
                       child: switch (_mode) {
-                        BookMode.sommaire => CarnetRoundButton(
-                            icon: CarnetIcon.grid,
-                            label: 'Mes pages',
-                            paper: catalog.page,
-                            onTap: () => _setMode(BookMode.pages),
-                          ),
+                        // « Mes pages », dès qu'il y en a une.
+                        BookMode.sommaire => _pages.isEmpty
+                            ? const SizedBox.shrink()
+                            : CapyRelief(
+                                onTap: () => _setMode(BookMode.pages),
+                                label: 'Mes pages',
+                                height: 44.0,
+                                rayon: 22.0,
+                                creux: 4.0,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 18.0),
+                                alignment: Alignment.center,
+                                child: Text('Mes pages',
+                                    style: capyTexte(
+                                        14.5, FontWeight.w600, kCapyInk)),
+                              ),
                         BookMode.lessons => CarnetRoundButton(
                             icon: CarnetIcon.check,
                             label: 'J’ai lu',
@@ -985,6 +1013,7 @@ class CarnetBookState extends State<CarnetBook> {
                             kLessonEnds[_lessons[_lesson].lesson.id]?.button ??
                                 'J’ai lu',
                         color: look.carnet.toile,
+                        ombre: look.carnet.trancheEtBarre,
                         onTap: () => _finishLesson(
                             write:
                                 kLessonEnds[_lessons[_lesson].lesson.id]?.kind),
@@ -1064,14 +1093,18 @@ class CarnetBookState extends State<CarnetBook> {
                             if (p != null) _edit(p);
                           },
                         ),
-                        if (_read != null &&
-                            _read!.kind.canArrive &&
-                            _read!.arrivedAt == null)
+                        // Une fois le rêve arrivé, le même outil propose
+                        // de retirer le sceau (prototype).
+                        if (_read != null && _read!.kind.canArrive)
                           CarnetTool(
                             icon: FittedBox(
                                 child: CarnetSeal(look: look, size: 52.0)),
-                            label: 'C’est arrivé',
-                            onTap: _arrive,
+                            label: _read!.arrivedAt == null
+                                ? 'C’est arrivé'
+                                : 'Arrivé !',
+                            onTap: _read!.arrivedAt == null
+                                ? _arrive
+                                : _removeSeal,
                           ),
                         CarnetTool(
                           icon: _BookmarkIcon(
@@ -1108,7 +1141,7 @@ class CarnetBookState extends State<CarnetBook> {
                 look: look,
                 page: page,
                 stamp: _arrivedStamp,
-                onClose: () => _closeArrived(closeBook: true),
+                onClose: _closeArrived,
               ),
             ),
           ),
@@ -1158,6 +1191,7 @@ class CarnetBookState extends State<CarnetBook> {
             ),
           ),
         ],
+        Positioned.fill(child: CapyEffets(key: _effets)),
       ],
     );
   }

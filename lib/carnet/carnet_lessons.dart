@@ -172,8 +172,18 @@ class LessonPageCanvas extends StatelessWidget {
                         blurRadius: 3,
                         offset: Offset(0, 1))
                   ]),
-                  child: Image.asset(c.image('timbre_dev').path,
-                      width: 70.0, height: 70.0 * 220 / 180),
+                  // Un timbre par leçon, comme dans le prototype.
+                  child: Image.asset(
+                      c
+                          .image('timbre_${const [
+                            'calme',
+                            'amour',
+                            'dev',
+                            'general'
+                          ][page.index % 4]}')
+                          .path,
+                      width: 70.0,
+                      height: 70.0 * 222 / 180),
                 ),
               ),
             ),

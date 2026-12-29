@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phil_o/carnet/carnet_elements.dart';
 import 'package:phil_o/carnet/carnet_lessons.dart';
+import 'package:phil_o/carnet/carnet_cover.dart';
 import 'package:phil_o/carnet/carnet_motion.dart';
 import 'package:phil_o/carnet/carnet_page.dart';
 import 'package:phil_o/carnet/carnet_seal.dart';
@@ -33,6 +34,19 @@ void main() {
     }
     for (final kind in CarnetKind.values) {
       expect(catalog.images.containsKey(kind.plant), isTrue);
+    }
+  });
+
+  test('capybara : l’emblème, le sceau et tous les timbres, plus d’ourson', () {
+    const capy = 'assets/images/capy/';
+    expect(catalog.image('dorure_phil').path, '${capy}embleme.webp');
+    expect(catalog.image('sceau_3_relief').path, '${capy}embleme.webp');
+    for (final t in [...catalog.stampsStart, ...catalog.stampsToEarn]) {
+      expect(catalog.image('timbre_$t').path, startsWith(capy), reason: t);
+    }
+    // Chaque dorure a sa taille sur la couverture.
+    for (final d in catalog.dorures) {
+      expect(CarnetDorure.taille(d).width, greaterThan(20.0), reason: d);
     }
   });
 

@@ -57,17 +57,18 @@ class _CarnetViewState extends State<CarnetView>
   final _book = GlobalKey<CarnetBookState>();
 
   /// Ouverture (0 → 1, 1150 ms) et fermeture (1 → 0, 1100 ms).
-  late final _flight = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: kOpenMs),
-    reverseDuration: const Duration(milliseconds: kCloseMs),
-  );
+  late final AnimationController _flight;
   bool _flying = false;
   bool _closing = false;
 
   @override
   void initState() {
     super.initState();
+    _flight = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: kOpenMs),
+      reverseDuration: const Duration(milliseconds: kCloseMs),
+    );
     unawaited(CarnetPrefs.instance.load());
     unawaited(CarnetSounds.prepare());
     if (CarnetView.debugFlight != null) {

@@ -203,7 +203,7 @@ class _CouvertureScreenState extends State<CouvertureScreen> {
                                     color: catalog.pochette,
                                     child: Center(
                                       child: Transform.scale(
-                                        scale: 0.62,
+                                        scale: 0.5,
                                         child: CarnetDorure(
                                             id: d,
                                             color: catalog.dorureSurClair),

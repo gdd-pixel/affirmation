@@ -179,8 +179,9 @@ class ArrivedSheet extends StatelessWidget {
                   top: 172.0,
                   height: 52.0,
                   child: CarnetFilledButton(
-                    label: 'Refermer le carnet',
+                    label: 'Bravo à moi',
                     color: look.carnet.toile,
+                    ombre: look.carnet.trancheEtBarre,
                     onTap: onClose,
                   ),
                 ),

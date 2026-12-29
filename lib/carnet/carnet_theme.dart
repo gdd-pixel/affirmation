@@ -210,6 +210,39 @@ class CarnetCatalog {
               ((e.value as Map)['origine'] as List)[1].toDouble()),
         ),
     };
+    _capybara();
+  }
+
+  /// Phil' est un capybara (docs/phil/app/FICHE.md) : son emblème remplace
+  /// l'ourson sur la couverture et dans la cire du sceau, et les timbres
+  /// sont ceux de `assets/images/capy/`. Les noms ne changent pas : les
+  /// pages déjà écrites gardent leurs timbres.
+  void _capybara() {
+    const dossier = 'assets/images/capy';
+    // Couverture : la taille est donnée par `CarnetDorure.taille`.
+    images['dorure_phil'] = const CarnetImage(
+        '$dossier/embleme.webp', Size(360.0, 307.0), Offset.zero);
+    // Sceau : 51 × 43 à (27, 30) dans un sceau de 104, soit dans le carré
+    // de 240 du fichier (la cire y fait 224,3).
+    images['sceau_3_relief'] = const CarnetImage(
+        '$dossier/embleme.webp', Size(110.0, 92.7), Offset(64.9, 72.0));
+    for (final nom in const [
+      'calme',
+      'confiance',
+      'amour',
+      'dev',
+      'carriere',
+      'foi',
+      'general',
+      'sarcasme',
+    ]) {
+      images['timbre_$nom'] = CarnetImage(
+          '$dossier/timbre_$nom.webp', const Size(180.0, 222.0), Offset.zero);
+    }
+    // Pas de timbre « favoris » en capybara : provisoire, celui de l'amour
+    // (voir le journal, « Pour Studio »).
+    images['timbre_favoris'] = const CarnetImage(
+        '$dossier/timbre_amour.webp', Size(180.0, 222.0), Offset.zero);
   }
 
   static CarnetCatalog? _loaded;
