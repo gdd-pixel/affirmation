@@ -11,6 +11,8 @@
 //   NUIT=1  AUTO=1 (accomplit la mission suivante après 4 s)
 //   WORN=tete=bonnet:rouge;cou=echar:bleu  ROOM=lit=litnuage:rose
 //   ECRAN=affirmations  THEME=mer  MODE=nuit  FAV=1  AIMEES=0;2  MISSION=likes
+//   ECRAN=respirer|seance|bravoresp  RYTHME=coherence  MIN=3  T=4.2 (séance
+//   figée à cet instant)  PAUSE=1  GLISSEX=300,400,100@3000
 import 'dart:async';
 import 'dart:io';
 
@@ -36,6 +38,10 @@ import '/components/capy/capy_ui.dart';
 import '/components/capy/maison.dart';
 import '/components/capy/mission_faite.dart';
 import '/components/capy/phil.dart';
+import '/components/capy/respirer.dart';
+import '/respiration/respiration_catalog.dart';
+import '/respiration/respiration_choice.dart' show rhythmOf;
+import '/respiration/respiration_feedback.dart';
 import '/components/capy/serie.dart';
 import '/lecture/paysages.dart';
 
@@ -174,7 +180,10 @@ class _App extends StatelessWidget {
         },
         home: _env('ECRAN', 'maison').startsWith('affirmations')
             ? const _Lecture()
-            : const _Accueil(),
+            : const {'respirer', 'seance', 'bravoresp'}
+                    .contains(_env('ECRAN', 'maison'))
+                ? const _Respirer()
+                : const _Accueil(),
       );
 }
 
@@ -511,6 +520,135 @@ class _LectureState extends State<_Lecture> {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+/// La respiration, sans compte : le choix, la séance, l'après.
+class _Respirer extends StatefulWidget {
+  const _Respirer();
+
+  @override
+  State<_Respirer> createState() => _RespirerState();
+}
+
+class _RespirerState extends State<_Respirer> {
+  RespirationCatalog? _cat;
+  String _ecran = _env('ECRAN', 'respirer');
+  String _id = _env('RYTHME', 'coherence');
+  int _min = int.parse(_env('MIN', '1'));
+  final _feedback = RespFeedback();
+
+  // CYCLES=1 : une séance d'une seule respiration.
+  int get _cycles =>
+      int.tryParse(_env('CYCLES', '')) ??
+      (_min * 60 / rhythmOf(_id).cycleSeconds).round().clamp(1, 999);
+
+  @override
+  void initState() {
+    super.initState();
+    CapySeance.debugTemps = double.tryParse(_env('T', ''));
+    CapySeance.debugPause = _env('PAUSE', '0') == '1';
+    RespirationCatalog.load().then((c) {
+      if (mounted) setState(() => _cat = c);
+    });
+    for (final t in _env('TAPS', '').split(';')) {
+      final m = RegExp(r'^([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
+      if (m == null) continue;
+      final p = Offset(double.parse(m[1]!), double.parse(m[2]!));
+      Future.delayed(Duration(milliseconds: int.parse(m[3]!)), () async {
+        GestureBinding.instance
+            .handlePointerEvent(PointerDownEvent(position: p, pointer: 90));
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        GestureBinding.instance
+            .handlePointerEvent(PointerUpEvent(position: p, pointer: 90));
+      });
+    }
+    // GLISSEX=300,400,100@3000 : un doigt glisse de x=300 à x=100, à y=400.
+    for (final t in _env('GLISSEX', '').split(';')) {
+      final m =
+          RegExp(r'^([\d.]+),([\d.]+),([\d.]+)@(\d+)$').firstMatch(t.trim());
+      if (m == null) continue;
+      final x1 = double.parse(m[1]!), x2 = double.parse(m[3]!);
+      final y = double.parse(m[2]!);
+      Future.delayed(Duration(milliseconds: int.parse(m[4]!)), () async {
+        final b = GestureBinding.instance;
+        b.handlePointerEvent(
+            PointerDownEvent(position: Offset(x1, y), pointer: 91));
+        for (var i = 1; i <= 12; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 16));
+          b.handlePointerEvent(PointerMoveEvent(
+              position: Offset(x1 + (x2 - x1) * i / 12, y),
+              delta: Offset((x2 - x1) / 12, 0.0),
+              pointer: 91));
+        }
+        b.handlePointerEvent(
+            PointerUpEvent(position: Offset(x2, y), pointer: 91));
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cat = _cat;
+    if (cat == null) return const ColoredBox(color: Color(0xFFC6EEF4));
+    final ex = cat.exercises[_id]!;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: switch (_ecran) {
+        'seance' => CapySeance(
+            key: const ValueKey('seance'),
+            exercice: ex,
+            cycles: _cycles,
+            feedback: _feedback,
+            onFinie: () => setState(() => _ecran = 'bravoresp'),
+            onArret: () => setState(() => _ecran = 'respirer'),
+          ),
+        'bravoresp' => CapyBravoResp(
+            key: const ValueKey('bravo'),
+            titre: ex.title,
+            minutes: _min,
+            respirations: _cycles,
+            onTermine: (r) async {
+              if (r == 2) {
+                final encore = await capyDemande(
+                  context,
+                  titre: 'On recommence\u00a0?',
+                  texte:
+                      'Une minute de plus peut vraiment aider. Rien ne presse.',
+                  oui: 'Encore une minute',
+                  non: 'Pas maintenant',
+                );
+                if (encore && mounted) {
+                  setState(() {
+                    _id = 'sigh';
+                    _min = 1;
+                    _ecran = 'seance';
+                  });
+                  return;
+                }
+              }
+              if (mounted) setState(() => _ecran = 'respirer');
+            },
+          ),
+        _ => CapyRespirer(
+            key: const ValueKey('choix'),
+            catalogue: cat,
+            exercice: _id,
+            minutes: _min,
+            onExercice: (id) => setState(() => _id = id),
+            onMinutes: () =>
+                setState(() => _min = const {1: 3, 3: 5, 5: 1}[_min] ?? 3),
+            onCommence: () => setState(() => _ecran = 'seance'),
+            navBar: HomeNavBar(
+              decor: homeDecor.value,
+              selected: HomeNavTab.breathe,
+              color: const Color(0x47140A28),
+              onTap: (_) {},
+            ),
+          ),
+      },
     );
   }
 }

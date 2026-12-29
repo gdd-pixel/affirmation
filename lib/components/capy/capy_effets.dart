@@ -33,14 +33,21 @@ class CapyEffetsState extends State<CapyEffets>
     with SingleTickerProviderStateMixin {
   final _grains = <_Grain>[];
   final _temps = ValueNotifier(0.0);
-  late final Ticker _ticker = createTicker((d) {
-    final t = d.inMicroseconds / 1e6;
-    _grains.removeWhere((g) => t > g.debut + g.duree);
-    if (_grains.isEmpty) {
-      _ticker.stop();
-    }
-    _temps.value = t;
-  });
+  late final Ticker _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    // Créé dès l'arrivée : un ticker ne peut pas naître dans dispose.
+    _ticker = createTicker((d) {
+      final t = d.inMicroseconds / 1e6;
+      _grains.removeWhere((g) => t > g.debut + g.duree);
+      if (_grains.isEmpty) {
+        _ticker.stop();
+      }
+      _temps.value = t;
+    });
+  }
 
   static final _feuille = Path()
     ..moveTo(0, 12)

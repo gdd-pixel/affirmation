@@ -20,6 +20,7 @@ import '/components/capy/affirmations.dart';
 import '/components/capy/boutique.dart';
 import '/components/capy/categories.dart';
 import '/components/capy/maison.dart';
+import '/components/capy/mission_faite.dart' show annonceMissions;
 import '/components/capy/serie.dart';
 import '/components/accueil_v2/home_v2_style.dart'
     show HomeSticker, homeSticker, kHomeNightBlock;
@@ -723,6 +724,12 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
     if (result == kBreathingWriteResult) {
       // Fin de la respiration : « Écrire dans mon carnet ».
       _showManifest(kind: CarnetKind.ressenti);
+    } else if (result == kBreathingDoneResult) {
+      // Séance terminée : retour à la maison, où la mission est annoncée
+      // (la maison l'annonce elle-même si elle vient de s'ouvrir).
+      _showHome();
+      await Future<void>.delayed(const Duration(milliseconds: 420));
+      if (mounted) await annonceMissions(context);
     } else if (result is HomeNavTab && result != HomeNavTab.breathe) {
       _onNav(result);
     }

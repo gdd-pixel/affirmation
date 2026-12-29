@@ -10,6 +10,8 @@ import '/components/phil_style.dart';
 import '/components/breathing_session.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
 import '/components/accueil_v2/home_v2_style.dart';
+import '/components/capy/capy_ui.dart';
+import '/components/capy/respirer.dart';
 import '/respiration/respiration_catalog.dart';
 import '/respiration/respiration_choice.dart';
 import '/respiration/respiration_phil.dart';
@@ -52,6 +54,10 @@ enum _Stage { setup, session, done }
 /// Résultat de Respirer quand l'utilisateur veut écrire dans son carnet.
 const kBreathingWriteResult = 'carnet:ressenti';
 
+/// Résultat de Respirer après une séance terminée : retour à la maison,
+/// où la mission est annoncée.
+const kBreathingDoneResult = 'respiration:finie';
+
 /// Durées proposées, en minutes.
 const _durations = [1, 3, 5];
 
@@ -81,6 +87,17 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
   static const _oldSetup = false;
   static const _oldSession = false;
   static const _oldDone = false;
+
+  /// Écrans du capybara (`lib/components/capy/respirer.dart`). Les écrans
+  /// de la respiration v2 (ourson) restent dans le projet, sans usage.
+  static const _capy = true;
+
+  /// La séance en cours : l'exercice et la durée choisis, ou une minute de
+  /// soupir après « Encore tendu ».
+  String _seanceId = kBreathingRhythms.first.id;
+  int _seanceMinutes = _durations.first;
+  int _tour = 0;
+  final _seance = GlobalKey<CapySeanceState>();
 
   final _feedback = RespFeedback();
 
@@ -168,12 +185,73 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
   int get _cycles =>
       (_minutes * 60 / _rhythm.cycleSeconds).round().clamp(1, 999);
 
+  /// Respirations de la séance en cours.
+  int get _seanceCycles =>
+      (_seanceMinutes * 60 / rhythmOf(_seanceId).cycleSeconds)
+          .round()
+          .clamp(1, 999);
+
   void _start() {
-    PhilHaptics.heavyImpact();
+    // Le bouton du capybara a son propre son et sa vibration.
+    if (!_capy) PhilHaptics.heavyImpact();
     logFirebaseEvent('PratiqueStart');
     UserStats.increment('content.breathingStarted');
     unawaited(_savePrefs());
-    setState(() => _stage = _Stage.session);
+    setState(() {
+      _seanceId = _rhythm.id;
+      _seanceMinutes = _minutes;
+      _tour++;
+      _stage = _Stage.session;
+    });
+  }
+
+  /// Fin de séance du capybara : la mission est notée sans rien afficher,
+  /// elle sera annoncée à la maison après « Terminer ».
+  Future<void> _finishCapy() async {
+    logFirebaseEvent('PratiqueFinish');
+    UserStats.increment('content.breathingCompleted');
+    setState(() => _stage = _Stage.done);
+    await DailyMissions.instance.add(DailyMission.breathing);
+  }
+
+  /// « Terminer » après « Comment te sens-tu ? » (0 apaisé, 1 un peu mieux,
+  /// 2 encore tendu). Encore tendu : Phil' propose une minute de soupir.
+  Future<void> _terminate(int feeling) async {
+    logFirebaseEvent('PratiqueFeeling', parameters: {
+      'feeling': const ['apaise', 'mieux', 'tendu'][feeling],
+    });
+    if (feeling == 2) {
+      final again = await capyDemande(
+        context,
+        titre: 'On recommence\u00a0?',
+        texte: 'Une minute de plus peut vraiment aider. Rien ne presse.',
+        oui: 'Encore une minute',
+        non: 'Pas maintenant',
+      );
+      if (!mounted) return;
+      if (again) {
+        logFirebaseEvent('PratiqueStart');
+        UserStats.increment('content.breathingStarted');
+        setState(() {
+          _seanceId = 'sigh';
+          _seanceMinutes = 1;
+          _tour++;
+          _stage = _Stage.session;
+        });
+        return;
+      }
+    }
+    if (mounted) _leaveDone();
+  }
+
+  /// Quitte Respirer après une séance terminée. Ouvert seul (lien, sans
+  /// écran derrière), on revient à l'accueil.
+  void _leaveDone() {
+    if (context.canPop()) {
+      context.pop(kBreathingDoneResult);
+    } else {
+      context.safePop();
+    }
   }
 
   /// La croix de la nouvelle séance : arrête tout de suite, sans valider
@@ -213,8 +291,74 @@ class _PratiqueWidgetState extends State<PratiqueWidget> {
     }
   }
 
+  /// Les trois écrans du capybara : le choix, la séance, l'après.
+  Widget _buildCapy(BuildContext context) {
+    final catalog = _catalog;
+    final ex = catalog?.exercises[_seanceId];
+    return PopScope(
+      canPop: _stage == _Stage.setup,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_stage == _Stage.session) {
+          // Retour du téléphone : comme la croix.
+          unawaited(_seance.currentState?.ferme());
+        } else {
+          _leaveDone();
+        }
+      },
+      child: Scaffold(
+        backgroundColor:
+            catalog?.exercises[_rhythm.id]?.background ?? const Color(0xFFC6EEF4),
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: catalog == null || ex == null
+              ? const SizedBox.expand(key: ValueKey('loading'))
+              : switch (_stage) {
+                  _Stage.setup => CapyRespirer(
+                      key: const ValueKey('choix'),
+                      catalogue: catalog,
+                      exercice: _rhythm.id,
+                      minutes: _minutes,
+                      onExercice: (id) {
+                        setState(() => _rhythm = rhythmOf(id));
+                        unawaited(_savePrefs());
+                      },
+                      onMinutes: () {
+                        final i = _durations.indexOf(_minutes);
+                        setState(() => _minutes =
+                            _durations[(i + 1) % _durations.length]);
+                        unawaited(_savePrefs());
+                      },
+                      onCommence: _start,
+                      navBar: _navBar(),
+                    ),
+                  _Stage.session => KeyedSubtree(
+                      key: ValueKey('seance-$_tour'),
+                      child: CapySeance(
+                        key: _seance,
+                        exercice: ex,
+                        cycles: _seanceCycles,
+                        feedback: _feedback,
+                        onFinie: _finishCapy,
+                        onArret: _stopNow,
+                      ),
+                    ),
+                  _Stage.done => CapyBravoResp(
+                      key: ValueKey('bravo-$_tour'),
+                      titre: ex.title,
+                      minutes: _seanceMinutes,
+                      respirations: _seanceCycles,
+                      onTermine: _terminate,
+                    ),
+                },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_capy) return _buildCapy(context);
     final safe = MediaQuery.paddingOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,

@@ -511,6 +511,7 @@ class CapyLigne extends StatelessWidget {
     this.ombre,
     this.creux = 4.0,
     this.couleurSous = kCapyGris,
+    this.son = true,
   });
 
   final VoidCallback? onTap;
@@ -534,11 +535,15 @@ class CapyLigne extends StatelessWidget {
   final double creux;
   final Color couleurSous;
 
+  /// Son et vibration du toucher (à couper si l'action a les siens).
+  final bool son;
+
   @override
   Widget build(BuildContext context) {
     return CapyRelief(
       onTap: onTap,
       label: label,
+      son: son,
       rayon: 25.0,
       creux: creux,
       minHeight: minHeight,
@@ -939,8 +944,22 @@ Future<bool> capyDemande(
   required String oui,
   required String non,
   CapyBoutonStyle style = CapyBoutonStyle.jaune,
-}) async {
-  final r = await showCapyBoite<bool>(
+}) async =>
+    await capyQuestion(context,
+        titre: titre, texte: texte, oui: oui, non: non, style: style) ??
+    false;
+
+/// La même question, en distinguant la pop-up fermée sans répondre (null)
+/// de la réponse [non] (faux).
+Future<bool?> capyQuestion(
+  BuildContext context, {
+  required String titre,
+  required String texte,
+  required String oui,
+  required String non,
+  CapyBoutonStyle style = CapyBoutonStyle.jaune,
+}) {
+  return showCapyBoite<bool>(
     context,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
@@ -961,7 +980,6 @@ Future<bool> capyDemande(
       ],
     ),
   );
-  return r ?? false;
 }
 
 OverlayEntry? _toast;
