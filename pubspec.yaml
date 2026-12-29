@@ -219,6 +219,11 @@ flutter:
     - family: 'La Belle Aurore'
       fonts:
         - asset: assets/fonts/LaBelleAurore-Regular.ttf
+    # Rubik variable (300 à 900), celle du prototype capybara : la même à
+    # l'écran, et disponible sans réseau.
+    - family: 'RubikCapy'
+      fonts:
+        - asset: assets/fonts/Rubik-VF.ttf
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

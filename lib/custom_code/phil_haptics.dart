@@ -50,6 +50,29 @@ abstract final class PhilHaptics {
         fallback: HapticFeedback.vibrate,
       );
 
+  /// Motif du prototype (`vib([18, 40, 18, 40, 60])`) : vibre, pause, vibre…
+  /// en millisecondes. Un seul nombre : une vibration de cette durée.
+  static Future<void> motif(List<int> ms, {double intensity = 0.6}) async {
+    final events = <Map<String, double>>[];
+    var t = 0;
+    for (var i = 0; i < ms.length; i++) {
+      if (i.isEven) {
+        events.add(_event(
+            time: t / 1000.0,
+            ms: ms[i] < 30 ? ms[i] + 25 : ms[i],
+            intensity: ms[i] < 12 ? intensity * 0.75 : intensity,
+            sharpness: 0.4));
+      }
+      t += ms[i];
+    }
+    if (events.isEmpty) return;
+    if (!await _play(events)) {
+      await (ms.length > 2
+          ? HapticFeedback.mediumImpact()
+          : HapticFeedback.selectionClick());
+    }
+  }
+
   /// Une syllabe quand Phil' parle.
   static Future<void> talk() => _buzz(
         ms: 80,

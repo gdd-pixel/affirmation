@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '/custom_code/phil_haptics.dart';
 import '/backend/daily_missions.dart';
 import '/components/feedback_prompt.dart';
+import '/components/capy/mission_faite.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -59,7 +60,9 @@ Future<void> recordMission(
   }
   await Future.delayed(delay);
   if (context.mounted) {
-    await showMissionCompleteSheet(context, mission);
+    // Écran « Mission accomplie » du capybara, puis la série et le cadeau
+    // de la journée complète (l'ancienne pop-up reste plus bas, sans usage).
+    await annonceMissions(context);
   }
 }
 

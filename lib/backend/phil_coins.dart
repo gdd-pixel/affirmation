@@ -143,9 +143,32 @@ class PhilCoins extends ChangeNotifier {
     }
   }
 
+  /// Pièces gagnées mais pas encore montrées : elles attendent l'écran
+  /// « Mission accomplie », puis volent vers la pastille ([release]).
+  final _held = <String, int>{};
+
+  /// Solde affiché : le solde, moins les pièces qui attendent d'être
+  /// montrées.
+  int get shown =>
+      math.max(0, balance - _held.values.fold(0, (sum, n) => sum + n));
+
+  /// Les pièces de [id] ont été montrées : elles rejoignent le solde affiché.
+  void release(String id) {
+    if (_held.remove(id) != null) notifyListeners();
+  }
+
   /// [mission] vient d'être accomplie : ajoute ses points, si elle n'a pas
-  /// déjà été payée aujourd'hui.
-  Future<void> earn(DailyMission mission) async {
+  /// déjà été payée aujourd'hui. Avec [hold], le solde affiché attend
+  /// [release] (`mission.name`).
+  Future<bool> earn(DailyMission mission, {bool hold = false}) =>
+      _earnOnce(mission.name, mission.points, hold: hold);
+
+  /// Cadeau du jour (coffre des quatre missions) : [amount] pièces, une
+  /// seule fois par jour pour [id].
+  Future<bool> earnBonus(String id, int amount, {bool hold = false}) =>
+      _earnOnce(id, amount, hold: hold);
+
+  Future<bool> _earnOnce(String id, int amount, {required bool hold}) async {
     await load();
     final uid = _uid ?? '';
     try {
@@ -155,16 +178,18 @@ class PhilCoins extends ChangeNotifier {
       final paid = saved.first == today && saved.length > 1
           ? saved[1].split(',').toSet()
           : <String>{};
-      if (!paid.add(mission.name)) {
-        return;
+      if (!paid.add(id)) {
+        return false;
       }
       await prefs.setString(_paidKey(uid), '$today|${paid.join(',')}');
     } catch (_) {
-      return;
+      return false;
     }
-    _counters = CoinCounters(_counters.earned + mission.points, _counters.spent);
+    _counters = CoinCounters(_counters.earned + amount, _counters.spent);
+    if (hold) _held[id] = amount;
     notifyListeners();
     await _save(remote: true);
+    return true;
   }
 
   /// Dépense [amount] pièces, si le solde suffit. Les compteurs sont gardés

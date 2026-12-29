@@ -17,23 +17,23 @@ enum DailyMission {
       'assets/images/deco_arc_en_ciel.png'),
   widget('Installer ton widget', 'Installe ton widget', 10, 1,
       'assets/images/deco_etoile.png'),
-  likes('Like 5 affirmations dans ton feed', 'Like 5 affirmations', 5, 5,
+  likes('Aimer 5 affirmations', 'Aime 5 affirmations', 5, 5,
       'assets/images/deco_coeur.png'),
-  gratitude('Écrire une gratitude dans ton journal', 'Écrire une gratitude', 15,
-      1, 'assets/images/deco_piece_coeur.png'),
-  selfAffirmation('Écrire ta propre affirmation « Je suis… »',
-      'Écrire ton affirmation', 10, 1, 'assets/images/deco_etoile.png'),
-  readAffirmations('Lire 10 affirmations dans ton feed', 'Lire 10 affirmations',
-      10, 10, 'assets/images/deco_coeur.png'),
-  lesson('Lire une leçon dans « Apprendre »', 'Lire une leçon', 15, 1,
-      'assets/images/deco_cible.png'),
-  practice('Créer une intention dans « Pratiquer »', 'Créer une intention', 20,
-      1, 'assets/images/deco_arc_en_ciel.png'),
-  categories('Choisir une catégorie selon ton humeur', 'Choisir une catégorie',
-      5, 1, 'assets/images/deco_cible.png'),
-  theme('Changer le thème de ton feed', 'Changer de thème', 5, 1,
+  gratitude('Écrire une gratitude', 'Écrire une gratitude', 15, 1,
+      'assets/images/deco_piece_coeur.png'),
+  selfAffirmation('Écrire ton affirmation', 'Écrire ton affirmation', 10, 1,
       'assets/images/deco_etoile.png'),
-  favorites('Relire 3 de tes affirmations favorites', 'Relire 3 favoris', 5, 3,
+  readAffirmations('Lire 10 affirmations', 'Lire 10 affirmations', 10, 10,
+      'assets/images/deco_coeur.png'),
+  lesson('Lire un mot de Phil’', 'Lire un mot de Phil’', 15, 1,
+      'assets/images/deco_cible.png'),
+  practice('Écrire un rêve complet', 'Écrire un rêve complet', 20, 1,
+      'assets/images/deco_arc_en_ciel.png'),
+  categories('Choisir une catégorie', 'Choisir une catégorie', 5, 1,
+      'assets/images/deco_cible.png'),
+  theme('Changer de thème', 'Changer de thème', 5, 1,
+      'assets/images/deco_etoile.png'),
+  favorites('Relire 3 favoris', 'Relire 3 favoris', 5, 3,
       'assets/images/deco_piece_coeur.png');
 
   const DailyMission(
@@ -206,6 +206,10 @@ class DailyMissions extends ChangeNotifier {
 
   bool isDone(DailyMission mission) => progress(mission) >= mission.target;
 
+  /// Missions accomplies pas encore annoncées (écran « Mission accomplie »,
+  /// `annonceMissions`).
+  final pending = <DailyMission>[];
+
   int get points =>
       today.where(isDone).fold(0, (sum, mission) => sum + mission.points);
 
@@ -226,7 +230,9 @@ class DailyMissions extends ChangeNotifier {
     }
     _recordStats(mission);
     // Accueil v2 : la mission rapporte ses pièces (une fois par jour).
-    unawaited(PhilCoins.instance.earn(mission));
+    // Elles restent en attente jusqu'à l'écran « Mission accomplie ».
+    unawaited(PhilCoins.instance.earn(mission, hold: true));
+    pending.add(mission);
     return true;
   }
 

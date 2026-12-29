@@ -23,39 +23,70 @@ const kHomeV2ScrollTop = 446.0;
 /// ombre) : affichés à `taille × 1,19`, centrés au même point.
 const kStickerOverflow = 1.19;
 
-/// Décor de l'accueil (fiche, section 3).
+/// Lieu de l'accueil. Couleurs de `phil_app.json` (`lieux`) : sol, bloc de
+/// l'humeur et bouton plus, barre de navigation. Le texte est blanc partout.
 enum HomeDecor {
-  cabane(Color(0xFF3F8F70), Color(0xFF2F7258), Color(0xFF4A9A7A),
-      Color(0xFFFFFFFF)),
-  lac(Color(0xFF4A9550), Color(0xFF367639), Color(0xFF569F5C),
-      Color(0xFFFFFFFF)),
-  foret(Color(0xFF46775A), Color(0xFF335C44), Color(0xFF528467),
-      Color(0xFFFFFFFF)),
-  plage(Color(0xFFECC587), Color(0xFFD2A15A), Color(0xFFA8713D),
-      Color(0xFF5C3A17)),
-  camp(Color(0xFF33594F), Color(0xFF23423B), Color(0xFF42695E),
-      Color(0xFFFFFFFF));
+  cabane('La cabane', Color(0xFF3F9270), Color(0xFF34795D), Color(0xFF34795D)),
+  jardin('Le jardin', Color(0xFF43A566), Color(0xFF348A53), Color(0xFF348A53),
+      Color(0xFFAEE6F8)),
+  salon('Le salon', Color(0xFF2F8F86), Color(0xFF267A72), Color(0xFF267A72),
+      Color(0xFFFEE9C5)),
+  plage('La plage', Color(0xFFEDC687), Color(0xFFC98F4D), Color(0xFFB97C3C)),
+  lac('Le lac', Color(0xFF4C9650), Color(0xFF3C7D41), Color(0xFF3C7D41)),
+  bain('Le bain chaud', Color(0xFF3B8FC4), Color(0xFF2F7BAE), Color(0xFF2F79AB),
+      Color(0xFFD2F1E9)),
+  foret('La forêt', Color(0xFF467858), Color(0xFF386349), Color(0xFF386349)),
+  camp('Le camp', Color(0xFF315A4D), Color(0xFF264A3F), Color(0xFF264A3F));
 
-  const HomeDecor(this.ground, this.plus, this.nav, this.text);
+  const HomeDecor(this.nom, this.ground, this.plus, this.nav, [this.haut]);
+
+  final String nom;
 
   /// Sol : couleur unie derrière l'interface.
   final Color ground;
 
-  /// Bouton plus du titre des missions.
+  /// Bloc de l'humeur et bouton plus du titre des missions.
   final Color plus;
 
   /// Barre de navigation.
   final Color nav;
 
-  /// « Humeur de Phil' », titre des missions et signe plus.
-  final Color text;
+  /// Décors de 390 × 844 (jardin, salon, bain) : couleur du haut de
+  /// l'image, prolongée sous la barre d'état. Provisoire : voir le journal,
+  /// « Pour Studio » (une image de 914 de haut comme les autres lieux).
+  final Color? haut;
 
-  /// Décor de 390 × 914, posé à y = −70 : il couvre la barre d'état.
-  String get image => '$kHomeV2Dir/decors/${name}_haut.png';
+  /// « Humeur de Phil' », titre des missions et signe plus.
+  Color get text => Colors.white;
+
+  /// Décor plein cadre (390 × 844, posé à y = 0). Les autres font 390 × 914
+  /// et sont posés à y = −70 : ils couvrent la barre d'état.
+  bool get plein => haut != null;
+
+  String get image => switch (this) {
+        jardin ||
+        salon ||
+        bain =>
+          'assets/images/capy/decors/${name}_arriere.webp',
+        plage || lac || camp => '$kHomeV2Dir/decors/${name}_haut_fixe.png',
+        cabane || foret => '$kHomeV2Dir/decors/${name}_haut.png',
+      };
+
+  /// Calque posé devant Phil' (le bord du bain).
+  String? get devant =>
+      this == bain ? 'assets/images/capy/decors/bain_devant.webp' : null;
+
+  /// Morceaux animés de `phil_decor_vivant.json`.
+  bool get vivant =>
+      this == cabane || this == plage || this == lac || this == camp;
 
   /// Barre d'état claire sur les décors sombres.
   bool get darkTop => this == foret || this == camp;
 }
+
+/// La nuit (22 h à 6 h), quel que soit le lieu.
+const kHomeNightGround = Color(0xFF39489A);
+const kHomeNightBlock = Color(0xFF2E3B82);
 
 /// Décor affiché, gardé sur le téléphone. `cabane` par défaut ; en version
 /// de test, un appui long sur les réglages passe au suivant.

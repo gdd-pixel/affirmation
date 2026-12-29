@@ -175,8 +175,10 @@ Demandes du 23 décembre, à cocher si c'est fait :
 
 **Pour Studio**
 - [ ] Corriger les `.riv` si l'essai dans Flutter montre une différence avec le prototype.
+- [ ] **Accueil, décors du jardin, du salon, du bain et de la nuit** : ils font 390 × 844 (`capy/decors/*_arriere.webp`), alors que les autres lieux font 390 × 914 et passent sous la barre d'état. Code prolonge la couleur du haut de l'image au-dessus (ciel `#aee6f8`, mur `#fee9c5`, carrelage `#d2f1e9`, nuit `#3a4899`) : les lignes du carrelage et le rayon de soleil s'arrêtent net sous l'horloge du téléphone. Livrer ces quatre décors en 914 de haut, comme `cabane_haut`.
+- [ ] **`vie/FICHE.md`** : `phil_decor_vivant.json` y renvoie, mais la fiche n'est pas dans le dossier. Code lit les pistes du fichier telles quelles (interpolation linéaire entre les clés, 60 images par seconde). Dire si une autre courbe est attendue.
 - [ ] Refaire l'icône de l'app et les images des stores quand Antoine aura validé le capybara.
-- [ ] **Respiration, sons manquants** : `toucher`, `onglet`, `decompte`, `respire_inspire`, `respire_retiens`, `respire_expire`, `respire_fin`, `piece_1` à `piece_4`, `pieces_fin` ne sont pas dans `assets/audios/phil/` (ils venaient avec `phil_ecrans_3.zip`, jamais reçu, comme `vie/FICHE.md`). Code joue seulement le bruit d'air. Les envoyer.
+- [x] **Respiration, sons manquants** (reçus le 28 décembre avec `phil_app_complete.zip`, 33 sons dans `assets/audios/phil/`) : `toucher`, `onglet`, `decompte`, `respire_inspire`, `respire_retiens`, `respire_expire`, `respire_fin`, `piece_1` à `piece_4`, `pieces_fin` ne sont pas dans `assets/audios/phil/` (ils venaient avec `phil_ecrans_3.zip`, jamais reçu, comme `vie/FICHE.md`). Code joue seulement le bruit d'air. Les envoyer.
 - [x] **Décors plus hauts** : livrés, `decors/cabane_haut`, `lac_haut`, `foret_haut`, `plage_haut`, `camp_haut` (1170 × 2742, le reste à la même place). En plus, `cabane_vide` pour composer la pièce avec les meubles.
 - [x] **Bouche « sourire »** : livrée, `phil/bouche_sourire.png`.
 - [x] **Hauteur de la tête** : l'aperçu HTML fait foi. La tête n'est pas un enfant du corps, garder le rendu de Code. Les captures ont 1,5 pt d'écart, c'est normal.
@@ -191,11 +193,13 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] **Carnet, photo derrière la couverture fermée** (capture 01) : pas d'image livrée. Code met deux cartes unies (blanche et pêche) en provisoire. Livrer l'image, ou dire s'il faut montrer la dernière photo de l'utilisateur.
 - [ ] **Carnet, pages composées** (captures 12 et 13) : un titre imprimé sur un papier déchiré (« Cet été »), une deuxième partie sur la même page (« Merci pour »). Dire si ce sont de simples exemples, ou s'il faut un outil pour ajouter un titre ou une partie (et lequel, dans quelle barre).
 - [ ] **Carnet, fin des leçons** : la capture 09 ne montre que la leçon « Écrire au présent » (texte inventé, la fiche demande les textes actuels). Code a choisi les boutons « Écrire ma phrase », « Écrire mon rêve », « Écrire un merci » et les phrases des papiers (tirées des leçons). Confirmer ou corriger. Le timbre bleu à la plante de la capture n'est pas livré : livrer l'image, ou garder `timbre_dev`.
-- [ ] **Sons : `vie/FICHE.md` et le son « mission »** : la fiche des sons et réglages n'est pas dans le dossier (`phil_ecrans_3.zip` jamais reçu), et le son « mission » n'est pas livré. Code joue les 7 sons livrés, sans réglage pour les couper. Envoyer la fiche et le son.
+- [x] **Sons : `vie/FICHE.md` et le son « mission »** (son « mission » reçu le 28 décembre ; la fiche `vie` reste demandée plus haut) : la fiche des sons et réglages n'est pas dans le dossier (`phil_ecrans_3.zip` jamais reçu), et le son « mission » n'est pas livré. Code joue les 7 sons livrés, sans réglage pour les couper. Envoyer la fiche et le son.
 - [ ] **Carnet, sortir de la lecture** (capture 06) : pas de bouton retour sur la capture. Code garde le bouton rond « Retour » en haut à gauche. Dire s'il faut un autre moyen (toucher la marge, glisser vers le bas…).
 
 **Pour Antoine**
 - [ ] Jouer l'app complète et valider : Phil' de face, les animations, les écrans.
+- [ ] **Vêtements achetés avec l'ourson** : chacun garde son équivalent capybara (bonnet, chapeau de paille, fleur, couronne, lunettes rondes et de soleil, nœud papillon, écharpe, pull rayé, cape). Deux n'existent plus : la **salopette** devient la marinière et le **ciré** devient le sweat vert, en attendant ton choix (rembourser les pièces, ou garder cet échange). Les couleurs n'existent plus chez le capybara.
+- [ ] **Demande d'avis de l'App Store** : elle arrive toujours après la première mission, maintenant 1,5 s après l'écran « Mission accomplie » (le temps que les pièces arrivent). À revoir avec l'écran « avis » du prototype, à l'étape des réglages.
 - [ ] Prix de la boutique, cadeaux de série et jours de repos : proposés par Studio, à confirmer.
 - [ ] Icône de l'app : une proposition dans `assets/images/capy/icone_app_proposition.png`.
 - [ ] Je manifeste : valider les animations dans l'app, et dire si les photos doivent être sauvegardées en ligne plus tard (coût et règles Firebase à prévoir).
@@ -211,6 +215,37 @@ Demandes du 23 décembre, à cocher si c'est fait :
 - [ ] Catégories : l'ancienne grille est remplacée (fiche, point 1). Elle reste dans l'historique git si besoin.
 
 ## Historique
+
+### 29 décembre 2026, Code, capybara, étape 2 : l'accueil, les missions, les lieux et le coffre (branche `capybara`)
+- **Le kit commun** (`lib/components/capy/`), repris de `style.css` et `core.js`, servira à tous les écrans :
+  - `capy_ui.dart` : couleurs, boutons en relief qui s'enfoncent en 80 ms, bouton rond, ligne blanche, tuile inclinée, bulle, feuille du bas (420 ms, sortie 240 ms), pop-up à rebond, message du haut, entrées `pop` / `monte`, entrées d'écran.
+  - `CapyCadre` : chaque écran est dessiné dans un cadre de 390 points de large, agrandi ou réduit à la largeur du téléphone, comme le prototype. Les marges de l'appareil s'ajoutent en haut et en bas. Écran court : `utile < 760`, comme `H<760`.
+  - `capy_sons.dart` : `PhilSons.joue(nom, volume, vitesse)`, `vib([motif])`, `tap()`. Réglages Sons et Vibrations gardés sur le téléphone (l'écran des réglages les branchera). `PhilHaptics.motif` traduit les motifs `vib([18,40,18,40,60])`.
+  - `capy_effets.dart` : feuilles qui tombent, cœurs, rayons, compteur, pastilles du haut, et les pièces qui volent une à une vers la pastille, qui rebondit et compte.
+  - `capy_donnees.dart` : lit `phil_app.json` et `phil_decor_vivant.json` (rien de recopié), accords `{prêt|prête}`.
+- **Police** : la Rubik variable du prototype (extraite de `data.js`) est embarquée (`assets/fonts/Rubik-VF.ttf`, famille `RubikCapy`). Les textes ont exactement la largeur des captures, et s'affichent sans réseau. Avant, Rubik était téléchargée au premier lancement.
+- **L'accueil** (`maison.dart`, remplace `DailyGoalsHome` dans la page principale ; l'ancien reste dans le projet) :
+  - Phil' à 189 × 231, pieds à y = 416 ; humeur selon les missions ; il dit bonjour après 0,7 s, suit le doigt des yeux, se laisse caresser (cœurs, « surpris » une fois sur cinq), fait un geste toutes les 8 à 15 s et se tourne parfois de trois quarts.
+  - Bloc « Humeur de Phil' » (jauge à 8, 32, 56, 80, 100 %), feuille des cinq humeurs, « Encore N missions aujourd'hui », lignes des missions (faites en bas, à 72 %), bouton plus.
+  - « S'occuper de Phil' » : goûter, danser (feuilles), sieste (`PhilCouche` sur son coussin, 6 s), balade (il sort à droite et revient par la gauche, 9 s), « Respirer un moment », « Écrire dans le carnet ».
+  - **Les huit lieux** : cabane (avec les meubles de la boutique et la flamme du poêle), jardin, salon, plage, lac, bain (serviette sur la tête, le bord du bain devant lui), forêt (pluie), camp. Couleurs de `phil_app.json` (un test vérifie qu'elles sont identiques). Morceaux animés de `phil_decor_vivant.json`.
+  - **La nuit** (22 h à 6 h) : `PhilLit`, les trois « z », « Phil' se repose », barre de navigation bleu nuit. Le toucher : il ouvre un œil, bâille, se rendort après 4,2 s.
+  - Première visite : les trois bulles, une seule fois (gardé sur le téléphone).
+  - Écran court : la scène remonte de 74 points et Phil' passe à 68 %.
+- **Barre du haut et barre de navigation** (`home_chrome_v2.dart`, redessinées sur place) : icônes `capy/icones`, pastilles de 40, onglet actif à 22 % de blanc, point rouge de la boutique, son `onglet`.
+- **« Mission accomplie ! »** (`mission_faite.dart`) : plein écran dans le jardin, saut de joie, « +N » qui compte, jauge qui monte et visage qui change, « Continuer », puis les pièces volent vers la pastille. Remplace l'ancienne pop-up partout (`recordMission`). Plusieurs missions accomplies d'un coup : un écran chacune.
+- **Le coffre** : les quatre missions faites, « Journée complète ! », le cadeau Rive à toucher, +25, « Merci Phil' ! ». Une fois par jour (`PhilCoins.earnBonus`), même si l'app est fermée avant la fin.
+- **Pièces** : le moteur ne change pas. Les pièces d'une mission sont gagnées tout de suite, mais la pastille les montre quand elles arrivent en volant (`PhilCoins.shown`, `release`).
+- **Libellés des missions** : ceux de `phil_app.json` (« Aimer 5 affirmations », « Lire un mot de Phil' », « Écrire un rêve complet »…).
+- **Vêtements déjà achetés** : `capy_tenue.dart` donne à chacun son équivalent capybara (voir « Pour Antoine » pour la salopette et le ciré).
+- **Contrôlé** : sur simulateur avec `lib/dev/capy_apercu.dart`, superposé aux captures `maison_cabane`, `maison_nuit`, `maison_bain`, `maison_soins`, `mission_accomplie`, `coffre_1`, `coffre_2` : mêmes positions, mêmes tailles, mêmes textes au point près. Comparés aussi : `maison_foret`, `maison_camp`, `maison_jardin`. Vus : salon, plage, lac, les trois bulles, sieste, balade, danse, l'enchaînement mission → coffre → pièces (420 → 450). Écran court 375 × 667 et grand 430 × 932 : rien ne déborde. 9 tests automatiques (`test/capy_test.dart`). `flutter analyze` : rien de nouveau.
+- **Différences avec le prototype** :
+  - Jardin, salon, bain, nuit : une bande de couleur unie sous la barre d'état (voir « Pour Studio »).
+  - Les bulles n'équilibrent pas leurs lignes comme le navigateur (`text-wrap: balance`) : la coupe peut tomber un mot plus loin.
+  - La série ne s'anime pas encore après la première mission du jour, et toucher la pastille de la série ne fait rien : c'est l'étape suivante.
+  - Lieux et vêtements du capybara ne s'achètent pas encore : c'est l'étape de la boutique. En version de test, un appui long sur les réglages passe au lieu suivant.
+  - « Réduire les animations » : gestes spontanés, feuilles, cœurs, pluie, décors animés et vol des pièces coupés ; il reste les visages et les fondus. Phil' garde sa respiration.
+- **Pas encore fait** : l'essai sur un vrai téléphone (le Xiaomi n'était pas joignable).
 
 ### 29 décembre 2026, Code, capybara, étape 1 : le composant Phil' (branche `capybara`)
 - **Fait** : `lib/components/capy/phil.dart`. Un widget `Phil` et son `PhilController`, calqués sur la classe `Phil` de `core.js` : humeur, gestes, vêtements (rang lu dans l'ordre de `TENUES`), regard, bouche qui parle (45 ms par lettre, 1,2 s au plus), valeurs gardées en mémoire et rejouées sur l'autre profil.

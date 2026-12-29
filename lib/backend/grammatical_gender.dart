@@ -21,8 +21,14 @@ String? _onboardingGender;
 /// À appeler dès que l'utilisateur répond à la question du genre.
 void setOnboardingGender(String? genre) => _onboardingGender = genre;
 
-GrammaticalGender get userGrammaticalGender {
+/// Réponse à « Quel est ton genre ? » (`femme`, `homme`, `autre`), ou null.
+String? get userGenre {
   final genre = _onboardingGender ?? currentUserDocument?.snapshotData['genre'];
+  return genre is String ? genre : null;
+}
+
+GrammaticalGender get userGrammaticalGender {
+  final genre = userGenre;
   return genre == kGenderMale
       ? GrammaticalGender.masculine
       : GrammaticalGender.feminine;

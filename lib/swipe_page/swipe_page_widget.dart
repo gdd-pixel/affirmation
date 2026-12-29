@@ -17,8 +17,9 @@ import '/components/category_widget.dart';
 import '/components/daily_goals_home.dart' show kHomeSky;
 import '/components/accueil_v2/daily_goals_home_v2.dart';
 import '/components/accueil_v2/home_chrome_v2.dart';
+import '/components/capy/maison.dart';
 import '/components/accueil_v2/home_v2_style.dart'
-    show HomeSticker, homeSticker, homeV2Text;
+    show HomeSticker, homeSticker, homeV2Text, kHomeNightBlock;
 import '/components/phil_welcome.dart';
 import '/components/daily_missions_ui.dart';
 import '/components/nolikeyet_widget.dart';
@@ -66,9 +67,6 @@ class SwipePageWidget extends StatefulWidget {
 }
 
 enum _Feed { forYou, favorites }
-
-/// Hauteur de l'en-tête (onglets et bouton profil).
-const _kHeaderHeight = 48.0;
 
 /// Onglet affiché : accueil (missions du jour), fil d'affirmations,
 /// catégories, manifestations ou widgets.
@@ -852,7 +850,11 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                           decor: homeDecor.value,
                           color: lecture
                               ? scene.bar
-                              : carnet?.carnet.trancheEtBarre,
+                              : carnet?.carnet.trancheEtBarre ??
+                                  // La nuit, chez Phil'.
+                                  (home && estNuitChezPhil
+                                      ? kHomeNightBlock
+                                      : null),
                           selected: intro
                               ? null
                               : switch (tab) {
@@ -971,17 +973,13 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                   child: home
                                       ? Stack(
                                           children: [
-                                            DailyGoalsHome(
-                                              firstName: currentUserDisplayName,
+                                            // L'accueil capybara. L'ancien
+                                            // (DailyGoalsHome) reste dans le
+                                            // projet tant qu'Antoine n'a pas
+                                            // validé.
+                                            PhilMaison(
                                               onOpenMission: _openMission,
-                                              topInset:
-                                                  MediaQuery.paddingOf(context)
-                                                          .top +
-                                                      _kHeaderHeight,
-                                              // Place de la barre posée en bas.
-                                              bottomInset: 88.0 +
-                                                  MediaQuery.paddingOf(context)
-                                                      .bottom,
+                                              onOnglet: _onNav,
                                               reveal: intro
                                                   ? _revealStage.clamp(
                                                       0, kHomeRevealAll)
@@ -1000,6 +998,8 @@ class _SwipePageWidgetState extends State<SwipePageWidget> {
                                                           ?.currentstreak,
                                                       0),
                                                   onSettings: _openSettings,
+                                                  onCoins: () =>
+                                                      _onNav(HomeNavTab.shop),
                                                 ),
                                               ),
                                             ),

@@ -1,4 +1,6 @@
 import '/backend/phil_coins.dart';
+import '/components/capy/capy_donnees.dart';
+import '/components/capy/capy_sons.dart';
 import '/components/capy/phil.dart';
 import '/backend/phil_shop.dart';
 import '/lecture/paysages.dart';
@@ -38,7 +40,11 @@ void main() async {
   );
 
   // Phil' le capybara : ses trois fichiers Rive, lus une fois (hors ligne).
-  await PhilFichiers.charge();
+  await Future.wait([
+    PhilFichiers.charge(),
+    PhilApp.charge(),
+    PhilSons.charge(),
+  ]);
 
   runApp(ChangeNotifierProvider(
     create: (context) => appState,
